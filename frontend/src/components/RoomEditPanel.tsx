@@ -1,3 +1,4 @@
+import { hasInvalidRoomValues } from "../utils/roomValidation";
 import { FormEvent, useEffect, useState } from "react";
 import { RoomForm } from "./RoomForm";
 import type { FloorPlanRoom, RoomFormValues, RoomUpsertRequest } from "../types/floorPlan";
@@ -14,6 +15,7 @@ function toFormValues(room: FloorPlanRoom): RoomFormValues {
     roomType: room.roomType ?? "OTHER",
     shapeType: room.shapeType ?? "RECTANGLE",
     wallCount: String(room.wallCount ?? 4),
+    height: room.height == null ? "" : String(room.height),
     width: String(room.width ?? 0),
     length: String(room.length ?? 0),
     positionX: String(room.positionX ?? 0),
@@ -27,28 +29,12 @@ function toRequest(values: RoomFormValues): RoomUpsertRequest {
     roomType: values.roomType,
     shapeType: values.shapeType,
     wallCount: Number(values.wallCount),
+    height: Number(values.height),
     width: Number(values.width),
     length: Number(values.length),
     positionX: Number(values.positionX),
     positionY: Number(values.positionY)
   };
-}
-
-function hasInvalidValues(values: RoomFormValues): boolean {
-  const wallCount = Number(values.wallCount);
-  const wallCountByShapeIsValid =
-    (values.shapeType === "RECTANGLE" && wallCount === 4) ||
-    (values.shapeType === "OPEN_AREA" && wallCount >= 2 && wallCount <= 3) ||
-    (values.shapeType === "IRREGULAR" && wallCount >= 5);
-
-  return (
-    values.name.trim().length === 0 ||
-    Number(values.width) < 0 ||
-    Number(values.length) < 0 ||
-    Number(values.positionX) < 0 ||
-    Number(values.positionY) < 0 ||
-    !wallCountByShapeIsValid
-  );
 }
 
 export function RoomEditPanel({ selectedRoom, onUpdateRoom, onDeleteRoom }: RoomEditPanelProps) {
@@ -92,8 +78,8 @@ export function RoomEditPanel({ selectedRoom, onUpdateRoom, onDeleteRoom }: Room
     setError(null);
     setFeedback(null);
 
-    if (hasInvalidValues(currentValues)) {
-      setError("Completa datos validos con dimensiones y coordenadas no negativas.");
+    if (hasInvalidRoomValues(currentValues)) {
+      setError("Completa nombre, medidas positivas (incluida altura), coordenadas no negativas y paredes válidas.");
       return;
     }
 

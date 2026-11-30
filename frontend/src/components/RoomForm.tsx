@@ -37,40 +37,22 @@ function handleInput(
 
 function getShapeHint(shapeType: RoomShapeType): string {
   if (shapeType === "OPEN_AREA") {
-    return "Area abierta: permite 2 o 3 paredes para patios o cocheras abiertas.";
+    return "Área abierta: reglas definitivas pendientes; sin estimación automática.";
   }
   if (shapeType === "IRREGULAR") {
-    return "Área irregular: usa más de 4 paredes para prepararte para geometría futura.";
+    return "Área irregular: reglas definitivas pendientes; sin estimación automática.";
   }
-  return "Rectángulo estándar: usa ancho/largo y 4 paredes por defecto.";
-}
-
-function normalizeWallCount(shapeType: RoomShapeType, value: string): string {
-  const parsed = Number(value);
-
-  if (!Number.isFinite(parsed)) {
-    return shapeType === "RECTANGLE" ? "4" : value;
-  }
-
-  if (shapeType === "RECTANGLE") {
-    return "4";
-  }
-  if (shapeType === "OPEN_AREA") {
-    return String(Math.min(3, Math.max(2, Math.round(parsed))));
-  }
-  return String(Math.max(5, Math.round(parsed)));
+  return "Estimación disponible únicamente con 4 paredes y medidas explícitas.";
 }
 
 export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) {
   const shapeType = values.shapeType;
-  const isRectangle = shapeType === "RECTANGLE";
-  const wallCountMin = shapeType === "OPEN_AREA" ? 2 : shapeType === "IRREGULAR" ? 5 : 4;
-  const wallCountMax = shapeType === "OPEN_AREA" ? 3 : undefined;
+  const wallCountMin = shapeType === "OPEN_AREA" ? 2 : 3;
 
   function handleShapeChange(value: string): void {
     const nextShape = value as RoomShapeType;
     onChange("shapeType", nextShape);
-    onChange("wallCount", normalizeWallCount(nextShape, values.wallCount));
+    if (nextShape === "RECTANGLE") onChange("wallCount", "4");
   }
 
   return (
@@ -125,11 +107,16 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
       <p className="sm:col-span-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">{getShapeHint(shapeType)}</p>
 
       <label>
+        <span className="mb-1 block text-sm font-medium text-slate-700">Altura (m), obligatoria</span>
+        <input type="number" step="0.01" min="0.01" name="height" value={values.height}
+          onChange={(event) => handleInput(event, onChange)} className={buildInputClass(disabled)} disabled={disabled} required />
+      </label>
+      <label>
         <span className="mb-1 block text-sm font-medium text-slate-700">Ancho (m)</span>
         <input
           type="number"
           step="0.01"
-          min="0"
+          min="0.01"
           name="width"
           value={values.width}
           onChange={(event) => handleInput(event, onChange)}
@@ -144,7 +131,7 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
         <input
           type="number"
           step="0.01"
-          min="0"
+          min="0.01"
           name="length"
           value={values.length}
           onChange={(event) => handleInput(event, onChange)}
@@ -190,12 +177,11 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
           type="number"
           step="1"
           min={wallCountMin}
-          max={wallCountMax}
           name="wallCount"
-          value={isRectangle ? "4" : values.wallCount}
-          onChange={(event) => onChange("wallCount", normalizeWallCount(shapeType, event.target.value))}
-          className={buildInputClass(disabled || isRectangle)}
-          disabled={disabled || isRectangle}
+          value={values.wallCount}
+          onChange={(event) => onChange("wallCount", event.target.value)}
+          className={buildInputClass(disabled)}
+          disabled={disabled}
           required
         />
       </label>

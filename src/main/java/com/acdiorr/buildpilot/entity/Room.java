@@ -81,6 +81,12 @@ public class Room {
     @Builder.Default
     private List<ConstructionElement> elements = new ArrayList<>();
 
+    @ElementCollection
+    @CollectionTable(name = "room_openings", joinColumns = @JoinColumn(name = "room_id"))
+    @OrderColumn(name = "opening_index")
+    @Builder.Default
+    private List<RoomOpening> openings = new ArrayList<>();
+
     @PrePersist
     @PreUpdate
     private void applyShapeDefaults() {

@@ -35,10 +35,19 @@ public class RoomRequestDto {
     @Min(value = 2, message = "wallCount must be greater than or equal to 2")
     private Integer wallCount;
 
+    @jakarta.validation.constraints.NotNull
+    @DecimalMin(value = "0", inclusive = false)
+    @jakarta.validation.constraints.Digits(integer = 8, fraction = 2)
     private BigDecimal width;
 
+    @jakarta.validation.constraints.NotNull
+    @DecimalMin(value = "0", inclusive = false)
+    @jakarta.validation.constraints.Digits(integer = 8, fraction = 2)
     private BigDecimal length;
 
+    @jakarta.validation.constraints.NotNull
+    @DecimalMin(value = "0", inclusive = false)
+    @jakarta.validation.constraints.Digits(integer = 8, fraction = 2)
     private BigDecimal height;
 
     @Schema(description = "X coordinate used for 2D floor plan rendering", example = "12.50")
@@ -49,8 +58,10 @@ public class RoomRequestDto {
     @DecimalMin(value = "0.0", inclusive = true, message = "positionY must be greater than or equal to 0")
     private BigDecimal positionY;
 
+    @Min(0)
     private Integer doorCount;
 
+    @Min(0)
     private Integer windowCount;
 
     private String observations;

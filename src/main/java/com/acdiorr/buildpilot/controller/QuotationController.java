@@ -119,6 +119,7 @@ public class QuotationController {
     public ResponseEntity<Resource> downloadQuotationPdf(@PathVariable Long projectId) {
         log.info("GET /api/v1/projects/{}/quotation/pdf", projectId);
 
+        quotationService.getByProject(projectId);
         byte[] pdfBytes = quotationPdfService.generateQuotationPdf(projectId);
         ByteArrayResource resource = new ByteArrayResource(pdfBytes);
 

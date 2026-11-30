@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 public class ConstructionElementResponseDto {
 
     private Long id;
+    private String generationKey;
     private String name;
     private ElementType elementType;
     private BigDecimal quantity;

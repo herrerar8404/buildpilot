@@ -129,6 +129,14 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
      * Both results are rounded to their respective DB scales before persisting.
      */
     private void applyCalculations(ElementMaterial em, Material material) {
+        if (em.getConstructionElement().getGenerationKey() != null) {
+            if (em.getPerformancePerM2() == null || em.getPerformancePerM2().signum() <= 0)
+                throw new com.acdiorr.buildpilot.exception.InvalidTemplateApplicationException("Quantity per m² is required for estimated materials");
+            em.setRequiredQuantity(em.getConstructionElement().getCalculatedArea().multiply(em.getPerformancePerM2()).setScale(4, ROUNDING));
+        }
+        if (em.getRequiredQuantity() == null || em.getRequiredQuantity().signum() <= 0 ||
+                (em.getWastePercentage() != null && em.getWastePercentage().signum() < 0))
+            throw new com.acdiorr.buildpilot.exception.InvalidTemplateApplicationException("Quantities must be positive and waste nonnegative");
         BigDecimal waste = em.getWastePercentage() != null
                 ? em.getWastePercentage()
                 : BigDecimal.ZERO;

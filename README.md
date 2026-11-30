@@ -67,11 +67,33 @@ GitHub Actions performs all four checks on pull requests.
 
 Flyway is the only schema authority; Hibernate schema generation is disabled. Migrations run automatically when the backend starts. Never edit a migration that has already been applied—add a new versioned migration instead.
 
-## Known domain inconsistency
+## BP-002: rectangular room estimation
 
-The current frontend and backend disagree about valid `shapeType`/`wallCount` combinations:
+1. Open a project's floor plan. Create/edit a room with explicit positive width, length and **height**, in metres (at most two decimal places). Existing rows are not backfilled with invented dimensions.
+2. Select a `RECTANGLE` with exactly four walls. Add measured doors/windows, choosing the wall and entering width/height; save/generate. Wall 1/3 span the room width, wall 2/4 span its length. The result is four net wall surfaces plus floor and ceiling.
+3. Assign catalog materials to each surface with **consumption in material units per m²** and waste %. This follows the existing `quantityPerUnit`/`performancePerM2` convention; it is not m² covered per material unit. Base quantity = net area × consumption; final quantity = base × (1 + waste/100); cost = final quantity × catalog unit price. Quantities round to four decimals and costs to two. Tiny rates that round quantities to zero are rejected. Use remove/add to change a consumption rate in the UI.
+4. Existing active M2 templates containing configured materials can be applied using the existing template service. The starter template records currently have no material recipes; they are deliberately not filled with guessed consumption rates. Configure recipes through the existing template-material API or assign materials directly in the UI. Reapplying a template to a materialized surface retains the existing conflict protection.
+5. Open the project's quotation from the estimation panel. Load/create, enter labor/indirect costs and profit %, save/recalculate and download the existing PDF. Quote reads by project and PDF downloads refresh totals from persisted material lines. After changing a catalog price, regenerate the affected room to reprice its material lines; this is an explicit re-estimation, not automatic catalog repricing.
 
-- frontend: `RECTANGLE = 4`, `OPEN_AREA = 2..3`, `IRREGULAR >= 5`;
-- backend and migration V8: `OPEN_AREA >= 2`, `RECTANGLE` and `IRREGULAR >= 3` (with defaults of 4 for rectangles and 3 otherwise).
+`PUT /api/v1/rooms/{roomId}/estimation` accepts `{ "openings": [...] }`. Each opening has `type` (`DOOR`/`WINDOW`), `wallNumber` (1–4), `width` and `height`. An explicit empty array means no openings. Openings replace the previous measured list; they do not increment counts. Dimensions must fit the selected wall; combined opening widths must fit its span, and each wall must retain positive net area. Without opening positions, BP-002 conservatively accounts for openings side by side and does not model stacking/overlap.
 
-There is not enough repository context to determine the intended business rule. BP-001 therefore preserves existing behavior. A follow-up decision should define one canonical rule, apply it consistently in request validation, mapping, entity defaults, database constraints and UI validation, and include boundary tests.
+Stable generation slots and a unique `(room_id, generation_key)` constraint prevent duplicate surfaces. Room mutations/generation serialize on the room row. Repeating generation or editing room dimensions recomputes from gross dimensions and the stored openings, then updates material quantities using their saved rates. Failed changes roll back the geometry, openings and quantities together. Generated surfaces cannot be overwritten/deleted through manual element CRUD. Deleting their room removes them normally.
+
+Migration V15 only adds estimator slot metadata and measured openings. V1–V14 are unchanged. Existing manual elements, materials, nullable room dimensions, legacy counts and shape/count combinations remain untouched. Automatic estimation refuses rooms containing manual construction elements instead of silently duplicating or deleting them. Legacy positive door/window counts without measurements must be measured before estimating; counts alone cannot determine a deduction. Once estimated, counts derive from the measured opening list.
+
+### Pending business decision: shapes and wall counts
+
+The canonical rule remains undecided:
+
+| Layer before BP-002 | RECTANGLE | OPEN_AREA | IRREGULAR |
+| --- | --- | --- | --- |
+| Previous frontend | 4 | 2–3 | >=5 |
+| Existing backend / V8 | >=3 | >=2 | >=3 |
+
+BP-002 does **not** choose a new business rule or tighten the database constraint against existing data. Frontend CRUD now accepts the existing backend ranges without clamping saved values; the estimator has a separate, explicit eligibility check: **RECTANGLE + 4 walls only**, matching its known geometry. Final shape/count validation across DTO/entity/mapping/database, and estimation of open/irregular shapes, remain blocked on the user's decision and explicit geometry inputs. Existing nonrectangular plan previews remain schematic and are not used as estimation geometry.
+
+Shared-wall deduplication between different rooms, roof slopes, zero-area wall removal, opening positions, irregular/open geometry, AI, drag-and-drop and authentication are outside this implementation.
+
+### Estimation validation
+
+`sh ./mvnw verify` includes PostgreSQL integration tests for concurrent retries, stable surface IDs, dimension edits and material/quotation recalculation, invalid-opening rollback, removal of openings/materials, PDF generation and preservation of legacy/manual rooms. It requires the configured PostgreSQL database; CI starts an empty PostgreSQL service, applies every migration and runs these tests. See [BP-002 validation record](docs/BP-002.md) for the implementation's checks and limitations.

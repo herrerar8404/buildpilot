@@ -11,12 +11,21 @@ export type RoomType =
 
 export type RoomShapeType = "RECTANGLE" | "OPEN_AREA" | "IRREGULAR";
 
+export interface RoomOpening {
+  wallNumber: number;
+  type: "DOOR" | "WINDOW";
+  width: number;
+  height: number;
+}
+
 export interface FloorPlanRoom {
   id: number;
   name: string;
   roomType: RoomType | null;
   shapeType: RoomShapeType;
   wallCount: number;
+  height: number | null;
+  openings: RoomOpening[];
   width: number | null;
   length: number | null;
   positionX: number | null;
@@ -45,6 +54,7 @@ export interface RoomUpsertRequest {
   roomType: RoomType | null;
   shapeType: RoomShapeType;
   wallCount: number;
+  height: number;
   width: number;
   length: number;
   positionX: number;
@@ -56,6 +66,7 @@ export interface RoomFormValues {
   roomType: RoomType;
   shapeType: RoomShapeType;
   wallCount: string;
+  height: string;
   width: string;
   length: string;
   positionX: string;
