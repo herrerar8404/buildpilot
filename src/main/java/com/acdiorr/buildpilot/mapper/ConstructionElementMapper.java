@@ -29,6 +29,7 @@ public class ConstructionElementMapper {
     public ConstructionElementResponseDto toResponseDto(ConstructionElement element) {
         return ConstructionElementResponseDto.builder()
                 .id(element.getId())
+                .generationKey(element.getGenerationKey())
                 .name(element.getName())
                 .elementType(element.getElementType())
                 .quantity(element.getQuantity())

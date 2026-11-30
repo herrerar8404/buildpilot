@@ -25,6 +25,7 @@ public class RoomServiceImpl implements RoomService {
     private final RoomRepository roomRepository;
     private final ProjectRepository projectRepository;
     private final RoomMapper roomMapper;
+    private final com.acdiorr.buildpilot.service.RoomEstimationService estimation;
 
     @Override
     @Transactional
@@ -63,9 +64,10 @@ public class RoomServiceImpl implements RoomService {
     @Transactional
     public RoomResponseDto updateRoom(Long id, RoomRequestDto request) {
         log.info("Updating room id: {}", id);
-        Room existing = roomRepository.findById(id)
+        Room existing = roomRepository.findLockedById(id)
                 .orElseThrow(() -> new RoomNotFoundException(id));
         roomMapper.updateEntityFromDto(request, existing);
+        estimation.synchronize(existing, false);
         return roomMapper.toResponseDto(roomRepository.save(existing));
     }
 

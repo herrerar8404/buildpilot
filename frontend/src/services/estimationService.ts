@@ -1,0 +1,61 @@
+export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
+  const response = await fetch(`${API_BASE}/api/v1${path}`, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    throw new Error(
+      payload?.fieldErrors?.join("; ") ||
+        payload?.message ||
+        `Error ${response.status}`,
+    );
+  }
+  return response.status === 204
+    ? (undefined as T)
+    : (response.json() as Promise<T>);
+}
+
+export interface Element {
+  id: number;
+  name: string;
+  generationKey: string | null;
+  calculatedArea: number;
+  templateName: string | null;
+}
+export interface MaterialLine {
+  id: number;
+  materialName: string;
+  materialUnitMeasure: string;
+  materialUnitPrice: number;
+  performancePerM2: number;
+  requiredQuantity: number;
+  wastePercentage: number;
+  finalQuantity: number;
+  calculatedCost: number;
+}
+export interface Template {
+  id: number;
+  name: string;
+  active: boolean;
+  unitType: string;
+  templateMaterialsCount: number;
+}
+export interface Quotation {
+  id: number;
+  projectName: string;
+  materialCost: number;
+  laborCost: number;
+  indirectCost: number;
+  profitMargin: number;
+  subtotal: number;
+  totalCost: number;
+  notes: string | null;
+}

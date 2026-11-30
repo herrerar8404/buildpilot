@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 public class FloorPlanRoomDto {
 
     private Long id;
+    private java.util.List<com.acdiorr.buildpilot.entity.RoomOpening> openings;
     private String name;
     private RoomType roomType;
 
@@ -31,6 +32,7 @@ public class FloorPlanRoomDto {
 
     @Schema(description = "Room width used by the frontend renderer", example = "4.50")
     private BigDecimal width;
+    private BigDecimal height;
 
     @Schema(description = "Room length used by the frontend renderer", example = "5.20")
     private BigDecimal length;

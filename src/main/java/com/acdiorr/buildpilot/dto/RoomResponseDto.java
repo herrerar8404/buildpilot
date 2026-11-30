@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 public class RoomResponseDto {
 
     private Long id;
+    private java.util.List<com.acdiorr.buildpilot.entity.RoomOpening> openings;
     private String name;
     private RoomType roomType;
     private BigDecimal width;

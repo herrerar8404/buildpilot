@@ -55,6 +55,8 @@ public class FloorPlanServiceImpl implements FloorPlanService {
                 .shapeType(room.getShapeType())
                 .wallCount(room.getWallCount())
                 .width(room.getWidth())
+                .height(room.getHeight())
+                .openings(List.copyOf(room.getOpenings()))
                 .length(room.getLength())
                 .positionX(room.getPositionX())
                 .positionY(room.getPositionY())

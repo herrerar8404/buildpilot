@@ -61,6 +61,10 @@ public class ConstructionElement {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    /** Stable slot owned by the rectangular estimator; null for existing/manual elements. */
+    @Column(name = "generation_key", length = 20)
+    private String generationKey;
+
     // ─── Relationship ────────────────────────────────────────────────────────
 
     @NotNull(message = "Room is required")

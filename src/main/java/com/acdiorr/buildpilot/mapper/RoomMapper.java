@@ -37,6 +37,7 @@ public class RoomMapper {
     public RoomResponseDto toResponseDto(Room room) {
         return RoomResponseDto.builder()
                 .id(room.getId())
+                .openings(java.util.List.copyOf(room.getOpenings()))
                 .name(room.getName())
                 .roomType(room.getRoomType())
                 .width(room.getWidth())
@@ -67,9 +68,9 @@ public class RoomMapper {
         existing.setHeight(dto.getHeight());
         existing.setPositionX(dto.getPositionX());
         existing.setPositionY(dto.getPositionY());
-        existing.setDoorCount(dto.getDoorCount());
-        existing.setWindowCount(dto.getWindowCount());
-        existing.setObservations(dto.getObservations());
+        if (dto.getDoorCount() != null) existing.setDoorCount(dto.getDoorCount());
+        if (dto.getWindowCount() != null) existing.setWindowCount(dto.getWindowCount());
+        if (dto.getObservations() != null) existing.setObservations(dto.getObservations());
     }
 
     private RoomShapeType resolveShapeType(RoomShapeType incoming, RoomShapeType fallback) {

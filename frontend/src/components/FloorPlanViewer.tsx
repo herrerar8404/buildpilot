@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { RoomEstimationPanel } from "./RoomEstimationPanel";
 import { AddRoomModal } from "./AddRoomModal";
 import { RoomEditPanel } from "./RoomEditPanel";
 import { RoomListSidebar } from "./RoomListSidebar";
@@ -362,6 +363,8 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
 
         <RoomEditPanel selectedRoom={selectedRoom} onUpdateRoom={handleUpdateRoom} onDeleteRoom={handleDeleteRoom} />
       </div>
+
+      {selectedRoom && <RoomEstimationPanel key={selectedRoom.id} room={selectedRoom} projectId={projectId} />}
 
       <AddRoomModal open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />
     </section>

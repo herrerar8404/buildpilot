@@ -55,7 +55,7 @@ public class QuotationServiceImpl implements QuotationService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public QuotationResponseDto getByProject(Long projectId) {
         log.info("Fetching quotation for project id: {}", projectId);
 
@@ -63,8 +63,7 @@ public class QuotationServiceImpl implements QuotationService {
             throw new ProjectNotFoundException(projectId);
         }
 
-        return quotationRepository.findByProjectId(projectId)
-                .map(quotationMapper::toResponseDto)
+        return recalculateProjectQuotationIfExists(projectId)
                 .orElseThrow(() -> new QuotationNotFoundException("Quotation not found for project id: " + projectId));
     }
 

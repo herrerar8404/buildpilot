@@ -47,11 +47,13 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
     @Transactional
     public ConstructionElementResponseDto createConstructionElement(Long roomId, ConstructionElementRequestDto request) {
         log.info("Creating construction element in room id: {}", roomId);
-        Room room = roomRepository.findById(roomId)
+        Room room = roomRepository.findLockedById(roomId)
                 .orElseThrow(() -> new RoomNotFoundException(roomId));
 
         ConstructionTemplate template = resolveTemplateOrNull(request.getTemplateId());
 
+        if (constructionElementRepository.findByRoomId(roomId).stream().anyMatch(e -> e.getGenerationKey() != null))
+            throw new InvalidTemplateApplicationException("Estimated rooms manage their six surfaces automatically");
         ConstructionElement element = constructionElementMapper.toEntity(request, room, template);
         return constructionElementMapper.toResponseDto(constructionElementRepository.save(element));
     }
@@ -88,6 +90,8 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
 
         ConstructionTemplate template = resolveTemplateOrNull(request.getTemplateId());
 
+        if (existing.getGenerationKey() != null)
+            throw new InvalidTemplateApplicationException("Edit room dimensions/openings to change generated surfaces");
         constructionElementMapper.updateEntityFromDto(request, existing, template);
         return constructionElementMapper.toResponseDto(constructionElementRepository.save(existing));
     }
@@ -102,6 +106,9 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
 
         ConstructionTemplate template = constructionTemplateRepository.findById(templateId)
                 .orElseThrow(() -> new ConstructionTemplateNotFoundException(templateId));
+
+        if (element.getGenerationKey() != null && (!Boolean.TRUE.equals(template.getActive()) || template.getUnitType() != com.acdiorr.buildpilot.entity.enums.UnitMeasure.M2 || template.getTemplateMaterials().isEmpty()))
+            throw new InvalidTemplateApplicationException("Template must be active, use M2 and contain explicit material consumption rates");
 
         // Safety-first strategy: block if materials already exist to avoid destructive data loss.
         if (elementMaterialRepository.existsByConstructionElementId(constructionElementId)) {
@@ -157,6 +164,9 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
         if (!constructionElementRepository.existsById(id)) {
             throw new ConstructionElementNotFoundException(id);
         }
+        ConstructionElement existing = constructionElementRepository.findById(id).orElseThrow(() -> new ConstructionElementNotFoundException(id));
+        if (existing.getGenerationKey() != null)
+            throw new InvalidTemplateApplicationException("Delete the room to remove generated surfaces");
         constructionElementRepository.deleteById(id);
     }
 
