@@ -1,11 +1,10 @@
 package com.acdiorr.buildpilot.service.impl;
 
 import com.acdiorr.buildpilot.entity.Project;
-import com.acdiorr.buildpilot.entity.Quotation;
+import com.acdiorr.buildpilot.dto.QuotationResponseDto;
+import com.acdiorr.buildpilot.dto.QuotationRoomDto;
 import com.acdiorr.buildpilot.exception.ProjectNotFoundException;
-import com.acdiorr.buildpilot.exception.QuotationNotFoundException;
 import com.acdiorr.buildpilot.repository.ProjectRepository;
-import com.acdiorr.buildpilot.repository.QuotationRepository;
 import com.acdiorr.buildpilot.service.QuotationPdfService;
 import com.itextpdf.kernel.colors.DeviceRgb;
 import com.itextpdf.kernel.pdf.PdfDocument;
@@ -37,18 +36,17 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     private final ProjectRepository projectRepository;
-    private final QuotationRepository quotationRepository;
+    private final com.acdiorr.buildpilot.service.QuotationService quotationService;
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public byte[] generateQuotationPdf(Long projectId) {
         log.info("Generating quotation PDF for project id: {}", projectId);
 
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
 
-        Quotation quotation = quotationRepository.findByProjectId(projectId)
-                .orElseThrow(() -> new QuotationNotFoundException("Quotation not found for project id: " + projectId));
+        QuotationResponseDto quotation = quotationService.getByProject(projectId);
 
         try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             PdfWriter writer = new PdfWriter(outputStream);
@@ -59,6 +57,7 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
             addHeader(document);
             addProjectSection(document, project);
             addFinancialSection(document, quotation);
+            addBreakdown(document, quotation);
 
             document.close();
             return outputStream.toByteArray();
@@ -108,7 +107,7 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
         document.add(table);
     }
 
-    private void addFinancialSection(Document document, Quotation quotation) {
+    private void addFinancialSection(Document document, QuotationResponseDto quotation) {
         Paragraph sectionTitle = new Paragraph("Financial Summary")
                 .setBold()
                 .setFontSize(13)
@@ -123,6 +122,7 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
         addMoneyRow(table, "Indirect Cost", quotation.getIndirectCost());
         addPercentRow(table, "Profit Margin", quotation.getProfitMargin());
         addMoneyRow(table, "Subtotal", quotation.getSubtotal());
+        addMoneyRow(table, "Profit Amount", quotation.getProfitAmount());
 
         Cell labelCell = createCell("Total Cost", true);
         Cell valueCell = createCell(formatMoney(quotation.getTotalCost()), true);
@@ -139,6 +139,46 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
                     .setFontColor(new DeviceRgb(73, 80, 87));
             document.add(notes);
         }
+    }
+
+    private void addBreakdown(Document document, QuotationResponseDto quotation) {
+        document.add(new Paragraph("Material Breakdown").setBold().setFontSize(13));
+        document.add(new Paragraph("Persisted estimates. Catalog price changes require re-estimation. " +
+                "Empty surfaces are not included in material costs.").setFontSize(9));
+        if (quotation.getRooms().isEmpty()) {
+            document.add(new Paragraph("No rooms registered."));
+        }
+        for (QuotationRoomDto room : quotation.getRooms()) {
+            document.add(new Paragraph(room.name() + " - Materials: " + formatMoney(room.materialCost()))
+                    .setBold().setKeepWithNext(true));
+            if (room.elements().isEmpty()) document.add(new Paragraph("No construction elements."));
+            for (QuotationRoomDto.Element element : room.elements()) {
+                document.add(new Paragraph(element.name() + " | " + element.elementType() + " | " +
+                        (element.quantity() == null ? "-" : element.quantity().toPlainString()) + " " +
+                        (element.unitMeasure() == null ? "" : element.unitMeasure()) +
+                        " | " + formatMoney(element.materialCost())).setFontSize(10).setKeepWithNext(true));
+                if (element.materials().isEmpty()) {
+                    document.add(new Paragraph("No materials assigned.").setFontSize(9));
+                    continue;
+                }
+                Table table = new Table(UnitValue.createPercentArray(new float[]{3, 1, 1, 1, 2})).useAllAvailableWidth();
+                for (String header : new String[]{"Material / unit", "Base qty", "Waste %", "Final qty", "Cost"}) {
+                    table.addHeaderCell(createCell(header, true));
+                }
+                for (QuotationRoomDto.MaterialLine line : element.materials()) {
+                    table.addCell(createCell(line.name() + " / " + line.unitMeasure(), false));
+                    table.addCell(createCell(number(line.requiredQuantity()), false));
+                    table.addCell(createCell(number(line.wastePercentage()), false));
+                    table.addCell(createCell(number(line.finalQuantity()), false));
+                    table.addCell(createCell(formatMoney(line.calculatedCost()), false));
+                }
+                document.add(table.setMarginBottom(10));
+            }
+        }
+    }
+
+    private String number(BigDecimal value) {
+        return value == null ? "-" : value.toPlainString();
     }
 
     private void addInfoRow(Table table, String label, String value) {

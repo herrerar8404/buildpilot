@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, API_BASE, type Quotation } from "../services/estimationService";
 
@@ -13,14 +13,30 @@ export function QuotationsPage() {
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const money = (value: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(value);
+  const loadVersion = useRef(0);
+  useEffect(() => {
+    const selected = params.get("projectId") ?? "";
+    setProjectId(selected);
+    if (selected) void load(selected);
+    else {
+      setQuotation(null);
+      setLoadedProjectId(null);
+      setBusy(false);
+    }
+    return () => { loadVersion.current++; };
+  }, [params]);
   const input = "w-full rounded border border-slate-300 p-2";
-  async function load() {
+  async function load(selectedProject = projectId) {
+    const version = ++loadVersion.current;
     setBusy(true);
     setError("");
+    setDirty(false);
     setQuotation(null);
     setLoadedProjectId(null);
     try {
-      const id = Number(projectId);
+      const id = Number(selectedProject);
       if (!Number.isInteger(id) || id <= 0)
         throw new Error("ID de proyecto inválido");
       // Verify project separately so a missing project is never mistaken for a new quotation.
@@ -28,6 +44,7 @@ export function QuotationsPage() {
       const response = await fetch(
         `${API_BASE}/api/v1/projects/${id}/quotation`,
       );
+      if (version !== loadVersion.current) return;
       if (response.status === 404) {
         setLabor("0");
         setIndirect("0");
@@ -37,6 +54,7 @@ export function QuotationsPage() {
       } else {
         if (!response.ok) throw new Error("No se pudo cargar la cotización");
         const q = (await response.json()) as Quotation;
+        if (version !== loadVersion.current) return;
         setQuotation(q);
         setLabor(String(q.laborCost));
         setIndirect(String(q.indirectCost));
@@ -45,9 +63,10 @@ export function QuotationsPage() {
         setLoadedProjectId(id);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error al cargar");
+      if (version === loadVersion.current)
+        setError(e instanceof Error ? e.message : "Error al cargar");
     } finally {
-      setBusy(false);
+      if (version === loadVersion.current) setBusy(false);
     }
   }
   async function save() {
@@ -55,6 +74,8 @@ export function QuotationsPage() {
     setBusy(true);
     setError("");
     try {
+      if (![labor, indirect, profit].every(value => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0))
+        throw new Error("Los importes y la utilidad deben ser números positivos o cero");
       setQuotation(
         await api<Quotation>(
           quotation
@@ -69,11 +90,31 @@ export function QuotationsPage() {
           },
         ),
       );
+      setDirty(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al guardar");
     } finally {
       setBusy(false);
     }
+  }
+  async function downloadPdf() {
+    if (!loadedProjectId || dirty) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/projects/${loadedProjectId}/quotation/pdf`);
+      if (!response.ok) throw new Error("No se pudo descargar el PDF. Actualiza la cotización e intenta de nuevo.");
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `cotizacion-proyecto-${loadedProjectId}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Error al descargar");
+    } finally { setBusy(false); }
   }
   return (
     <section className="space-y-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
@@ -136,7 +177,7 @@ export function QuotationsPage() {
                   disabled={busy}
                   value={String(value)}
                   onChange={(e) =>
-                    (setter as (v: string) => void)(e.target.value)
+                    { (setter as (v: string) => void)(e.target.value); setDirty(true); }
                   }
                 />
               </label>
@@ -148,7 +189,7 @@ export function QuotationsPage() {
               className={input}
               value={notes}
               disabled={busy}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(e) => { setNotes(e.target.value); setDirty(true); }}
             />
           </label>
           <button
@@ -164,24 +205,52 @@ export function QuotationsPage() {
           <dl className="grid gap-2 sm:grid-cols-3">
             <div>
               <dt>Materiales</dt>
-              <dd>${quotation.materialCost}</dd>
+              <dd>{money(quotation.materialCost)}</dd>
             </div>
             <div>
               <dt>Subtotal</dt>
-              <dd>${quotation.subtotal}</dd>
+              <dd>{money(quotation.subtotal)}</dd>
             </div>
             <div>
               <dt>Total con utilidad</dt>
-              <dd className="font-bold">${quotation.totalCost}</dd>
+              <dd className="font-bold">{money(quotation.totalCost)}</dd>
             </div>
           </dl>
-          <a
-            className="text-brand-700 underline"
-            href={`${API_BASE}/api/v1/projects/${loadedProjectId}/quotation/pdf`}
-            download
-          >
-            Descargar PDF actualizado
-          </a>
+          <div className="flex flex-wrap gap-6">
+            <p>Mano de obra: {money(quotation.laborCost)}</p>
+            <p>Indirectos: {money(quotation.indirectCost)}</p>
+            <p>Utilidad guardada ({quotation.profitMargin}%): {money(quotation.profitAmount)}</p>
+          </div>
+          {dirty ? <p role="status">Tienes cambios sin guardar. Guarda y recalcula para actualizar los totales y descargar el PDF.</p> : (
+            <button type="button" disabled={busy} className="text-brand-700 underline" onClick={() => void downloadPdf()}>
+              Descargar PDF actualizado
+            </button>
+          )}
+          <h3 className="text-lg font-semibold">Desglose de materiales</h3>
+          <p className="text-sm text-slate-600">Importes en MXN. Los costos corresponden a la estimación guardada. Si cambias precios del catálogo, reestima las habitaciones. Los elementos sin materiales no suman costos.</p>
+          {quotation.rooms.length === 0 && <p>No hay habitaciones registradas.</p>}
+          {quotation.rooms.map(room => (
+            <section key={room.id} className="space-y-3 rounded border border-slate-200 p-4">
+              <h4 className="font-semibold">{room.name} · Materiales {money(room.materialCost)}</h4>
+              {room.elements.length === 0 && <p>Sin elementos de construcción.</p>}
+              {room.elements.map(element => (
+                <div key={element.id}>
+                  <h5 className="font-medium">{element.name} · {element.quantity ?? "—"} {element.unitMeasure} · {money(element.materialCost)}</h5>
+                  {element.materials.length === 0 ? <p className="text-sm text-slate-600">Sin materiales asignados.</p> : (
+                    <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+                      <caption className="sr-only">Materiales de {element.name}</caption>
+                      <thead><tr>{["Material", "Unidad", "Cantidad base", "Merma %", "Cantidad final", "Costo"].map(label => <th scope="col" className="p-2" key={label}>{label}</th>)}</tr></thead>
+                      <tbody>{element.materials.map(line => <tr key={line.id} className="border-t border-slate-200">
+                        <td className="p-2">{line.name}</td><td className="p-2">{line.unitMeasure}</td>
+                        <td className="p-2">{line.requiredQuantity}</td><td className="p-2">{line.wastePercentage ?? 0}</td>
+                        <td className="p-2">{line.finalQuantity}</td><td className="p-2">{money(line.calculatedCost)}</td>
+                      </tr>)}</tbody>
+                    </table></div>
+                  )}
+                </div>
+              ))}
+            </section>
+          ))}
         </>
       )}
       {error && (

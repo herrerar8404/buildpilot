@@ -15,6 +15,9 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
     List<Room> findByProjectId(Long projectId);
 
+    @org.springframework.data.jpa.repository.Query("select distinct r from Room r left join fetch r.elements where r.project.id = :projectId order by r.id")
+    List<Room> findWithElementsByProjectId(@org.springframework.data.repository.query.Param("projectId") Long projectId);
+
     boolean existsByProjectId(Long projectId);
 }
 

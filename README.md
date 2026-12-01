@@ -97,3 +97,11 @@ Shared-wall deduplication between different rooms, roof slopes, zero-area wall r
 ### Estimation validation
 
 `sh ./mvnw verify` includes PostgreSQL integration tests for concurrent retries, stable surface IDs, dimension edits and material/quotation recalculation, invalid-opening rollback, removal of openings/materials, PDF generation and preservation of legacy/manual rooms. It requires the configured PostgreSQL database; CI starts an empty PostgreSQL service, applies every migration and runs these tests. See [BP-002 validation record](docs/BP-002.md) for the implementation's checks and limitations.
+
+## BP-003: detailed quotations and PDF
+
+The project dashboard links directly to its quotation. Quotation responses include `profitAmount` and a `rooms` breakdown of construction elements and persisted material quantities/costs, including empty rooms and unassigned surfaces. Room and element subtotals reconcile with the quotation's material cost. The backend fetches the breakdown with two collection queries and never infers historical unit prices from current catalog values.
+
+Quotation reads by ID now refresh totals, matching reads by project. PDF generation itself obtains the recalculated quotation and exports its breakdown, quantities, waste, room/element subtotals, financial summary and notes. Unsaved edits in the UI must be saved before downloading; download errors remain visible on the page. Catalog changes still require explicit room re-estimation. Quotations remain live project views without historical versions or tax calculations.
+
+See [functional review in Spanish](docs/ESTADO_FUNCIONAL.md) for the implemented flows, API-only operations, calculation example and business decisions, and [BP-003 validation](docs/BP-003.md) for evidence and limits.

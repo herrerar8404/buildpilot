@@ -68,12 +68,13 @@ public class QuotationServiceImpl implements QuotationService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public QuotationResponseDto getById(Long id) {
         log.info("Fetching quotation id: {}", id);
-        return quotationRepository.findById(id)
-                .map(quotationMapper::toResponseDto)
+        Quotation quotation = quotationRepository.findById(id)
                 .orElseThrow(() -> new QuotationNotFoundException(id));
+        applyFinancialCalculations(quotation, quotation.getProject().getId());
+        return quotationMapper.toResponseDto(quotationRepository.save(quotation));
     }
 
     @Override

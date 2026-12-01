@@ -142,6 +142,12 @@ export function ProjectsDashboardPage() {
                         >
                           Abrir plano
                         </Link>
+                        <Link
+                          to={`/quotations?projectId=${project.id}`}
+                          className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          Cotización
+                        </Link>
                         <button
                           type="button"
                           onClick={() => setEditingProject(project)}
