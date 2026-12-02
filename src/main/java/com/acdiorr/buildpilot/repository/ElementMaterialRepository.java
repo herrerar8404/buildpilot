@@ -20,6 +20,10 @@ public interface ElementMaterialRepository extends JpaRepository<ElementMaterial
            "WHERE em.constructionElement.id = :constructionElementId")
     List<ElementMaterial> findByConstructionElementId(@Param("constructionElementId") Long constructionElementId);
 
+    @Query("select em from ElementMaterial em join fetch em.material join fetch em.constructionElement ce " +
+           "where ce.room.project.id = :projectId order by em.id")
+    List<ElementMaterial> findForQuotation(@Param("projectId") Long projectId);
+
     boolean existsByConstructionElementId(Long constructionElementId);
 
     boolean existsByConstructionElementIdAndMaterialId(Long constructionElementId, Long materialId);

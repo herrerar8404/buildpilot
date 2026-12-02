@@ -26,6 +26,9 @@ public class QuotationResponseDto {
     private BigDecimal subtotal;
     private BigDecimal totalCost;
     private String notes;
+    private BigDecimal profitAmount;
+    @Builder.Default
+    private java.util.List<QuotationRoomDto> rooms = java.util.List.of();
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

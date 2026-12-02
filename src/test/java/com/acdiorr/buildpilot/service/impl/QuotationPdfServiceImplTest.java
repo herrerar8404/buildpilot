@@ -1,10 +1,9 @@
 package com.acdiorr.buildpilot.service.impl;
 
 import com.acdiorr.buildpilot.entity.Project;
-import com.acdiorr.buildpilot.entity.Quotation;
+import com.acdiorr.buildpilot.dto.QuotationResponseDto;
 import com.acdiorr.buildpilot.exception.QuotationNotFoundException;
 import com.acdiorr.buildpilot.repository.ProjectRepository;
-import com.acdiorr.buildpilot.repository.QuotationRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -26,7 +25,7 @@ class QuotationPdfServiceImplTest {
     private ProjectRepository projectRepository;
 
     @Mock
-    private QuotationRepository quotationRepository;
+    private com.acdiorr.buildpilot.service.QuotationService quotationService;
 
     @InjectMocks
     private QuotationPdfServiceImpl quotationPdfService;
@@ -45,9 +44,9 @@ class QuotationPdfServiceImplTest {
                 .creationDate(LocalDate.of(2026, 4, 25))
                 .build();
 
-        Quotation quotation = Quotation.builder()
+        QuotationResponseDto quotation = QuotationResponseDto.builder()
                 .id(7L)
-                .project(project)
+                .projectId(projectId)
                 .materialCost(new BigDecimal("1500.25"))
                 .laborCost(new BigDecimal("800.00"))
                 .indirectCost(new BigDecimal("120.50"))
@@ -58,7 +57,7 @@ class QuotationPdfServiceImplTest {
                 .build();
 
         when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
-        when(quotationRepository.findByProjectId(projectId)).thenReturn(Optional.of(quotation));
+        when(quotationService.getByProject(projectId)).thenReturn(quotation);
 
         byte[] pdfBytes = quotationPdfService.generateQuotationPdf(projectId);
 
@@ -73,7 +72,7 @@ class QuotationPdfServiceImplTest {
         Project project = Project.builder().id(projectId).projectName("No Quote Project").build();
 
         when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
-        when(quotationRepository.findByProjectId(projectId)).thenReturn(Optional.empty());
+        when(quotationService.getByProject(projectId)).thenThrow(new QuotationNotFoundException("missing"));
 
         assertThrows(QuotationNotFoundException.class,
                 () -> quotationPdfService.generateQuotationPdf(projectId));

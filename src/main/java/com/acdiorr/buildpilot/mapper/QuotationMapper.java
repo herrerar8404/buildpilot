@@ -7,7 +7,9 @@ import com.acdiorr.buildpilot.entity.Quotation;
 import org.springframework.stereotype.Component;
 
 @Component
+@lombok.RequiredArgsConstructor
 public class QuotationMapper {
+    private final com.acdiorr.buildpilot.service.QuotationDetailService details;
 
     public Quotation toEntity(QuotationRequestDto dto, Project project) {
         return Quotation.builder()
@@ -29,6 +31,8 @@ public class QuotationMapper {
                 .subtotal(quotation.getSubtotal())
                 .totalCost(quotation.getTotalCost())
                 .notes(quotation.getNotes())
+                .profitAmount(quotation.getTotalCost().subtract(quotation.getSubtotal()))
+                .rooms(details.getRooms(quotation.getProject().getId()))
                 .createdAt(quotation.getCreatedAt())
                 .updatedAt(quotation.getUpdatedAt())
                 .projectId(quotation.getProject().getId())

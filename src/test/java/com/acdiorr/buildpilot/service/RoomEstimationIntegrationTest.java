@@ -35,6 +35,7 @@ class RoomEstimationIntegrationTest {
     @Autowired ConstructionTemplateRepository templateRepository;
     Long templateId;
     Long projectId;
+    Long fixtureMaterialId;
     static BigDecimal d(String n) { return new BigDecimal(n); }
     @BeforeEach void setup() {
         projectId=projects.save(Project.builder().projectName("BP-002 test").clientName("Test").status(ProjectStatus.PENDING).build()).getId();
@@ -42,6 +43,7 @@ class RoomEstimationIntegrationTest {
     @AfterEach void cleanup() {
         projects.deleteById(projectId);
         if (templateId != null) templateRepository.deleteById(templateId);
+        if (fixtureMaterialId != null) materials.deleteById(fixtureMaterialId);
     }
     RoomRequestDto request(String width) {
         return RoomRequestDto.builder().name("Room").shapeType(RoomShapeType.RECTANGLE).wallCount(4)
@@ -80,6 +82,66 @@ class RoomEstimationIntegrationTest {
         assertEquals(0,rooms.findById(roomId).getDoorCount());
         elementMaterials.deleteElementMaterial(line.getId());
         assertEquals(d("0.00"),quotations.getByProject(projectId).getMaterialCost());
+    }
+    @Test void quotationBreakdownReconcilesRoomsApiPdfAndCatalogChanges() throws Exception {
+        Long roomId = rooms.createRoom(projectId, request("4.00")).getId();
+        Long emptyRoom = rooms.createRoom(projectId, request("2.00")).getId();
+        Long wallId = wall(estimation.estimate(roomId, openings())).getId();
+        var material = materials.save(Material.builder().name("BP003 fixture " + projectId)
+                .materialType(MaterialType.OTHER).unitMeasure(UnitMeasure.M2).unitPrice(d("10.00")).build());
+        fixtureMaterialId = material.getId();
+        {
+            elementMaterials.createElementMaterial(wallId, material.getId(), ElementMaterialRequestDto.builder()
+                    .requiredQuantity(d("1")).performancePerM2(d("2")).wastePercentage(d("5")).build());
+            var quote = quotations.createQuotation(projectId, QuotationRequestDto.builder()
+                    .laborCost(d("100")).indirectCost(d("20")).profitMargin(d("10")).notes("BP003 notes").build());
+            assertEquals(d("252.00"), quote.getMaterialCost());
+            assertEquals(d("37.20"), quote.getProfitAmount());
+            assertEquals(d("409.20"), quote.getTotalCost());
+            assertEquals(2, quote.getRooms().size());
+            assertEquals(6, quote.getRooms().get(0).elements().size());
+            assertTrue(quote.getRooms().stream().filter(r -> r.id().equals(emptyRoom)).findFirst().orElseThrow().elements().isEmpty());
+            var line = quote.getRooms().get(0).elements().stream().flatMap(e -> e.materials().stream()).findFirst().orElseThrow();
+            assertEquals(d("25.2000"), line.finalQuantity());
+            assertEquals(d("252.00"), line.calculatedCost());
+            assertEquals(quote.getMaterialCost(), quote.getRooms().stream().map(QuotationRoomDto::materialCost).reduce(d("0.00"), BigDecimal::add));
+            material.setUnitPrice(d("20.00")); materials.save(material);
+            // Catalog edits alone do not rewrite a persisted estimate or its breakdown.
+            assertEquals(d("252.00"), quotations.getById(quote.getId()).getMaterialCost());
+            var bytes = pdf.generateQuotationPdf(projectId);
+            try (var document = new com.itextpdf.kernel.pdf.PdfDocument(new com.itextpdf.kernel.pdf.PdfReader(new java.io.ByteArrayInputStream(bytes)))) {
+                StringBuilder text = new StringBuilder();
+                for (int page = 1; page <= document.getNumberOfPages(); page++)
+                    text.append(com.itextpdf.kernel.pdf.canvas.parser.PdfTextExtractor.getTextFromPage(document.getPage(page)));
+                assertTrue(text.toString().contains(material.getName()));
+                assertTrue(text.toString().contains("25.2000"));
+                assertTrue(text.toString().contains("409.20"));
+                assertTrue(text.toString().contains("BP003 notes"));
+                assertTrue(text.toString().contains("No materials assigned"));
+            }
+            estimation.estimate(roomId, openings());
+            assertEquals(d("504.00"), quotations.getById(quote.getId()).getMaterialCost());
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/quotations/" + quote.getId()))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.rooms.length()").value(2))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.materialCost").value(504));
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/quotations/" + quote.getId())
+                    .contentType("application/json").content("{\"laborCost\":-1,\"indirectCost\":0,\"profitMargin\":0}"))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/projects/" + projectId + "/quotation/pdf"))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("application/pdf"));
+            quotations.deleteQuotation(quote.getId());
+            assertThrows(com.acdiorr.buildpilot.exception.QuotationNotFoundException.class, () -> quotations.getById(quote.getId()));
+        }
+    }
+    @Test void quotationWithoutRoomsHasZeroMaterialsAndReadablePdf() {
+        var quote = quotations.createQuotation(projectId, QuotationRequestDto.builder()
+                .laborCost(d("0")).indirectCost(d("0")).profitMargin(d("0")).build());
+        assertTrue(quote.getRooms().isEmpty());
+        assertEquals(d("0.00"), quote.getTotalCost());
+        assertEquals(d("0.00"), quote.getProfitAmount());
+        assertTrue(pdf.generateQuotationPdf(projectId).length > 100);
     }
     @Test void invalidEditsRollbackDimensionsOpeningsAndMaterialState() {
         Long id=rooms.createRoom(projectId,request("4.00")).getId();

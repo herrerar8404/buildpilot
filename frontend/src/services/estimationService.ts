@@ -49,6 +49,8 @@ export interface Template {
   templateMaterialsCount: number;
 }
 export interface Quotation {
+  profitAmount: number;
+  rooms: QuotationRoom[];
   id: number;
   projectName: string;
   materialCost: number;
@@ -58,4 +60,28 @@ export interface Quotation {
   subtotal: number;
   totalCost: number;
   notes: string | null;
+}
+
+export interface QuotationRoom {
+  id: number;
+  name: string;
+  materialCost: number;
+  elements: {
+    id: number;
+    name: string;
+    elementType: string;
+    quantity: number | null;
+    unitMeasure: string | null;
+    materialCost: number;
+    materials: {
+      id: number;
+      materialId: number;
+      name: string;
+      unitMeasure: string;
+      requiredQuantity: number;
+      wastePercentage: number | null;
+      finalQuantity: number;
+      calculatedCost: number;
+    }[];
+  }[];
 }
