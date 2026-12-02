@@ -23,17 +23,29 @@ public class FloorPlanServiceImpl implements FloorPlanService {
 
     private final ProjectRepository projectRepository;
     private final RoomRepository roomRepository;
+    private final com.acdiorr.buildpilot.repository.ProjectLevelRepository levelRepository;
 
     @Override
     @Transactional(readOnly = true)
     public FloorPlanResponseDto getFloorPlan(Long projectId) {
+        return getFloorPlan(projectId, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FloorPlanResponseDto getFloorPlan(Long projectId, Long levelId) {
         log.info("Fetching floor plan for project id: {}", projectId);
 
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
 
-        List<FloorPlanRoomDto> roomDtos = roomRepository.findByProjectId(projectId)
+        var levels = levelRepository.findByProjectIdOrderByLevelIndexAsc(projectId);
+        if (levelId != null && levels.stream().noneMatch(level -> levelId.equals(level.getId())))
+            throw new com.acdiorr.buildpilot.exception.ProjectLevelNotFoundException(levelId);
+        var allRooms = roomRepository.findByProjectId(projectId);
+        List<FloorPlanRoomDto> roomDtos = allRooms
                 .stream()
+                .filter(room -> levelId == null || levelId.equals(room.getLevel().getId()))
                 .sorted(Comparator.comparing(Room::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(this::toFloorPlanRoomDto)
                 .toList();
@@ -44,12 +56,17 @@ public class FloorPlanServiceImpl implements FloorPlanService {
                 .landWidth(project.getLandWidth())
                 .landLength(project.getLandLength())
                 .rooms(roomDtos)
+                .selectedLevelId(levelId)
+                .levels(levels.stream().map(level -> com.acdiorr.buildpilot.dto.ProjectLevelResponseDto.from(level,
+                        allRooms.stream().filter(room -> level.getId().equals(room.getLevel().getId())).count())).toList())
                 .build();
     }
 
     private FloorPlanRoomDto toFloorPlanRoomDto(Room room) {
         return FloorPlanRoomDto.builder()
                 .id(room.getId())
+                .levelId(room.getLevel().getId())
+                .levelName(room.getLevel().getName())
                 .name(room.getName())
                 .roomType(room.getRoomType())
                 .shapeType(room.getShapeType())

@@ -20,6 +20,8 @@ import java.math.BigDecimal;
 public class FloorPlanRoomDto {
 
     private Long id;
+    private Long levelId;
+    private String levelName;
     private java.util.List<com.acdiorr.buildpilot.entity.RoomOpening> openings;
     private String name;
     private RoomType roomType;

@@ -28,5 +28,7 @@ public class FloorPlanResponseDto {
     private BigDecimal landLength;
 
     private List<FloorPlanRoomDto> rooms;
+    private List<ProjectLevelResponseDto> levels;
+    private Long selectedLevelId;
 }
 

@@ -37,7 +37,7 @@ export function RoomListSidebar({ rooms, selectedRoomId, onSelectRoom, onAddRoom
 
       <div className="max-h-[520px] space-y-2 overflow-auto pr-1">
         {rooms.length === 0 ? (
-          <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-500">No hay habitaciones en este proyecto.</p>
+          <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-500">No hay habitaciones en esta planta.</p>
         ) : (
           rooms.map((room) => {
             const selected = selectedRoomId === room.id;

@@ -149,7 +149,7 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
             document.add(new Paragraph("No rooms registered."));
         }
         for (QuotationRoomDto room : quotation.getRooms()) {
-            document.add(new Paragraph(room.name() + " - Materials: " + formatMoney(room.materialCost()))
+            document.add(new Paragraph(room.levelName() + " / " + room.name() + " - Materials: " + formatMoney(room.materialCost()))
                     .setBold().setKeepWithNext(true));
             if (room.elements().isEmpty()) document.add(new Paragraph("No construction elements."));
             for (QuotationRoomDto.Element element : room.elements()) {

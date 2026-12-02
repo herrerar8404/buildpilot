@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ProjectLevelControls } from "./ProjectLevelControls";
 import { RoomEstimationPanel } from "./RoomEstimationPanel";
 import { AddRoomModal } from "./AddRoomModal";
 import { RoomEditPanel } from "./RoomEditPanel";
@@ -63,29 +64,46 @@ function shapeLabel(room: FloorPlanRoom): string {
 
 export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
   const [data, setData] = useState<FloorPlanResponse | null>(null);
+  const [selectedLevelId, setSelectedLevelId] = useState<number | null>(null);
+  const [showReference, setShowReference] = useState(false);
+  const loadVersion = useRef(0);
+  const [mutating, setMutating] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const [showAddRoomModal, setShowAddRoomModal] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const loadFloorPlan = useCallback(async (targetProjectId: number): Promise<void> => {
+  const loadFloorPlan = useCallback(async (targetProjectId: number, preferredLevelId?: number): Promise<void> => {
+    const version = ++loadVersion.current;
     setLoading(true);
     setError(null);
 
     try {
       const result = await getFloorPlan(targetProjectId);
+      if (version !== loadVersion.current) return;
       setData(result);
+      setSelectedLevelId(previous => {
+        const wanted = preferredLevelId ?? previous;
+        return result.levels.some(level => level.id === wanted) ? wanted! : result.levels[0]?.id ?? null;
+      });
     } catch (err) {
+      if (version !== loadVersion.current) return;
       const message = err instanceof Error ? err.message : "Error desconocido";
       setError(message);
       setData(null);
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    setData(null);
+    setSelectedLevelId(null);
+    setSelectedRoomId(null);
+    setShowAddRoomModal(false);
+    setShowReference(false);
+    setStatusMessage(null);
     if (!projectId) {
       setData(null);
       setError(null);
@@ -95,6 +113,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
     }
 
     void loadFloorPlan(projectId);
+    return () => { loadVersion.current++; };
   }, [projectId, loadFloorPlan]);
 
   useEffect(() => {
@@ -102,19 +121,19 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
       return;
     }
 
-    const exists = data.rooms.some((room) => room.id === selectedRoomId);
+    const exists = data.rooms.some((room) => room.id === selectedRoomId && room.levelId === selectedLevelId);
     if (!exists) {
       setSelectedRoomId(null);
     }
-  }, [data, selectedRoomId]);
+  }, [data, selectedRoomId, selectedLevelId]);
 
   const selectedRoom = useMemo(() => {
     if (!data || selectedRoomId == null) {
       return null;
     }
 
-    return data.rooms.find((room) => room.id === selectedRoomId) ?? null;
-  }, [data, selectedRoomId]);
+    return data.rooms.find((room) => room.id === selectedRoomId && room.levelId === selectedLevelId) ?? null;
+  }, [data, selectedRoomId, selectedLevelId]);
 
   const layout = useMemo(() => {
     const fallback = {
@@ -176,22 +195,32 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
       throw new Error("Se requiere un proyecto valido.");
     }
 
-    await createRoom(projectId, payload);
-    setStatusMessage("Habitación creada.");
-    await refreshFloorPlan();
+    if (!selectedLevelId) throw new Error("Selecciona una planta");
+    setMutating(true);
+    try {
+      await createRoom(projectId, { ...payload, levelId: selectedLevelId });
+      setStatusMessage("Habitación creada en la planta seleccionada.");
+      await refreshFloorPlan();
+    } finally { setMutating(false); }
   }
 
   async function handleUpdateRoom(roomId: number, payload: RoomUpsertRequest): Promise<void> {
-    await updateRoom(roomId, payload);
-    setStatusMessage("Habitación actualizada.");
-    await refreshFloorPlan();
+    setMutating(true);
+    try {
+      await updateRoom(roomId, payload);
+      setStatusMessage("Habitación actualizada.");
+      await refreshFloorPlan();
+    } finally { setMutating(false); }
   }
 
   async function handleDeleteRoom(roomId: number): Promise<void> {
-    await deleteRoom(roomId);
-    setSelectedRoomId(null);
-    setStatusMessage("Habitación eliminada.");
-    await refreshFloorPlan();
+    setMutating(true);
+    try {
+      await deleteRoom(roomId);
+      setSelectedRoomId(null);
+      setStatusMessage("Habitación eliminada.");
+      await refreshFloorPlan();
+    } finally { setMutating(false); }
   }
 
   if (!projectId) {
@@ -218,6 +247,8 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
     return null;
   }
 
+  const activeRooms = data.rooms.filter(room => room.levelId === selectedLevelId);
+  const referenceRooms = showReference ? data.rooms.filter(room => room.levelId !== selectedLevelId) : [];
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
@@ -230,6 +261,15 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
         </div>
       </div>
 
+      <ProjectLevelControls projectId={projectId} levels={data.levels} selectedLevelId={selectedLevelId}
+        disabled={loading || mutating || showAddRoomModal}
+        onSelect={id => { setSelectedLevelId(id); setSelectedRoomId(null); setShowAddRoomModal(false); }}
+        onChanged={async id => { setSelectedRoomId(null); await loadFloorPlan(projectId, id); }} />
+      {data.levels.length > 1 && <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={showReference} onChange={e => setShowReference(e.target.checked)} />
+        Mostrar la otra planta como referencia (sin edición)
+      </label>}
+
       {statusMessage ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{statusMessage}</div>
       ) : null}
@@ -238,7 +278,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)_360px]">
         <RoomListSidebar
-          rooms={data.rooms}
+          rooms={activeRooms}
           selectedRoomId={selectedRoomId}
           onSelectRoom={setSelectedRoomId}
           onAddRoom={() => setShowAddRoomModal(true)}
@@ -265,7 +305,8 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                 strokeWidth={2}
               />
 
-              {data.rooms.map((room) => {
+              {[...referenceRooms, ...activeRooms].map((room) => {
+                const reference = room.levelId !== selectedLevelId;
                 const roomX = clamp(toSafeNumber(room.positionX), 0, layout.landWidthMeters);
                 const roomY = clamp(toSafeNumber(room.positionY), 0, layout.landLengthMeters);
                 const roomWidthMeters = clamp(
@@ -291,12 +332,17 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                 return (
                   <g
                     key={room.id}
-                    onClick={() => setSelectedRoomId(room.id)}
-                    className="cursor-pointer"
-                    role="button"
-                    tabIndex={0}
+                    data-testid={reference ? "reference-room" : "active-room"}
+                    aria-label={reference ? undefined : room.name}
+                    aria-hidden={reference || undefined}
+                    opacity={reference ? 0.2 : 1}
+                    pointerEvents={reference ? "none" : undefined}
+                    onClick={() => { if (!reference) setSelectedRoomId(room.id); }}
+                    className={reference ? "" : "cursor-pointer"}
+                    role={reference ? undefined : "button"}
+                    tabIndex={reference ? -1 : 0}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
+                      if (!reference && (event.key === "Enter" || event.key === " ")) {
                         event.preventDefault();
                         setSelectedRoomId(room.id);
                       }
@@ -361,12 +407,12 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
           </p>
         </div>
 
-        <RoomEditPanel selectedRoom={selectedRoom} onUpdateRoom={handleUpdateRoom} onDeleteRoom={handleDeleteRoom} />
+        <RoomEditPanel levels={data.levels} selectedRoom={selectedRoom} onUpdateRoom={handleUpdateRoom} onDeleteRoom={handleDeleteRoom} />
       </div>
 
       {selectedRoom && <RoomEstimationPanel key={selectedRoom.id} room={selectedRoom} projectId={projectId} />}
 
-      <AddRoomModal open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />
+      <AddRoomModal key={selectedLevelId} open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />
     </section>
   );
 }

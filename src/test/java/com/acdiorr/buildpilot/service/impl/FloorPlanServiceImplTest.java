@@ -30,6 +30,9 @@ class FloorPlanServiceImplTest {
     @Mock
     private RoomRepository roomRepository;
 
+    @Mock
+    private com.acdiorr.buildpilot.repository.ProjectLevelRepository levelRepository;
+
     @InjectMocks
     private FloorPlanServiceImpl floorPlanService;
 
@@ -64,6 +67,10 @@ class FloorPlanServiceImplTest {
                 .positionY(new BigDecimal("1.00"))
                 .build();
 
+        var level = com.acdiorr.buildpilot.entity.ProjectLevel.builder().id(5L).project(project)
+                .name("Planta baja").levelIndex(0).build();
+        roomA.setLevel(level); roomB.setLevel(level);
+        when(levelRepository.findByProjectIdOrderByLevelIndexAsc(projectId)).thenReturn(List.of(level));
         when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
         when(roomRepository.findByProjectId(projectId)).thenReturn(List.of(roomA, roomB));
 

@@ -39,7 +39,7 @@ public class QuotationDetailService {
                     }).toList();
             var total = elements.stream().map(QuotationRoomDto.Element::materialCost)
                     .reduce(new BigDecimal("0.00"), BigDecimal::add);
-            return new QuotationRoomDto(room.getId(), room.getName(), total, elements);
+            return new QuotationRoomDto(room.getId(), room.getName(), room.getLevel().getId(), room.getLevel().getName(), total, elements);
         }).toList();
     }
 

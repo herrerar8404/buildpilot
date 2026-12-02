@@ -21,6 +21,7 @@ class RoomEstimationIntegrationTest {
     @Autowired org.springframework.test.web.servlet.MockMvc mvc;
     @Autowired RoomEstimationService estimation;
     @Autowired RoomService rooms;
+    @Autowired ProjectLevelService levels;
     @Autowired FloorPlanService floorPlan;
     @Autowired ConstructionElementService elements;
     @Autowired ElementMaterialService elementMaterials;
@@ -156,7 +157,7 @@ class RoomEstimationIntegrationTest {
     }
     @Test void preservesLegacyRowsAndDoesNotDuplicateManualElements() {
         var tx=new TransactionTemplate(transactionManager);
-        Long legacy=tx.execute(status -> roomRepository.save(Room.builder().name("Legacy").project(projects.findById(projectId).orElseThrow()).wallCount(3).build()).getId());
+        Long legacy=tx.execute(status -> roomRepository.save(Room.builder().name("Legacy").project(projects.findById(projectId).orElseThrow()).level(levels.resolve(projects.findById(projectId).orElseThrow(), null)).wallCount(3).build()).getId());
         assertNull(rooms.findById(legacy).getHeight());
         assertThrows(InvalidTemplateApplicationException.class, () -> estimation.estimate(legacy,openings()));
         assertTrue(elements.getByRoom(legacy).isEmpty());

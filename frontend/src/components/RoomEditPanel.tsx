@@ -1,10 +1,11 @@
 import { hasInvalidRoomValues } from "../utils/roomValidation";
 import { FormEvent, useEffect, useState } from "react";
 import { RoomForm } from "./RoomForm";
-import type { FloorPlanRoom, RoomFormValues, RoomUpsertRequest } from "../types/floorPlan";
+import type { FloorPlanRoom, ProjectLevel, RoomFormValues, RoomUpsertRequest } from "../types/floorPlan";
 
 type RoomEditPanelProps = {
   selectedRoom: FloorPlanRoom | null;
+  levels: ProjectLevel[];
   onUpdateRoom: (roomId: number, payload: RoomUpsertRequest) => Promise<void>;
   onDeleteRoom: (roomId: number) => Promise<void>;
 };
@@ -37,7 +38,8 @@ function toRequest(values: RoomFormValues): RoomUpsertRequest {
   };
 }
 
-export function RoomEditPanel({ selectedRoom, onUpdateRoom, onDeleteRoom }: RoomEditPanelProps) {
+export function RoomEditPanel({ selectedRoom, levels, onUpdateRoom, onDeleteRoom }: RoomEditPanelProps) {
+  const [levelId, setLevelId] = useState<number | null>(null);
   const [values, setValues] = useState<RoomFormValues | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -53,6 +55,7 @@ export function RoomEditPanel({ selectedRoom, onUpdateRoom, onDeleteRoom }: Room
     }
 
     setValues(toFormValues(selectedRoom));
+    setLevelId(selectedRoom.levelId);
     setError(null);
     setFeedback(null);
   }, [selectedRoom]);
@@ -85,7 +88,7 @@ export function RoomEditPanel({ selectedRoom, onUpdateRoom, onDeleteRoom }: Room
 
     setSaving(true);
     try {
-      await onUpdateRoom(currentRoom.id, toRequest(currentValues));
+      await onUpdateRoom(currentRoom.id, { ...toRequest(currentValues), levelId: levelId ?? currentRoom.levelId });
       setFeedback("Habitación actualizada exitosamente.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No fue posible actualizar la habitación.");
@@ -119,6 +122,11 @@ export function RoomEditPanel({ selectedRoom, onUpdateRoom, onDeleteRoom }: Room
       <p className="mb-4 text-xs text-slate-500">Seleccionada: {currentRoom.name}</p>
 
       <form onSubmit={(event) => void handleSave(event)} className="space-y-4">
+        <label className="block text-sm">Planta de la habitación
+          <select className="block w-full rounded border p-2" disabled={saving || deleting} value={levelId ?? currentRoom.levelId} onChange={e => setLevelId(Number(e.target.value))}>
+            {levels.map(level => <option key={level.id} value={level.id}>{level.name}</option>)}
+          </select>
+        </label>
         <RoomForm values={currentValues} onChange={handleChange} disabled={saving || deleting} />
 
         {error ? <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">{error}</p> : null}
