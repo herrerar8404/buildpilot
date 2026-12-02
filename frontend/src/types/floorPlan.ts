@@ -35,7 +35,22 @@ export interface LevelRequest {
   height: number | null;
 }
 
+export type GeometryMode = "LEGACY" | "PHYSICAL_WALLS";
+export interface WallOpeningPosition {
+  id?: number;
+  type: "DOOR" | "WINDOW";
+  x: number; y: number; width: number; height: number;
+}
+export interface PhysicalWallGeometry {
+  id: number; name: string; sideNumber: number; offset: number;
+  length: number; height: number; thickness: number;
+  structuralRole: "UNDETERMINED" | "PARTITION" | "LOAD_BEARING_PROPOSED";
+  openings: WallOpeningPosition[];
+}
+
 export interface FloorPlanRoom {
+  geometryMode: GeometryMode;
+  walls: PhysicalWallGeometry[];
   levelId: number;
   levelName: string;
   id: number;
@@ -71,6 +86,7 @@ export interface ApiErrorResponse {
 }
 
 export interface RoomUpsertRequest {
+  geometryMode?: GeometryMode;
   levelId?: number;
   name: string;
   roomType: RoomType | null;
@@ -84,6 +100,7 @@ export interface RoomUpsertRequest {
 }
 
 export interface RoomFormValues {
+  geometryMode: GeometryMode;
   name: string;
   roomType: RoomType;
   shapeType: RoomShapeType;

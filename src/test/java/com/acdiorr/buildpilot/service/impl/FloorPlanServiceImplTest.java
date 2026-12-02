@@ -33,6 +33,9 @@ class FloorPlanServiceImplTest {
     @Mock
     private com.acdiorr.buildpilot.repository.ProjectLevelRepository levelRepository;
 
+    @Mock
+    private com.acdiorr.buildpilot.repository.PhysicalWallRepository wallRepository;
+
     @InjectMocks
     private FloorPlanServiceImpl floorPlanService;
 

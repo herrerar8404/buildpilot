@@ -48,7 +48,7 @@ class ProjectLevelIntegrationTest {
     }
     ProjectLevelRequestDto upperRequest() { return new ProjectLevelRequestDto("Planta alta", d("3.20"), null); }
     RoomRequestDto room(String name, Long levelId) {
-        return RoomRequestDto.builder().name(name).width(d("4")).length(d("5")).height(d("3"))
+        return RoomRequestDto.builder().geometryMode(com.acdiorr.buildpilot.entity.enums.GeometryMode.LEGACY).name(name).width(d("4")).length(d("5")).height(d("3"))
                 .positionX(d("0")).positionY(d("0")).levelId(levelId).build();
     }
     @Test void newProjectHasReferenceLevelAndUpperDimensionsAreNeverInvented() {

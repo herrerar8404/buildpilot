@@ -24,6 +24,7 @@ public class FloorPlanServiceImpl implements FloorPlanService {
     private final ProjectRepository projectRepository;
     private final RoomRepository roomRepository;
     private final com.acdiorr.buildpilot.repository.ProjectLevelRepository levelRepository;
+    private final com.acdiorr.buildpilot.repository.PhysicalWallRepository wallRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -65,6 +66,8 @@ public class FloorPlanServiceImpl implements FloorPlanService {
     private FloorPlanRoomDto toFloorPlanRoomDto(Room room) {
         return FloorPlanRoomDto.builder()
                 .id(room.getId())
+                .geometryMode(room.getGeometryMode())
+                .walls(wallRepository.findByRoomIdOrderById(room.getId()).stream().map(com.acdiorr.buildpilot.dto.PhysicalWallGeometryDto::from).toList())
                 .levelId(room.getLevel().getId())
                 .levelName(room.getLevel().getName())
                 .name(room.getName())

@@ -17,11 +17,12 @@ public class RoomMapper {
         RoomShapeType resolvedShapeType = resolveShapeType(dto.getShapeType(), RoomShapeType.RECTANGLE);
         Integer resolvedWallCount = resolveWallCount(dto.getWallCount(), resolvedShapeType, 4);
 
-        return Room.builder()
+        var mode = dto.getGeometryMode() == null ? com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS : dto.getGeometryMode();
+        return Room.builder().geometryMode(mode)
                 .name(dto.getName())
                 .roomType(dto.getRoomType())
                 .shapeType(resolvedShapeType)
-                .wallCount(resolvedWallCount)
+                .wallCount(mode == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS ? 0 : resolvedWallCount)
                 .width(dto.getWidth())
                 .length(dto.getLength())
                 .height(dto.getHeight())
@@ -36,7 +37,7 @@ public class RoomMapper {
 
     public RoomResponseDto toResponseDto(Room room) {
         return RoomResponseDto.builder()
-                .id(room.getId())
+                .id(room.getId()).geometryMode(room.getGeometryMode())
                 .levelId(room.getLevel().getId())
                 .levelName(room.getLevel().getName())
                 .openings(java.util.List.copyOf(room.getOpenings()))
@@ -64,14 +65,16 @@ public class RoomMapper {
         existing.setName(dto.getName());
         existing.setRoomType(dto.getRoomType());
         existing.setShapeType(resolvedShapeType);
-        existing.setWallCount(resolvedWallCount);
+        if (existing.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.LEGACY) existing.setWallCount(resolvedWallCount);
         existing.setWidth(dto.getWidth());
         existing.setLength(dto.getLength());
         existing.setHeight(dto.getHeight());
         existing.setPositionX(dto.getPositionX());
         existing.setPositionY(dto.getPositionY());
-        if (dto.getDoorCount() != null) existing.setDoorCount(dto.getDoorCount());
-        if (dto.getWindowCount() != null) existing.setWindowCount(dto.getWindowCount());
+        if (existing.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.LEGACY) {
+            if (dto.getDoorCount() != null) existing.setDoorCount(dto.getDoorCount());
+            if (dto.getWindowCount() != null) existing.setWindowCount(dto.getWindowCount());
+        }
         if (dto.getObservations() != null) existing.setObservations(dto.getObservations());
     }
 

@@ -355,12 +355,21 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                       height={Math.max(height, 1)}
                       fill={style.fill}
                       fillOpacity={0.8}
-                      stroke={style.stroke}
+                      stroke={room.geometryMode === "PHYSICAL_WALLS" ? "#94a3b8" : style.stroke}
                       strokeWidth={style.strokeWidth}
-                      strokeDasharray={style.strokeDasharray}
+                      strokeDasharray={room.geometryMode === "PHYSICAL_WALLS" ? "4 5" : style.strokeDasharray}
                       rx={4}
                     />
 
+                    {(room.walls ?? []).map(wall => {
+                      const horizontal = wall.sideNumber % 2 === 1;
+                      const startX = x + (horizontal ? wall.offset * layout.scale : (wall.sideNumber === 2 ? width : 0));
+                      const startY = y + (horizontal ? (wall.sideNumber === 3 ? height : 0) : wall.offset * layout.scale);
+                      return <line key={wall.id} data-testid="physical-wall-line" x1={startX} y1={startY}
+                        x2={startX + (horizontal ? wall.length * layout.scale : 0)}
+                        y2={startY + (horizontal ? 0 : wall.length * layout.scale)} stroke="#334155"
+                        strokeWidth={Math.max(2, wall.thickness * layout.scale)}><title>{wall.name} · {wall.length} m</title></line>;
+                    })}
                     {width > 35 && height > 24 ? (
                       <>
                         <text
@@ -382,7 +391,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                           fontSize={11}
                           fill="#334155"
                         >
-                          {shapeLabel(room)} - {room.wallCount} paredes
+                          {shapeLabel(room)} - {room.wallCount} {room.geometryMode === "PHYSICAL_WALLS" ? "tramos" : "paredes"}
                         </text>
                         <text
                           x={labelX}
@@ -410,9 +419,9 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
         <RoomEditPanel levels={data.levels} selectedRoom={selectedRoom} onUpdateRoom={handleUpdateRoom} onDeleteRoom={handleDeleteRoom} />
       </div>
 
-      {selectedRoom && <RoomEstimationPanel key={selectedRoom.id} room={selectedRoom} projectId={projectId} />}
+      {selectedRoom && <RoomEstimationPanel key={`room-${selectedRoom.id}`} room={selectedRoom} projectId={projectId} onChanged={refreshFloorPlan} />}
 
-      <AddRoomModal key={selectedLevelId} open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />
+      <AddRoomModal key={`add-room-level-${selectedLevelId}`} open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />
     </section>
   );
 }

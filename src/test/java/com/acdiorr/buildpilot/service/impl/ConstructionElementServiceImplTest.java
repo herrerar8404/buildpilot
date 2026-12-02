@@ -91,6 +91,8 @@ class ConstructionElementServiceImplTest {
                 .templateMaterials(List.of(templateMaterial))
                 .build();
 
+        when(constructionElementRepository.findRoomIdById(elementId)).thenReturn(Optional.of(4L));
+        when(roomRepository.findLockedById(4L)).thenReturn(Optional.of(element.getRoom()));
         when(constructionElementRepository.findById(elementId)).thenReturn(Optional.of(element));
         when(constructionTemplateRepository.findById(templateId)).thenReturn(Optional.of(template));
         when(elementMaterialRepository.existsByConstructionElementId(elementId)).thenReturn(false);
@@ -134,6 +136,8 @@ class ConstructionElementServiceImplTest {
                 .templateMaterials(List.of())
                 .build();
 
+        when(constructionElementRepository.findRoomIdById(elementId)).thenReturn(Optional.of(4L));
+        when(roomRepository.findLockedById(4L)).thenReturn(Optional.of(element.getRoom()));
         when(constructionElementRepository.findById(elementId)).thenReturn(Optional.of(element));
         when(constructionTemplateRepository.findById(templateId)).thenReturn(Optional.of(template));
         when(elementMaterialRepository.existsByConstructionElementId(elementId)).thenReturn(true);

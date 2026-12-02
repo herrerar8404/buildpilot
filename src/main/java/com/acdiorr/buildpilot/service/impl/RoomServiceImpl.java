@@ -27,6 +27,7 @@ public class RoomServiceImpl implements RoomService {
     private final RoomMapper roomMapper;
     private final com.acdiorr.buildpilot.service.ProjectLevelService levels;
     private final com.acdiorr.buildpilot.service.RoomEstimationService estimation;
+    private final com.acdiorr.buildpilot.service.PhysicalWallService physicalWalls;
 
     @Override
     @Transactional
@@ -36,6 +37,10 @@ public class RoomServiceImpl implements RoomService {
 
         Room room = roomMapper.toEntity(request, project);
         room.setLevel(levels.resolve(project, request.getLevelId()));
+        validateModel(room);
+        if (room.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS) {
+            room.setDoorCount(0); room.setWindowCount(0);
+        }
         return roomMapper.toResponseDto(roomRepository.save(room));
     }
 
@@ -68,6 +73,8 @@ public class RoomServiceImpl implements RoomService {
         Long projectId = roomRepository.findProjectIdById(id).orElseThrow(() -> new RoomNotFoundException(id));
         levels.lockProject(projectId);
         Room existing = roomRepository.findLockedById(id).orElseThrow(() -> new RoomNotFoundException(id));
+        if (request.getGeometryMode() != null && request.getGeometryMode() != existing.getGeometryMode())
+            throw new com.acdiorr.buildpilot.exception.PhysicalWallConflictException("Usa la adopción explícita del modelo físico; no se convierte la estimación existente mediante CRUD");
         if (request.getLevelId() != null) existing.setLevel(levels.resolve(existing.getProject(), request.getLevelId()));
         boolean geometryChanged = different(existing.getWidth(), request.getWidth())
                 || different(existing.getLength(), request.getLength())
@@ -77,8 +84,22 @@ public class RoomServiceImpl implements RoomService {
                 || (request.getDoorCount() != null && !request.getDoorCount().equals(existing.getDoorCount()))
                 || (request.getWindowCount() != null && !request.getWindowCount().equals(existing.getWindowCount()));
         roomMapper.updateEntityFromDto(request, existing);
-        if (geometryChanged) estimation.synchronize(existing, false);
+        validateModel(existing);
+        if (geometryChanged) {
+            if (existing.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS)
+                physicalWalls.synchronize(existing, false);
+            else estimation.synchronize(existing, false);
+        }
         return roomMapper.toResponseDto(roomRepository.save(existing));
+    }
+
+    private void validateModel(Room room) {
+        boolean physical = room.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS;
+        var shape = room.getShapeType();
+        int minimum = shape == com.acdiorr.buildpilot.entity.enums.RoomShapeType.OPEN_AREA ? 2 : 3;
+        if ((physical && shape != com.acdiorr.buildpilot.entity.enums.RoomShapeType.RECTANGLE)
+                || (!physical && room.getWallCount() < minimum))
+            throw new com.acdiorr.buildpilot.exception.InvalidTemplateApplicationException("Forma/conteo incompatible con el modelo de geometría");
     }
 
     private boolean different(java.math.BigDecimal first, java.math.BigDecimal second) {

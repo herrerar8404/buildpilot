@@ -7,7 +7,7 @@ export function hasInvalidRoomValues(values: RoomFormValues): boolean {
   const minimumWalls = values.shapeType === "OPEN_AREA" ? 2 : 3;
   return (
     values.name.trim().length === 0 ||
-    !Number.isInteger(walls) || walls < minimumWalls ||
+    (values.geometryMode === "PHYSICAL_WALLS" ? values.shapeType !== "RECTANGLE" : (!Number.isInteger(walls) || walls < minimumWalls)) ||
     ![values.width, values.length, values.height].every(
       v => v.trim() !== "" && Number.isFinite(Number(v)) && Number(v) > 0
     ) ||
