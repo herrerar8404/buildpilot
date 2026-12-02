@@ -123,3 +123,7 @@ New spaces have a rectangular contour and no implicit walls, floor or ceiling. A
 Existing rooms remain `LEGACY`, with their estimates intact. Adopting physical walls is explicit and only available for empty rooms with known rectangular dimensions. Shared walls and cost allocation between rooms follow in BP-006. Structural roles are descriptive/proposed; they do not certify engineering review.
 
 See [BP-005 behavior, API, migration and validation](docs/BP-005.md).
+
+## Automated frontend and end-to-end tests
+
+`cd frontend && npm ci && npm run test:typecheck && npm test` runs the permanent frontend suite. Playwright covers critical flows against a real API and a dedicated PostgreSQL test database. GitHub Actions runs backend, component and browser tests on PRs and main, with failure reports and traces. See [commands, isolation, coverage and validation limits](docs/AUTOMATED_TESTS.md).

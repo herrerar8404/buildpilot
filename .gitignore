@@ -47,3 +47,8 @@ frontend/tailwind.config.d.ts
 *.log
 *_out.txt
 *_result.txt
+
+# Automated frontend test artifacts
+frontend/test-results/
+frontend/playwright-report/
+frontend/coverage/
