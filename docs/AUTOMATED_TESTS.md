@@ -1,0 +1,82 @@
+# Pruebas automatizadas
+
+## Qué se ejecuta
+
+| Capa | Herramientas | Cobertura inicial |
+| --- | --- | --- |
+| Backend | JUnit, Mockito, Spring Boot y PostgreSQL | Las 40 pruebas existentes: cálculos, API, persistencia, migraciones, concurrencia, niveles y muros físicos |
+| Frontend | Vitest, React Testing Library, user-event y jsdom | 20 pruebas de validación de habitaciones, captura/reintento, errores de API, asignación por cara y controles de cotización/PDF |
+| Recorridos completos | Playwright Test y Chromium | Dos escenarios contra frontend, API y PostgreSQL reales, sin interceptar respuestas de negocio |
+
+La suite de componentes simula las respuestas de API para probar estados de pantalla de forma aislada. Los recorridos completos verifican el contrato real:
+
+1. Crear una planta superior y una habitación mediante formularios; comprobar que no se generan superficies implícitas; crear un muro con aberturas apiladas; asignar material solo a cara A; rechazar una abertura fuera del muro sin cambiar la geometría guardada; editarla conservando IDs; comprobar cantidad/costo actualizado, cotización y descarga de un PDF con firma `%PDF`. Comprobar que la habitación pertenece a la planta superior al cambiar de planta. La cotización debe guardarse antes de descargar cambios.
+2. Preparar una habitación LEGACY con seis superficies mediante la API y comprobar desde la pantalla que una adopción física rechazada conserva sus elementos y su modo.
+
+Los proyectos y materiales de cada escenario se crean con identificadores propios, se aíslan entre trabajadores y se eliminan en `finally`. Los reintentos crean datos nuevos. No se usa un catálogo fijo ni se borra toda la base para limpiar. Las pruebas comprueban resultados funcionales; no pretenden cubrir todavía todas las pantallas o reglas del producto.
+
+## Ejecutar backend
+
+Con JDK 17 y una base PostgreSQL de pruebas accesible, configurar `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` y ejecutar:
+
+```bash
+sh ./mvnw --batch-mode --no-transfer-progress verify
+```
+
+La base debe ser exclusivamente de pruebas. Flyway aplica las migraciones; varias pruebas de integración crean datos. Los informes quedan en `target/surefire-reports/`.
+
+## Ejecutar frontend
+
+Con Node 22, desde `frontend`:
+
+```bash
+npm ci
+npm run test:typecheck
+npm test
+npm run build
+```
+
+`npm run test:watch` mantiene Vitest en modo interactivo. `test:typecheck` incluye las pruebas, su configuración y los archivos E2E. Los archivos de prueba no se importan desde la aplicación ni se agregan al bundle de producción.
+
+## Ejecutar recorridos con navegador
+
+Usar una API conectada a una **base exclusiva de pruebas**, nunca a datos de producción. El proceso de Playwright administra su propio Vite en `127.0.0.1:5173` y falla si ese puerto está ocupado; el backend debe iniciarse aparte. No reutiliza un servidor frontend desconocido.
+
+Por ejemplo, después de empaquetar el backend, desde la raíz y en una terminal:
+
+```bash
+DB_URL=jdbc:postgresql://localhost:5432/buildpilot_e2e \
+DB_USERNAME=buildpilot DB_PASSWORD=buildpilot \
+java -jar target/buildpilot-0.0.1-SNAPSHOT.jar
+```
+
+La base `buildpilot_e2e` debe existir previamente. En otra terminal, desde `frontend`:
+
+```bash
+npx playwright install --with-deps chromium
+E2E_API_URL=http://127.0.0.1:8080 \
+VITE_DEV_BACKEND_URL=http://127.0.0.1:8080 npm run test:e2e
+```
+
+Ambas variables deben apuntar al mismo backend. Si no se configuran, se usa `127.0.0.1:8080`. No configurar `VITE_API_BASE_URL` hacia un servicio diferente; el frontend usa el proxy de Vite. `npm run test:e2e:ui` abre el modo interactivo. `npx playwright test --list` solo enumera escenarios; no los ejecuta.
+
+El reporte HTML queda en `frontend/playwright-report/`; trazas, capturas y videos de fallos en `frontend/test-results/`. `npx playwright show-report` abre el reporte. Estas salidas no se versionan. El PDF descargado durante el escenario queda como evidencia en la carpeta de resultados de esa prueba.
+
+## GitHub Actions
+
+Cada PR y cada push a main ejecuta:
+
+- Backend: pruebas y empaquetado, conservando informes y JAR como artefactos.
+- Frontend: instalación desde lockfile, comprobación de tipos de pruebas, suite de componentes y build; conserva el informe JUnit.
+- E2E: tras backend/frontend, un servicio PostgreSQL independiente con base `buildpilot_e2e`, el mismo JAR empaquetado, Vite y Chromium. Espera la disponibilidad real de la API y ejecuta ambos recorridos. Un fallo de preparación también hace fallar el job.
+- Contenedores: configuración y construcción tras aprobar las tres capas.
+
+El job E2E tiene límite de 15 minutos y un reintento por escenario en CI. Publica reporte HTML, trazas, capturas/videos de fallos, PDF cuando exista y log del backend, incluso si falla; retención de 14 días. Tener el workflow configurado no equivale a que una ejecución haya aprobado.
+
+## Evidencia inicial y límites
+
+Validación local: 20 pruebas Vitest aprobadas, comprobación TypeScript y build correctos; Playwright descubre los dos escenarios. Las 40 pruebas del backend aprobaron en el main integrado antes de este cambio; aquí no se modifica su lógica.
+
+Los escenarios Playwright todavía requieren confirmación de ejecución en CI o en otro equipo: el entorno de desarrollo bloqueó la descarga de Chromium (HTTP 403) y el lanzador Chromium del sistema no tiene su binario instalado. No se contabilizan como aprobados por compilar o enumerarse. La validación anterior de BP-005 en DOM simulado no sustituye su ejecución en navegador.
+
+Para cada requerimiento nuevo, agregar pruebas de sus reglas en backend, estados relevantes en componentes y recorridos completos cuando afecte un flujo crítico. No se necesitan recorridos duplicados para cada detalle ya cubierto en otra capa. Estas suites no sustituyen revisión visual, validación profesional de ingeniería ni garantizan ausencia de defectos.
