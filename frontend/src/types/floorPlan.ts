@@ -42,6 +42,8 @@ export interface WallOpeningPosition {
   x: number; y: number; width: number; height: number;
 }
 export interface PhysicalWallGeometry {
+  ownerRoomId: number; ownerRoomName: string;
+  sharedRoomId: number | null; sharedRoomName: string | null;
   id: number; name: string; sideNumber: number; offset: number;
   length: number; height: number; thickness: number;
   structuralRole: "UNDETERMINED" | "PARTITION" | "LOAD_BEARING_PROPOSED";

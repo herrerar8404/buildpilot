@@ -31,6 +31,11 @@ public class PhysicalWallController {
             @RequestParam(defaultValue = "false") boolean deleteMaterials) {
         walls.delete(roomId, wallId, deleteMaterials); return ResponseEntity.noContent().build();
     }
+    @PostMapping("/{wallId}/sharing") public PhysicalWallResponseDto share(@PathVariable Long roomId, @PathVariable Long wallId,
+            @Valid @RequestBody ShareWallRequestDto request) { return walls.share(roomId, wallId, request); }
+    @DeleteMapping("/{wallId}/sharing") public ResponseEntity<Void> unshare(@PathVariable Long roomId, @PathVariable Long wallId) {
+        walls.unshare(roomId, wallId); return ResponseEntity.noContent().build();
+    }
     @PostMapping("/reestimate") public List<PhysicalWallResponseDto> reestimate(@PathVariable Long roomId) {
         return walls.reestimate(roomId);
     }

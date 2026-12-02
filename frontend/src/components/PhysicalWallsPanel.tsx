@@ -15,6 +15,9 @@ export function PhysicalWallsPanel({ room, projectId, onChanged }: { room: Floor
   const [walls, setWalls] = useState<WallResponse[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
+  const [projectRooms, setProjectRooms] = useState<FloorPlanRoom[]>([]);
+  const [sharing, setSharing] = useState<number | null>(null);
+  const [shareValues, setShareValues] = useState({ targetRoomId: "", from: "0", length: "", targetSideNumber: "1", targetOffset: "0" });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(true);
@@ -23,13 +26,14 @@ export function PhysicalWallsPanel({ room, projectId, onChanged }: { room: Floor
   useEffect(() => {
     let active = true;
     setBusy(true); setError("");
-    Promise.all([api<WallResponse[]>(`/rooms/${room.id}/walls`), api<Material[]>("/materials"), api<Template[]>("/construction-templates")])
-      .then(([w, m, t]) => { if (active) { setWalls(w); setMaterials(m); setTemplates(t); } })
+    Promise.all([api<WallResponse[]>(`/rooms/${room.id}/walls`), api<Material[]>("/materials"), api<Template[]>("/construction-templates"), api<FloorPlanRoom[]>(`/projects/${projectId}/rooms`)])
+      .then(([w, m, t, rooms]) => { if (active) { setWalls(w); setMaterials(m); setTemplates(t); setProjectRooms(rooms); } })
       .catch(e => { if (active) setError(e.message); }).finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
   }, [room.id, room.width, room.length, room.height]);
 
   function edit(wall?: PhysicalWallGeometry) {
+    setSharing(null);
     setEditingId(wall?.id ?? null); setError(""); setMessage("");
     setDraft(wall ? { name: wall.name, sideNumber: String(wall.sideNumber), offset: String(wall.offset), length: String(wall.length), height: String(wall.height), thickness: String(wall.thickness), structuralRole: wall.structuralRole, openings: wall.openings.map(o => ({ ...o })) }
       : { name: "Tramo de muro", sideNumber: "1", offset: "0", length: "", height: room.height == null ? "" : String(room.height), thickness: "", structuralRole: "UNDETERMINED", openings: [] });
@@ -39,7 +43,7 @@ export function PhysicalWallsPanel({ room, projectId, onChanged }: { room: Floor
     try {
       await action();
       setWalls(await api<WallResponse[]>(`/rooms/${room.id}/walls`));
-      await onChanged(); setDraft(null); setMessage(feedback);
+      await onChanged(); setDraft(null); setSharing(null); setMessage(feedback);
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar"); }
     finally { setBusy(false); }
   }
@@ -88,10 +92,42 @@ export function PhysicalWallsPanel({ room, projectId, onChanged }: { room: Floor
     {walls.map(({ wall, netArea, geometricVolume, components }) => <section key={wall.id} className="space-y-3 rounded border border-slate-200 p-3">
       <h4 className="font-semibold">{wall.name} · lado {wall.sideNumber} · {roles[wall.structuralRole]}</h4>
       <p className="text-sm">Inicio {wall.offset} m · {wall.length} × {wall.height} m · espesor {wall.thickness} m · área neta {Number(netArea).toFixed(4)} m² · volumen geométrico {Number(geometricVolume).toFixed(6)} m³ · {wall.openings.length} aberturas</p>
-      <div className="flex gap-3"><button type="button" className={button} disabled={busy} onClick={() => edit(wall)}>Editar {wall.name}</button><button type="button" className="text-red-700" disabled={busy} onClick={() => {
+      <p className="text-sm">Responsable del cuerpo común: {wall.ownerRoomName}. Cara A: {wall.ownerRoomName}; cara B: {wall.sharedRoomName ?? "opuesta, sin habitación vinculada"}.</p>
+      {wall.sharedRoomId && <p role="note" className="rounded bg-blue-50 p-2 text-sm">Muro compartido único #{wall.id}. Cuerpo común completo en {wall.ownerRoomName}; acabados por habitación. Editar geometría o aberturas afecta ambas representaciones.</p>}
+      {wall.ownerRoomId === room.id && <div className="flex gap-2">
+        {wall.sharedRoomId ? <button type="button" disabled={busy} className={button} onClick={() => {
+          if (window.confirm(`¿Desvincular de ${wall.sharedRoomName}? El muro y ambas recetas quedan en ${wall.ownerRoomName}; la otra habitación deja de mostrar y cobrar esa cara. No se crea otro muro.`))
+            void mutate(() => api(`/rooms/${room.id}/walls/${wall.id}/sharing`, "DELETE"), "Relación eliminada; muro y recetas conservados en la habitación responsable.");
+        }}>Desvincular {wall.name}</button> : <button type="button" disabled={busy} className={button} onClick={() => {
+          setDraft(null); setError(""); setSharing(wall.id);
+          setShareValues({ targetRoomId: "", from: "0", length: String(wall.length), targetSideNumber: String(wall.sideNumber <= 2 ? wall.sideNumber + 2 : wall.sideNumber - 2), targetOffset: "0" });
+        }}>Compartir {wall.name}</button>}
+      </div>}
+      {sharing === wall.id && <form className="space-y-3 rounded border p-3" onSubmit={event => {
+        event.preventDefault();
+        const request = Object.fromEntries(Object.entries(shareValues).map(([key, value]) => [key, Number(value)]));
+        void mutate(() => api(`/rooms/${room.id}/walls/${wall.id}/sharing`, "POST", request), "Muro vinculado; cuerpo único y acabados asignados por habitación.");
+      }}>
+        <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
+          <legend>Vincular tramo compartido</legend>
+          <label>Habitación destino<select className={input} required value={shareValues.targetRoomId} onChange={event => setShareValues({ ...shareValues, targetRoomId: event.target.value })}>
+            <option value="">Seleccionar habitación</option>
+            {projectRooms.filter(other => other.id !== room.id && other.levelId === room.levelId && other.geometryMode === "PHYSICAL_WALLS").map(other => <option key={other.id} value={other.id}>{other.name}</option>)}
+          </select></label>
+          <label>Lado en destino<select className={input} value={shareValues.targetSideNumber} onChange={event => setShareValues({ ...shareValues, targetSideNumber: event.target.value })}>{[1,2,3,4].map(n => <option key={n}>{n}</option>)}</select></label>
+          {([['from', 'Inicio dentro del muro origen (m)'], ['length', 'Longitud compartida (m)'], ['targetOffset', 'Desplazamiento en lado destino (m)']] as const).map(([key, label]) => <label key={key}>{label}<input className={input} required type="number" step="0.01" min={key === 'length' ? '0.01' : '0'} value={shareValues[key]} onChange={event => setShareValues({ ...shareValues, [key]: event.target.value })} /></label>)}
+        </fieldset>
+        <p className="text-sm">Los bordes deben coincidir exactamente en la misma planta. Se divide el muro si solo compartes una parte, conservando recetas y aberturas que no crucen el corte. El cuerpo de origen es el único que se conserva en el tramo común. Si el destino ya tiene muro, sus recetas comunes/opuestas deben estar vacías; su acabado interior pasa a la cara B si no hay conflicto. Aberturas coincidentes conservan los IDs del origen; si solo existen en destino se trasladan.</p>
+        <button disabled={busy} className={button}>Confirmar vinculación</button>
+        <button type="button" disabled={busy} className={button} onClick={() => setSharing(null)}>Cancelar vinculación</button>
+      </form>}
+      <div className="flex gap-3"><button type="button" className={button} disabled={busy} onClick={() => edit(wall)}>Editar {wall.name}</button><button type="button" className="text-red-700" disabled={busy || wall.sharedRoomId != null} onClick={() => {
         if (window.confirm(`¿Eliminar «${wall.name}», sus aberturas y los materiales del cuerpo y ambas caras?`)) void mutate(() => api(`/rooms/${room.id}/walls/${wall.id}?deleteMaterials=true`, 'DELETE'), 'Muro eliminado.');
       }}>Eliminar {wall.name}</button></div>
-      {components.map(component => <SurfaceMaterials key={`${component.id}-${component.calculatedArea}`} element={component} materials={materials} templates={templates} />)}
+      {components.map(component => <div key={`${component.id}-${component.calculatedArea}`}>
+        <p className="text-xs text-slate-600">Se contabiliza en: {component.roomName}</p>
+        <SurfaceMaterials element={component} materials={materials} templates={templates} />
+      </div>)}
     </section>)}
     <Link className="text-brand-700 underline" to={`/quotations?projectId=${projectId}`}>Abrir cotización del proyecto y PDF</Link>
   </section>;

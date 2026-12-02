@@ -67,7 +67,7 @@ public class FloorPlanServiceImpl implements FloorPlanService {
         return FloorPlanRoomDto.builder()
                 .id(room.getId())
                 .geometryMode(room.getGeometryMode())
-                .walls(wallRepository.findByRoomIdOrderById(room.getId()).stream().map(com.acdiorr.buildpilot.dto.PhysicalWallGeometryDto::from).toList())
+                .walls(wallRepository.findByRoomIdOrderById(room.getId()).stream().map(wall -> com.acdiorr.buildpilot.dto.PhysicalWallGeometryDto.from(wall, room.getId())).toList())
                 .levelId(room.getLevel().getId())
                 .levelName(room.getLevel().getName())
                 .name(room.getName())

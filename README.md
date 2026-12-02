@@ -127,3 +127,9 @@ See [BP-005 behavior, API, migration and validation](docs/BP-005.md).
 ## Automated frontend and end-to-end tests
 
 `cd frontend && npm ci && npm run test:typecheck && npm test` runs the permanent frontend suite. Playwright covers critical flows against a real API and a dedicated PostgreSQL test database. GitHub Actions runs backend, component and browser tests on PRs and main, with failure reports and traces. See [commands, isolation, coverage and validation limits](docs/AUTOMATED_TESTS.md).
+
+## BP-006: shared walls and per-room costs
+
+Select a source physical wall and explicitly link all or part of it to a coincident opposite side of another room on the same level. One physical body belongs to the source room, face A to the source and face B to the linked room. Existing destination recipes/openings must be reconciled before merging conflicting definitions. Editing either representation updates the same wall; deleting the source room transfers the surviving wall and common costs.
+
+See [BP-006 behavior, API, migration and validation](docs/BP-006.md).
