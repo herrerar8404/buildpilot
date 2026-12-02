@@ -22,6 +22,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     private final ProjectRepository projectRepository;
     private final ProjectMapper projectMapper;
+    private final com.acdiorr.buildpilot.service.ProjectLevelService levels;
 
     @Override
     @Transactional
@@ -31,7 +32,9 @@ public class ProjectServiceImpl implements ProjectService {
             project.setCreationDate(LocalDate.now());
         }
         log.info("Creating new project: {}", project.getProjectName());
-        return projectMapper.toResponseDto(projectRepository.save(project));
+        Project saved = projectRepository.save(project);
+        levels.initialize(saved);
+        return projectMapper.toResponseDto(saved);
     }
 
     @Override
@@ -67,9 +70,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     public void deleteProject(Long id) {
         log.info("Deleting project with id: {}", id);
-        if (!projectRepository.existsById(id)) {
-            throw new ProjectNotFoundException(id);
-        }
-        projectRepository.deleteById(id);
+        Project project = levels.lockProject(id);
+        projectRepository.delete(project);
     }
 }

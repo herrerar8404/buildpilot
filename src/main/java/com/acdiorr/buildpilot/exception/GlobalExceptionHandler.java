@@ -19,6 +19,16 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(ProjectLevelNotFoundException.class)
+    public ResponseEntity<ApiError> handleLevelNotFound(ProjectLevelNotFoundException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
+    }
+
+    @ExceptionHandler(ProjectLevelConflictException.class)
+    public ResponseEntity<ApiError> handleLevelConflict(ProjectLevelConflictException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+    }
+
     // 404 – project not found
     @ExceptionHandler(ProjectNotFoundException.class)
     public ResponseEntity<ApiError> handleProjectNotFound(

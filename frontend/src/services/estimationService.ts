@@ -63,6 +63,8 @@ export interface Quotation {
 }
 
 export interface QuotationRoom {
+  levelId: number;
+  levelName: string;
   id: number;
   name: string;
   materialCost: number;

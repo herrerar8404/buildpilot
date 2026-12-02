@@ -231,7 +231,7 @@ export function QuotationsPage() {
           {quotation.rooms.length === 0 && <p>No hay habitaciones registradas.</p>}
           {quotation.rooms.map(room => (
             <section key={room.id} className="space-y-3 rounded border border-slate-200 p-4">
-              <h4 className="font-semibold">{room.name} · Materiales {money(room.materialCost)}</h4>
+              <h4 className="font-semibold">{room.levelName} / {room.name} · Materiales {money(room.materialCost)}</h4>
               {room.elements.length === 0 && <p>Sin elementos de construcción.</p>}
               {room.elements.map(element => (
                 <div key={element.id}>

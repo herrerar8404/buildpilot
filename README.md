@@ -105,3 +105,11 @@ The project dashboard links directly to its quotation. Quotation responses inclu
 Quotation reads by ID now refresh totals, matching reads by project. PDF generation itself obtains the recalculated quotation and exports its breakdown, quantities, waste, room/element subtotals, financial summary and notes. Unsaved edits in the UI must be saved before downloading; download errors remain visible on the page. Catalog changes still require explicit room re-estimation. Quotations remain live project views without historical versions or tax calculations.
 
 See [functional review in Spanish](docs/ESTADO_FUNCIONAL.md) for the implemented flows, API-only operations, calculation example and business decisions, and [BP-003 validation](docs/BP-003.md) for evidence and limits.
+
+## BP-004: project levels
+
+New and existing projects have a reference ground level. Add an upper level in the floor plan, enter its elevation/height when known, and use **Planta activa** to switch rooms. **Mostrar la otra planta como referencia** adds an uneditable overlay in the same X/Y coordinates. A room can be reassigned using **Planta de la habitación**. Quotations and PDF identify each room's level.
+
+Level dimensions are independent of room dimensions and remain nullable when unknown. The ground zero is explicitly a reference convention. The API supports at most two stable level slots per project and rejects cross-project room assignments. Deleting a populated level requires explicit confirmation; at least one level must remain. Legacy room requests without `levelId` remain compatible.
+
+See [BP-004 API, migration, review steps and validation](docs/BP-004.md). Shared walls/slabs, geometric overlap validation and structural calculation belong to later requirements and are not implied by the level overlay.

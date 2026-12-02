@@ -18,7 +18,26 @@ export interface RoomOpening {
   height: number;
 }
 
+export interface ProjectLevel {
+  id: number;
+  projectId: number;
+  levelIndex: number;
+  name: string;
+  elevation: number | null;
+  height: number | null;
+  referenceElevation: boolean;
+  roomCount: number;
+}
+
+export interface LevelRequest {
+  name: string;
+  elevation: number | null;
+  height: number | null;
+}
+
 export interface FloorPlanRoom {
+  levelId: number;
+  levelName: string;
   id: number;
   name: string;
   roomType: RoomType | null;
@@ -38,6 +57,8 @@ export interface FloorPlanResponse {
   landWidth: number | null;
   landLength: number | null;
   rooms: FloorPlanRoom[];
+  levels: ProjectLevel[];
+  selectedLevelId: number | null;
 }
 
 export interface ApiErrorResponse {
@@ -50,6 +71,7 @@ export interface ApiErrorResponse {
 }
 
 export interface RoomUpsertRequest {
+  levelId?: number;
   name: string;
   roomType: RoomType | null;
   shapeType: RoomShapeType;

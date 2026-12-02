@@ -25,16 +25,17 @@ public class RoomServiceImpl implements RoomService {
     private final RoomRepository roomRepository;
     private final ProjectRepository projectRepository;
     private final RoomMapper roomMapper;
+    private final com.acdiorr.buildpilot.service.ProjectLevelService levels;
     private final com.acdiorr.buildpilot.service.RoomEstimationService estimation;
 
     @Override
     @Transactional
     public RoomResponseDto createRoom(Long projectId, RoomRequestDto request) {
         log.info("Creating room in project id: {}", projectId);
-        Project project = projectRepository.findById(projectId)
-                .orElseThrow(() -> new ProjectNotFoundException(projectId));
+        Project project = levels.lockProject(projectId);
 
         Room room = roomMapper.toEntity(request, project);
+        room.setLevel(levels.resolve(project, request.getLevelId()));
         return roomMapper.toResponseDto(roomRepository.save(room));
     }
 
@@ -64,21 +65,34 @@ public class RoomServiceImpl implements RoomService {
     @Transactional
     public RoomResponseDto updateRoom(Long id, RoomRequestDto request) {
         log.info("Updating room id: {}", id);
-        Room existing = roomRepository.findLockedById(id)
-                .orElseThrow(() -> new RoomNotFoundException(id));
+        Long projectId = roomRepository.findProjectIdById(id).orElseThrow(() -> new RoomNotFoundException(id));
+        levels.lockProject(projectId);
+        Room existing = roomRepository.findLockedById(id).orElseThrow(() -> new RoomNotFoundException(id));
+        if (request.getLevelId() != null) existing.setLevel(levels.resolve(existing.getProject(), request.getLevelId()));
+        boolean geometryChanged = different(existing.getWidth(), request.getWidth())
+                || different(existing.getLength(), request.getLength())
+                || different(existing.getHeight(), request.getHeight())
+                || (request.getShapeType() != null && request.getShapeType() != existing.getShapeType())
+                || (request.getWallCount() != null && !request.getWallCount().equals(existing.getWallCount()))
+                || (request.getDoorCount() != null && !request.getDoorCount().equals(existing.getDoorCount()))
+                || (request.getWindowCount() != null && !request.getWindowCount().equals(existing.getWindowCount()));
         roomMapper.updateEntityFromDto(request, existing);
-        estimation.synchronize(existing, false);
+        if (geometryChanged) estimation.synchronize(existing, false);
         return roomMapper.toResponseDto(roomRepository.save(existing));
+    }
+
+    private boolean different(java.math.BigDecimal first, java.math.BigDecimal second) {
+        return first == null ? second != null : second == null || first.compareTo(second) != 0;
     }
 
     @Override
     @Transactional
     public void deleteRoom(Long id) {
         log.info("Deleting room id: {}", id);
-        if (!roomRepository.existsById(id)) {
-            throw new RoomNotFoundException(id);
-        }
-        roomRepository.deleteById(id);
+        Long projectId = roomRepository.findProjectIdById(id).orElseThrow(() -> new RoomNotFoundException(id));
+        levels.lockProject(projectId);
+        Room existing = roomRepository.findLockedById(id).orElseThrow(() -> new RoomNotFoundException(id));
+        roomRepository.delete(existing);
     }
 }
 

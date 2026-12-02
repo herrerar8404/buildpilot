@@ -37,6 +37,8 @@ public class RoomMapper {
     public RoomResponseDto toResponseDto(Room room) {
         return RoomResponseDto.builder()
                 .id(room.getId())
+                .levelId(room.getLevel().getId())
+                .levelName(room.getLevel().getName())
                 .openings(java.util.List.copyOf(room.getOpenings()))
                 .name(room.getName())
                 .roomType(room.getRoomType())

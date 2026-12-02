@@ -26,6 +26,9 @@ public class RoomRequestDto {
     @NotBlank(message = "Room name is required")
     private String name;
 
+    @jakarta.validation.constraints.Positive
+    private Long levelId;
+
     private RoomType roomType;
 
     @Schema(description = "Room geometric shape type", example = "RECTANGLE")

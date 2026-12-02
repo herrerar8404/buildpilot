@@ -27,9 +27,10 @@ public class FloorPlanController {
             @ApiResponse(responseCode = "404", description = "Project not found")
     })
     @GetMapping("/api/v1/projects/{projectId}/floor-plan")
-    public ResponseEntity<FloorPlanResponseDto> getFloorPlan(@PathVariable Long projectId) {
+    public ResponseEntity<FloorPlanResponseDto> getFloorPlan(@PathVariable Long projectId,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Long levelId) {
         log.info("GET /api/v1/projects/{}/floor-plan", projectId);
-        return ResponseEntity.ok(floorPlanService.getFloorPlan(projectId));
+        return ResponseEntity.ok(floorPlanService.getFloorPlan(projectId, levelId));
     }
 }
 
