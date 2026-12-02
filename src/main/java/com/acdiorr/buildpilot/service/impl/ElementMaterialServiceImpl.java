@@ -36,6 +36,7 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
     private final ConstructionElementRepository constructionElementRepository;
     private final MaterialRepository materialRepository;
     private final ElementMaterialMapper elementMaterialMapper;
+    private final com.acdiorr.buildpilot.repository.RoomRepository roomRepository;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -94,6 +95,7 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
     public ElementMaterialResponseDto updateElementMaterial(Long id,
                                                             ElementMaterialRequestDto request) {
         log.info("Updating ElementMaterial id={}", id);
+        lockLine(id);
         ElementMaterial existing = elementMaterialRepository.findById(id)
                 .orElseThrow(() -> new ElementMaterialNotFoundException(id));
 
@@ -112,6 +114,7 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
     @Transactional
     public void deleteElementMaterial(Long id) {
         log.info("Deleting ElementMaterial id={}", id);
+        lockLine(id);
         if (!elementMaterialRepository.existsById(id)) {
             throw new ElementMaterialNotFoundException(id);
         }
@@ -129,7 +132,7 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
      * Both results are rounded to their respective DB scales before persisting.
      */
     private void applyCalculations(ElementMaterial em, Material material) {
-        if (em.getConstructionElement().getGenerationKey() != null) {
+        if (em.getConstructionElement().getGenerationKey() != null || em.getConstructionElement().getPhysicalWall() != null) {
             if (em.getPerformancePerM2() == null || em.getPerformancePerM2().signum() <= 0)
                 throw new com.acdiorr.buildpilot.exception.InvalidTemplateApplicationException("Quantity per m² is required for estimated materials");
             em.setRequiredQuantity(em.getConstructionElement().getCalculatedArea().multiply(em.getPerformancePerM2()).setScale(4, ROUNDING));
@@ -161,8 +164,15 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private ConstructionElement resolveConstructionElement(Long id) {
+        Long roomId = constructionElementRepository.findRoomIdById(id).orElseThrow(() -> new ConstructionElementNotFoundException(id));
+        roomRepository.findLockedById(roomId).orElseThrow(() -> new com.acdiorr.buildpilot.exception.RoomNotFoundException(roomId));
         return constructionElementRepository.findById(id)
                 .orElseThrow(() -> new ConstructionElementNotFoundException(id));
+    }
+
+    private void lockLine(Long id) {
+        Long roomId = elementMaterialRepository.findRoomIdById(id).orElseThrow(() -> new ElementMaterialNotFoundException(id));
+        roomRepository.findLockedById(roomId).orElseThrow(() -> new com.acdiorr.buildpilot.exception.RoomNotFoundException(roomId));
     }
 
     private Material resolveMaterial(Long id) {

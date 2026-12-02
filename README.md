@@ -69,6 +69,8 @@ Flyway is the only schema authority; Hibernate schema generation is disabled. Mi
 
 ## BP-002: rectangular room estimation
 
+This section describes the preserved `LEGACY` estimator. New spaces use the BP-005 physical-wall model below.
+
 1. Open a project's floor plan. Create/edit a room with explicit positive width, length and **height**, in metres (at most two decimal places). Existing rows are not backfilled with invented dimensions.
 2. Select a `RECTANGLE` with exactly four walls. Add measured doors/windows, choosing the wall and entering width/height; save/generate. Wall 1/3 span the room width, wall 2/4 span its length. The result is four net wall surfaces plus floor and ceiling.
 3. Assign catalog materials to each surface with **consumption in material units per m²** and waste %. This follows the existing `quantityPerUnit`/`performancePerM2` convention; it is not m² covered per material unit. Base quantity = net area × consumption; final quantity = base × (1 + waste/100); cost = final quantity × catalog unit price. Quantities round to four decimals and costs to two. Tiny rates that round quantities to zero are rejected. Use remove/add to change a consumption rate in the UI.
@@ -81,9 +83,9 @@ Stable generation slots and a unique `(room_id, generation_key)` constraint prev
 
 Migration V15 only adds estimator slot metadata and measured openings. V1–V14 are unchanged. Existing manual elements, materials, nullable room dimensions, legacy counts and shape/count combinations remain untouched. Automatic estimation refuses rooms containing manual construction elements instead of silently duplicating or deleting them. Legacy positive door/window counts without measurements must be measured before estimating; counts alone cannot determine a deduction. Once estimated, counts derive from the measured opening list.
 
-### Pending business decision: shapes and wall counts
+### Historical BP-002 decision: shapes and wall counts
 
-The canonical rule remains undecided:
+These were the compatibility rules before BP-005; they remain applicable to `LEGACY` rooms:
 
 | Layer before BP-002 | RECTANGLE | OPEN_AREA | IRREGULAR |
 | --- | --- | --- | --- |
@@ -113,3 +115,11 @@ New and existing projects have a reference ground level. Add an upper level in t
 Level dimensions are independent of room dimensions and remain nullable when unknown. The ground zero is explicitly a reference convention. The API supports at most two stable level slots per project and rejects cross-project room assignments. Deleting a populated level requires explicit confirmation; at least one level must remain. Legacy room requests without `levelId` remain compatible.
 
 See [BP-004 API, migration, review steps and validation](docs/BP-004.md). Shared walls/slabs, geometric overlap validation and structural calculation belong to later requirements and are not implied by the level overlay.
+
+## BP-005: physical walls, faces and positioned openings
+
+New spaces have a rectangular contour and no implicit walls, floor or ceiling. Add measured wall segments independently on each side; the wall count derives from those segments. Each wall has a common body and two independent material faces, plus uniquely identified openings with horizontal/vertical positions. The plan distinguishes the reference contour from configured walls.
+
+Existing rooms remain `LEGACY`, with their estimates intact. Adopting physical walls is explicit and only available for empty rooms with known rectangular dimensions. Shared walls and cost allocation between rooms follow in BP-006. Structural roles are descriptive/proposed; they do not certify engineering review.
+
+See [BP-005 behavior, API, migration and validation](docs/BP-005.md).

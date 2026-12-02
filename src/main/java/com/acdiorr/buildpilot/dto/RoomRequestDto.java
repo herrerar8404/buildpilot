@@ -28,6 +28,7 @@ public class RoomRequestDto {
 
     @jakarta.validation.constraints.Positive
     private Long levelId;
+    private com.acdiorr.buildpilot.entity.enums.GeometryMode geometryMode;
 
     private RoomType roomType;
 
@@ -35,7 +36,7 @@ public class RoomRequestDto {
     private RoomShapeType shapeType;
 
     @Schema(description = "Number of effective walls for the room", example = "4")
-    @Min(value = 2, message = "wallCount must be greater than or equal to 2")
+    @Min(value = 0, message = "wallCount must be nonnegative")
     private Integer wallCount;
 
     @jakarta.validation.constraints.NotNull
@@ -71,7 +72,10 @@ public class RoomRequestDto {
 
     @AssertTrue(message = "wallCount is not valid for the selected shapeType")
     public boolean isWallCountValidForShape() {
+        if (geometryMode == null) return true;
         RoomShapeType effectiveShape = shapeType == null ? RoomShapeType.RECTANGLE : shapeType;
+        if (geometryMode == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS)
+            return effectiveShape == RoomShapeType.RECTANGLE;
         int effectiveWallCount = wallCount == null
                 ? (effectiveShape == RoomShapeType.RECTANGLE ? 4 : 3)
                 : wallCount;

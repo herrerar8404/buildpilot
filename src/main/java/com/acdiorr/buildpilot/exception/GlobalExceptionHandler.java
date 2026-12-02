@@ -29,6 +29,21 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request, null);
     }
 
+    @ExceptionHandler(PhysicalWallNotFoundException.class)
+    public ResponseEntity<ApiError> handleWallNotFound(PhysicalWallNotFoundException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
+    }
+    @ExceptionHandler(PhysicalWallConflictException.class)
+    public ResponseEntity<ApiError> handleWallConflict(PhysicalWallConflictException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+    }
+
+    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiError> handleMalformedInput(Exception ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "JSON, enum o parámetro inválido", request, null);
+    }
+
     // 404 – project not found
     @ExceptionHandler(ProjectNotFoundException.class)
     public ResponseEntity<ApiError> handleProjectNotFound(

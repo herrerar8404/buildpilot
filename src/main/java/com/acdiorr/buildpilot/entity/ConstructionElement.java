@@ -65,6 +65,11 @@ public class ConstructionElement {
     @Column(name = "generation_key", length = 20)
     private String generationKey;
 
+    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "physical_wall_id")
+    private PhysicalWall physicalWall;
+    @Enumerated(EnumType.STRING) @Column(name = "wall_component")
+    private PhysicalWall.Component wallComponent;
+
     // ─── Relationship ────────────────────────────────────────────────────────
 
     @NotNull(message = "Room is required")

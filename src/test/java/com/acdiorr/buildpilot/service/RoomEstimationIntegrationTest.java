@@ -47,7 +47,7 @@ class RoomEstimationIntegrationTest {
         if (fixtureMaterialId != null) materials.deleteById(fixtureMaterialId);
     }
     RoomRequestDto request(String width) {
-        return RoomRequestDto.builder().name("Room").shapeType(RoomShapeType.RECTANGLE).wallCount(4)
+        return RoomRequestDto.builder().geometryMode(com.acdiorr.buildpilot.entity.enums.GeometryMode.LEGACY).name("Room").shapeType(RoomShapeType.RECTANGLE).wallCount(4)
                 .width(d(width)).length(d("5.00")).height(d("3.00")).build();
     }
     RoomEstimationRequestDto openings(RoomOpening... values) {

@@ -25,6 +25,8 @@ public class RoomEstimationService {
     @Transactional
     public List<ConstructionElementResponseDto> estimate(Long roomId, RoomEstimationRequestDto request) {
         Room room = rooms.findLockedById(roomId).orElseThrow(() -> new RoomNotFoundException(roomId));
+        if (room.getGeometryMode() != GeometryMode.LEGACY)
+            throw new InvalidTemplateApplicationException("Este espacio usa muros físicos; administra sus tramos y caras sin generar piso o techo implícitos");
         // Legacy counts carry no measurements. Never silently interpret them as zero openings.
         if (room.getOpenings().isEmpty() &&
                 ((room.getDoorCount() != null && room.getDoorCount() > 0) ||

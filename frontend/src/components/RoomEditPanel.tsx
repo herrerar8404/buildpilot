@@ -13,6 +13,7 @@ type RoomEditPanelProps = {
 function toFormValues(room: FloorPlanRoom): RoomFormValues {
   return {
     name: room.name,
+    geometryMode: room.geometryMode,
     roomType: room.roomType ?? "OTHER",
     shapeType: room.shapeType ?? "RECTANGLE",
     wallCount: String(room.wallCount ?? 4),
@@ -30,6 +31,7 @@ function toRequest(values: RoomFormValues): RoomUpsertRequest {
     roomType: values.roomType,
     shapeType: values.shapeType,
     wallCount: Number(values.wallCount),
+    geometryMode: values.geometryMode,
     height: Number(values.height),
     width: Number(values.width),
     length: Number(values.length),

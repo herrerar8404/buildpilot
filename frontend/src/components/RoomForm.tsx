@@ -96,7 +96,7 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
           className={buildInputClass(disabled)}
           disabled={disabled}
         >
-          {SHAPE_TYPES.map((type) => (
+          {(values.geometryMode === "PHYSICAL_WALLS" ? ["RECTANGLE"] : SHAPE_TYPES).map((type) => (
             <option key={type} value={type}>
               {type.replace(/_/g, " ")}
             </option>
@@ -104,7 +104,7 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
         </select>
       </label>
 
-      <p className="sm:col-span-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">{getShapeHint(shapeType)}</p>
+      <p className="sm:col-span-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">{values.geometryMode === "PHYSICAL_WALLS" ? "Contorno rectangular independiente de sus muros. Configura abajo los tramos existentes; piso y cubierta no se generan automáticamente." : getShapeHint(shapeType)}</p>
 
       <label>
         <span className="mb-1 block text-sm font-medium text-slate-700">Altura (m), obligatoria</span>
@@ -171,7 +171,7 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
         />
       </label>
 
-      <label className="sm:col-span-2">
+      {values.geometryMode === "PHYSICAL_WALLS" ? <p className="sm:col-span-2 text-sm text-slate-600">Tramos de muro: {values.wallCount}. Se deriva de los muros guardados, no de la forma del contorno.</p> : <label className="sm:col-span-2">
         <span className="mb-1 block text-sm font-medium text-slate-700">Número de paredes</span>
         <input
           type="number"
@@ -184,7 +184,7 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
           disabled={disabled}
           required
         />
-      </label>
+      </label>}
     </div>
   );
 }

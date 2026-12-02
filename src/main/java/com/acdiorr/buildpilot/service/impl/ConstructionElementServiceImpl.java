@@ -54,6 +54,8 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
 
         if (constructionElementRepository.findByRoomId(roomId).stream().anyMatch(e -> e.getGenerationKey() != null))
             throw new InvalidTemplateApplicationException("Estimated rooms manage their six surfaces automatically");
+        if (room.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS && request.getElementType() == com.acdiorr.buildpilot.entity.enums.ElementType.WALL)
+            throw new PhysicalWallConflictException("Los muros de este espacio se administran mediante sus tramos y caras");
         ConstructionElement element = constructionElementMapper.toEntity(request, room, template);
         return constructionElementMapper.toResponseDto(constructionElementRepository.save(element));
     }
@@ -90,8 +92,10 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
 
         ConstructionTemplate template = resolveTemplateOrNull(request.getTemplateId());
 
-        if (existing.getGenerationKey() != null)
+        if (existing.getGenerationKey() != null || existing.getPhysicalWall() != null)
             throw new InvalidTemplateApplicationException("Edit room dimensions/openings to change generated surfaces");
+        if (existing.getRoom().getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS && request.getElementType() == com.acdiorr.buildpilot.entity.enums.ElementType.WALL)
+            throw new PhysicalWallConflictException("Usa los tramos físicos para definir muros");
         constructionElementMapper.updateEntityFromDto(request, existing, template);
         return constructionElementMapper.toResponseDto(constructionElementRepository.save(existing));
     }
@@ -100,6 +104,9 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
     @Transactional
     public ApplyTemplateResponseDto applyTemplate(Long constructionElementId, Long templateId) {
         log.info("Applying template id={} to construction element id={}", templateId, constructionElementId);
+        Long roomId = constructionElementRepository.findRoomIdById(constructionElementId)
+                .orElseThrow(() -> new ConstructionElementNotFoundException(constructionElementId));
+        roomRepository.findLockedById(roomId).orElseThrow(() -> new RoomNotFoundException(roomId));
 
         ConstructionElement element = constructionElementRepository.findById(constructionElementId)
                 .orElseThrow(() -> new ConstructionElementNotFoundException(constructionElementId));
@@ -107,7 +114,7 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
         ConstructionTemplate template = constructionTemplateRepository.findById(templateId)
                 .orElseThrow(() -> new ConstructionTemplateNotFoundException(templateId));
 
-        if (element.getGenerationKey() != null && (!Boolean.TRUE.equals(template.getActive()) || template.getUnitType() != com.acdiorr.buildpilot.entity.enums.UnitMeasure.M2 || template.getTemplateMaterials().isEmpty()))
+        if ((element.getGenerationKey() != null || element.getPhysicalWall() != null) && (!Boolean.TRUE.equals(template.getActive()) || template.getUnitType() != com.acdiorr.buildpilot.entity.enums.UnitMeasure.M2 || template.getTemplateMaterials().isEmpty()))
             throw new InvalidTemplateApplicationException("Template must be active, use M2 and contain explicit material consumption rates");
 
         // Safety-first strategy: block if materials already exist to avoid destructive data loss.
@@ -165,7 +172,7 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
             throw new ConstructionElementNotFoundException(id);
         }
         ConstructionElement existing = constructionElementRepository.findById(id).orElseThrow(() -> new ConstructionElementNotFoundException(id));
-        if (existing.getGenerationKey() != null)
+        if (existing.getGenerationKey() != null || existing.getPhysicalWall() != null)
             throw new InvalidTemplateApplicationException("Delete the room to remove generated surfaces");
         constructionElementRepository.deleteById(id);
     }

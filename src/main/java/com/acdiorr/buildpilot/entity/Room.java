@@ -27,6 +27,10 @@ public class Room {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Enumerated(EnumType.STRING) @Column(name = "geometry_mode", nullable = false)
+    @Builder.Default
+    private com.acdiorr.buildpilot.entity.enums.GeometryMode geometryMode = com.acdiorr.buildpilot.entity.enums.GeometryMode.LEGACY;
+
     @NotBlank(message = "Room name is required")
     @Column(name = "name", nullable = false)
     private String name;
@@ -40,7 +44,7 @@ public class Room {
     @Builder.Default
     private RoomShapeType shapeType = RoomShapeType.RECTANGLE;
 
-    @Min(value = 2, message = "wallCount must be greater than or equal to 2")
+    @Min(value = 0, message = "wallCount must be nonnegative")
     @Column(name = "wall_count", nullable = false)
     @Builder.Default
     private Integer wallCount = 4;

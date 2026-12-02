@@ -30,6 +30,8 @@ public class ConstructionElementMapper {
         return ConstructionElementResponseDto.builder()
                 .id(element.getId())
                 .generationKey(element.getGenerationKey())
+                .physicalWallId(element.getPhysicalWall() == null ? null : element.getPhysicalWall().getId())
+                .wallComponent(element.getWallComponent())
                 .name(element.getName())
                 .elementType(element.getElementType())
                 .quantity(element.getQuantity())

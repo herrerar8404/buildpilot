@@ -10,6 +10,7 @@ type AddRoomModalProps = {
 };
 
 const initialValues: RoomFormValues = {
+  geometryMode: "PHYSICAL_WALLS",
   name: "",
   roomType: "OTHER",
   shapeType: "RECTANGLE",
@@ -26,7 +27,8 @@ function toRequest(values: RoomFormValues): RoomUpsertRequest {
     name: values.name.trim(),
     roomType: values.roomType,
     shapeType: values.shapeType,
-    wallCount: Number(values.wallCount),
+    wallCount: values.geometryMode === "PHYSICAL_WALLS" ? 0 : Number(values.wallCount),
+    geometryMode: values.geometryMode,
     height: Number(values.height),
     width: Number(values.width),
     length: Number(values.length),
