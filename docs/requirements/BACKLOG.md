@@ -1,6 +1,6 @@
 # BuildPilot requerimientos funcionales
 
-Versión 3 · 2 de diciembre de 2026
+Versión 4 · 2 de diciembre de 2026
 
 ## Objetivo y forma de trabajo
 
@@ -28,7 +28,7 @@ BP-001 a BP-003 conservan sus identificadores y alcance. Este documento no afirm
 
 ## Índice y secuencia
 
-Estado al actualizar este documento: BP-004 está integrado en main; BP-005 está implementado en el PR #7, pendiente de revisión y merge. BP-006 a BP-025 permanecen pendientes. «Implementable» significa que ya hay alcance funcional suficiente, sujeto a completar sus dependencias. «Investigación» produce una especificación técnica verificable. «Condicionado» requiere primero los resultados de esa investigación y la validación del motor correspondiente.
+Estado al actualizar este documento: BP-004 está integrado en main; BP-005 está implementado en el PR #7, pendiente de revisión y merge. BP-006 a BP-027 permanecen pendientes. «Implementable» significa que ya hay alcance funcional suficiente, sujeto a completar sus dependencias. «Investigación» produce una especificación técnica verificable. «Condicionado» requiere primero los resultados de esa investigación y la validación del motor correspondiente.
 
 | Código | Entrega | Depende de | Preparación |
 | --- | --- | --- | --- |
@@ -54,6 +54,8 @@ Estado al actualizar este documento: BP-004 está integrado en main; BP-005 est�
 | BP-023 | Editor interactivo del plano 2D | BP-009, BP-020 | Implementable |
 | BP-024 | Usuarios, colaboración y permisos | BP-003 | Implementable |
 | BP-025 | Cornisas de fachada y molduras decorativas | BP-005, BP-007, BP-019; integración gráfica con BP-023 | Implementable |
+| BP-026 | Banquetas y guarniciones | BP-007, BP-019; validación con BP-009 | Implementable |
+| BP-027 | Escaleras entre niveles | BP-004, BP-007, BP-019; validación con BP-009 | Implementable |
 
 BP-013 y BP-014 pueden desarrollarse en cualquier orden después de BP-012. La propuesta completa de la primera versión requiere ambos y BP-015. No se ofrecen sistemas mixtos mediante una simple combinación de resultados independientes.
 
@@ -427,6 +429,51 @@ Criterios de aceptación:
 - Se preservan proyectos anteriores sin generar cornisas ni molduras automáticamente.
 
 Este ticket no implementa un motor estructural adicional ni obliga a terminarlo para capturar geometría y presupuesto. Las integraciones con cobertura, ajustes, historial, finanzas y permisos respetan BP-018 a BP-024 cuando esas capacidades estén disponibles.
+
+## BP-026 Banquetas y guarniciones
+
+**Resultado:** modelar y presupuestar banquetas como elementos exteriores medidos, con sus capas, acabados y guarniciones opcionales.
+
+Alcance: contorno explícito o recorrido por tramos con ancho, espesor y elevación; pendiente cuando exista; vinculación con el proyecto y su nivel de referencia. Reutiliza superficies de BP-007 sin crear una habitación ficticia. Captura numérica con vista previa; edición gráfica integrada con BP-023 cuando esté disponible.
+
+Criterios de aceptación:
+
+- Cada banqueta tiene ID estable, nombre, ubicación, contorno o recorrido, ancho y medidas verificables. El recorrido y ancho deben producir una superficie sin cruces ni áreas duplicadas; las uniones/esquinas tienen geometría explícita y no se suman como rectángulos solapados.
+- Se distinguen espesor constructivo, elevación y pendiente. La pendiente registra dirección y magnitud o cotas que permitan derivarla; el sistema comprueba su coherencia sin inventar cotas desconocidas. La superficie se representa en planta y un detalle o sección explica espesores y desniveles.
+- Se pueden definir capas independientes, como preparación, base, concreto y acabado, y guarniciones opcionales por tramos. No se agregan materiales ni capas por defecto suponiendo una solución universal.
+- Cada capa conserva su regla de medición y unidades: área para acabados/preparación, volumen para capas con espesor definido y longitud para guarniciones. Se identifica si el área usada es proyectada o desarrollada y se calcula de forma consistente con la pendiente y geometría capturadas.
+- Las recetas de BP-019 incluyen materiales, mano de obra y equipo, con merma y tarifas configuradas por concepto. Una guarnición con sección definida puede derivar volumen; su longitud no sustituye automáticamente todas las cantidades de sus recursos.
+- Caso de referencia: banqueta horizontal rectangular de 5 × 1.2 m y capa de concreto de 0.1 m → 6 m² y 0.6 m³ antes de merma. Una guarnición configurada solo en el borde de 5 m produce 5 m lineales, no todo el perímetro.
+- Se detectan solapamientos incompatibles con otras superficies o construcciones mediante BP-009. Si un borde o componente físico ya existe, se vincula o se exige conciliarlo; no se duplica su material ni su costo.
+- Una banqueta fuera del límite del predio puede registrarse como obra exterior mediante alcance y ubicación explícitos, con advertencia de que no implica propiedad ni autorización sobre vía pública. No se amplía silenciosamente el terreno ni se eluden las reglas del edificio para acomodarla.
+- El desglose y PDF identifican la banqueta, sus capas, guarniciones y costos. Se asigna una partida exterior o responsable estable, sin duplicar importes al relacionarla con varios espacios; sus subtotales reconcilian con el proyecto.
+- Editar geometría recalcula cantidades derivadas conservando ajustes manuales, versiones históricas y responsables de suministro conforme a BP-020 a BP-022. Datos faltantes producen pendientes de BP-018. Eliminar elementos presupuestados explica sus efectos y no deja referencias huérfanas.
+- Las pendientes y dimensiones capturadas no certifican accesibilidad, drenaje ni cumplimiento municipal. Las comprobaciones reglamentarias requieren un perfil explícito y validado; no se asignan valores normativos supuestos.
+- Los proyectos anteriores permanecen intactos; no se crean banquetas automáticamente.
+
+No incluye diseño de vialidades, redes pluviales ni rampas de accesibilidad como elemento especializado. Esos alcances pueden definirse en tickets posteriores.
+
+## BP-027 Escaleras entre niveles
+
+**Resultado:** definir y representar una escalera conectada con las elevaciones del proyecto, obtener sus cantidades y presupuestarla sin duplicar entrepisos ni descansos.
+
+Alcance inicial: escaleras de tramos rectos, incluyendo disposiciones recta, en L y en U mediante descansos; interiores o exteriores. Captura numérica con planta y vista lateral o sección. No incluye inicialmente caracol, peldaños compensados ni una generación automática de diseño estructural.
+
+Criterios de aceptación:
+
+- Cada escalera tiene ID estable, nombre, origen y destino con elevaciones explícitas, nivel o niveles relacionados, posición/orientación, ancho, tramos y descansos. Puede conectar planta baja con planta alta o cotas exteriores/intermedias sin crear una planta habitable ficticia.
+- La altura total se deriva de las cotas de origen/destino conocidas. Se capturan número entero de contrahuellas, altura de contrahuella, huella y distribución por tramos; el sistema deriva los valores correspondientes y rechaza combinaciones incompatibles dentro de una tolerancia documentada. No inventa elevaciones para completar la escalera.
+- Se documenta la convención de conteo: una llegada o descanso puede sustituir la última huella de un tramo; número de huellas y contrahuellas no se igualan automáticamente. Caso de referencia: desnivel de 2.8 m y 16 contrahuellas iguales → 0.175 m por contrahuella; las huellas se cuantifican según los descansos/llegadas modelados.
+- Se representan dimensiones y elevaciones de los descansos y la continuidad entre tramos. Los encuentros y cambios de dirección no generan superficies o volúmenes duplicados. La tolerancia y precisión admiten medidas de escalones que no caben en el redondeo de dos decimales de los espacios actuales.
+- La vista en planta distingue los tramos, peldaños, descansos y sentido de ascenso; una vista lateral o sección muestra cotas y altura total. Ambas representaciones corresponden al mismo modelo persistido y pueden identificarse en los documentos de plano disponibles.
+- La escalera se vincula con los huecos de entrepiso de BP-007. Cuando su recorrido atraviesa una losa, se exige un hueco compatible o se informa el conflicto; nunca se elimina losa ni se crea un hueco silenciosamente. El hueco descuenta sus materiales una sola vez y un descanso compartido con una losa conserva un único componente físico.
+- Las validaciones de BP-009 comprueban espacio ocupado, continuidad, intersecciones y altura libre con los obstáculos modelados. Si faltan obstáculos/cotas, la comprobación se identifica como incompleta. Los mínimos de huella, ancho, contrahuella y altura libre solo se verifican contra un perfil reglamentario explícito; no se presenta la consistencia geométrica como certificación de seguridad o accesibilidad.
+- La solución constructiva y las recetas de BP-019 distinguen estructura, peldaños, descansos, acabados de huellas/contrahuellas/cara inferior y barandales o pasamanos opcionales. Materiales, mano de obra y equipo se cuantifican por volumen, área, longitud, pieza o tiempo según cada trabajo. La longitud inclinada de un pasamanos no se sustituye por su proyección horizontal.
+- El volumen depende de la solución definida, por ejemplo losa inclinada con peldaños o piezas prefabricadas; no se calcula siempre como un bloque macizo. El acero y los anclajes requieren especificaciones o resultados estructurales explícitos, sin deducirlos de una tasa universal por peldaño.
+- La escalera se presupuesta una sola vez aunque aparezca en ambas plantas. Se asigna responsable de costos estable y se distingue de los acabados o componentes relacionados. El desglose y PDF permiten revisar sus partidas y reconciliar el total del proyecto.
+- Cambiar una elevación de nivel o geometría relacionada exige conservar una conexión válida o explicar el conflicto. Se recalculan cantidades derivadas y se invalidan los resultados estructurales afectados; se conservan ajustes manuales, historial y versiones comerciales según BP-011 y BP-020 a BP-022. No se eliminan vínculos presupuestados sin informar sus efectos.
+- Geometría y presupuesto pueden capturarse antes del cálculo estructural. El dimensionamiento de la escalera y sus apoyos solo se ofrece si BP-010 a BP-017 incorporan y validan esa capacidad expresamente; los casos no soportados permanecen pendientes de revisión, sin anunciar una estructura comprobada. La revisión identificada se integra con BP-024.
+- Se preservan proyectos anteriores y los huecos de BP-007; no se generan escaleras automáticamente a partir de un hueco existente.
 
 ## Qué información falta y cuándo
 
