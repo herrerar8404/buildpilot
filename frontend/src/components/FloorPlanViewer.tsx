@@ -350,7 +350,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                       }
                     }}
                   >
-                    <rect
+                    {room.geometryMode === "PHYSICAL_WALLS" && room.shapeType === "IRREGULAR" && room.contour?.length ? <polygon data-testid="room-polygon" points={room.contour.map(point => `${x + point.x * layout.scale},${y + point.y * layout.scale}`).join(" ")} fill={style.fill} fillOpacity={0.8} stroke={style.stroke} strokeWidth={style.strokeWidth} /> : <rect
                       x={x}
                       y={y}
                       width={Math.max(width, 1)}
@@ -361,15 +361,15 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                       strokeWidth={style.strokeWidth}
                       strokeDasharray={room.geometryMode === "PHYSICAL_WALLS" ? "4 5" : style.strokeDasharray}
                       rx={4}
-                    />
+                    />}
 
                     {(room.walls ?? []).map(wall => {
                       const horizontal = wall.sideNumber % 2 === 1;
                       const startX = x + (horizontal ? wall.offset * layout.scale : (wall.sideNumber === 2 ? width : 0));
                       const startY = y + (horizontal ? (wall.sideNumber === 3 ? height : 0) : wall.offset * layout.scale);
-                      return <line key={wall.id} data-testid="physical-wall-line" x1={startX} y1={startY}
-                        x2={startX + (horizontal ? wall.length * layout.scale : 0)}
-                        y2={startY + (horizontal ? 0 : wall.length * layout.scale)} stroke="#334155"
+                      return <line key={wall.id} data-testid="physical-wall-line" x1={wall.startX == null ? startX : layout.landX + wall.startX * layout.scale} y1={wall.startY == null ? startY : layout.landY + wall.startY * layout.scale}
+                        x2={wall.endX == null ? startX + (horizontal ? wall.length * layout.scale : 0) : layout.landX + wall.endX * layout.scale}
+                        y2={wall.endY == null ? startY + (horizontal ? 0 : wall.length * layout.scale) : layout.landY + wall.endY * layout.scale} stroke="#334155"
                         strokeWidth={Math.max(2, wall.thickness * layout.scale)}><title>{wall.name} · {wall.length} m</title></line>;
                     })}
                     {width > 35 && height > 24 ? (
@@ -412,7 +412,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
               })}
               {(data.surfaces ?? []).filter(surface => surface.attachments.some(a => a.levelId === selectedLevelId)).map(surface => <g key={surface.id} pointerEvents="none" data-testid="horizontal-surface-outline">
                 <title>{surface.name} · {surface.netArea} m² netos</title>
-                <rect x={layout.landX + surface.x * layout.scale} y={layout.landY + surface.y * layout.scale} width={surface.width * layout.scale} height={surface.length * layout.scale} fill="none" stroke="#047857" strokeWidth="3" strokeDasharray="6 3" />
+                {surface.contour?.length ? <polygon points={surface.contour.map(point => `${layout.landX + point.x * layout.scale},${layout.landY + point.y * layout.scale}`).join(" ")} fill="none" stroke="#047857" strokeWidth="3" strokeDasharray="6 3" /> : <rect x={layout.landX + surface.x * layout.scale} y={layout.landY + surface.y * layout.scale} width={surface.width * layout.scale} height={surface.length * layout.scale} fill="none" stroke="#047857" strokeWidth="3" strokeDasharray="6 3" />}
                 {surface.holes.map(hole => <rect key={hole.id} data-testid="surface-hole-outline" x={layout.landX + hole.x * layout.scale} y={layout.landY + hole.y * layout.scale} width={hole.width * layout.scale} height={hole.length * layout.scale} fill="none" stroke="#c2410c" strokeWidth="3" strokeDasharray="3 2"><title>{hole.name}</title></rect>)}
               </g>)}
             </svg>

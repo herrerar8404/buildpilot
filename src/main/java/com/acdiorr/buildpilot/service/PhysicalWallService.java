@@ -50,7 +50,7 @@ public class PhysicalWallService {
                 || (room.getDoorCount() != null && room.getDoorCount() > 0)
                 || (room.getWindowCount() != null && room.getWindowCount() > 0))
             throw new PhysicalWallConflictException("El espacio conserva elementos o aberturas anteriores. Deben conciliarse explícitamente; no se convierten ni eliminan automáticamente.");
-        validateRectangle(room);
+        validateGeometry(room);
         room.setGeometryMode(GeometryMode.PHYSICAL_WALLS);
         room.setWallCount(0); room.setDoorCount(0); room.setWindowCount(0);
     }
@@ -76,17 +76,19 @@ public class PhysicalWallService {
         requirePhysical(room);
         PhysicalWall wall = walls.findByIdAndRoomId(wallId, roomId).orElseThrow(() -> new PhysicalWallNotFoundException(wallId));
         if (!wall.getRoom().getId().equals(roomId)) {
-            int canonicalSide = opposite(request.sideNumber());
-            BigDecimal canonicalOffset = alongBase(room, canonicalSide).add(request.offset())
-                    .subtract(alongBase(wall.getRoom(), canonicalSide));
-            request = new PhysicalWallRequestDto(request.name(), canonicalSide, canonicalOffset, request.length(),
-                    request.height(), request.thickness(), request.structuralRole(), request.openings());
+            var view=PlanGeometry.roomEdge(room,request.sideNumber());var source=PlanGeometry.roomEdge(wall.getRoom(),wall.getSideNumber());
+            var start=view.at(request.offset());var end=view.at(request.offset().add(request.length()));
+            BigDecimal offset=PlanGeometry.distance(Math.min(source.project(start),source.project(end)));
+            boolean reversed=source.ux()*view.ux()+source.uy()*view.uy()<0;
+            if(source.distance(start)>PlanGeometry.EPS || source.distance(end)>PlanGeometry.EPS)
+                throw new PhysicalWallConflictException("La edición debe permanecer en el mismo borde físico compartido.");
+            var openings=reversed?mirrorInputs(request.openings(),request.length()):request.openings();
+            request=new PhysicalWallRequestDto(request.name(),wall.getSideNumber(),offset,request.length(),request.height(),request.thickness(),request.structuralRole(),openings);
         }
-        apply(wall, request);
-        if (wall.getSharedRoom() != null) {
-            wall.setSharedSideNumber(opposite(wall.getSideNumber()));
-            wall.setSharedOffset(alongBase(wall.getRoom(), wall.getSideNumber()).add(wall.getOffset())
-                    .subtract(alongBase(wall.getSharedRoom(), wall.getSideNumber())));
+        apply(wall,request);
+        if(wall.getSharedRoom()!=null) {
+            var source=PlanGeometry.roomEdge(wall.getRoom(),wall.getSideNumber());var target=PlanGeometry.roomEdge(wall.getSharedRoom(),wall.getSharedSideNumber());
+            wall.setSharedOffset(PlanGeometry.distance(Math.min(target.project(source.at(wall.getOffset())),target.project(source.at(wall.getOffset().add(wall.getLength()))))));
         }
         synchronize(room, false);
         walls.flush();
@@ -211,6 +213,8 @@ public class PhysicalWallService {
             ConstructionElement opposite = component(wall, PhysicalWall.Component.FACE_B);
             if (hasMaterials(face) && hasMaterials(opposite))
                 throw new PhysicalWallConflictException("Ambos muros tienen acabados para la misma cara. Concilia uno antes de vincular.");
+            var sourceEdge=PlanGeometry.roomEdge(owner,wall.getSideNumber());var targetEdge=PlanGeometry.roomEdge(target,request.targetSideNumber());
+            if(sourceEdge.ux()*targetEdge.ux()+sourceEdge.uy()*targetEdge.uy()<0) mirrorOpenings(receiver);
             if (!receiver.getOpenings().isEmpty() && !wall.getOpenings().isEmpty() && !sameOpenings(wall, receiver))
                 throw new PhysicalWallConflictException("Las aberturas no coinciden. Se conserva el origen; concilia el destino antes de vincular.");
             if (wall.getOpenings().isEmpty()) {
@@ -258,6 +262,7 @@ public class PhysicalWallService {
                 ConstructionElement survivingFace = component(wall, PhysicalWall.Component.FACE_B);
                 survivingFace.setWallComponent(PhysicalWall.Component.FACE_A); survivingFace.setRoom(other);
                 component(wall, PhysicalWall.Component.BODY).setRoom(other);
+                if(PlanGeometry.reversed(wall)) mirrorOpenings(wall);
                 wall.setRoom(other); wall.setSideNumber(wall.getSharedSideNumber()); wall.setOffset(wall.getSharedOffset());
                 survivors.add(other);
             } else if (!deleting.contains(owner.getId())) {
@@ -282,35 +287,46 @@ public class PhysicalWallService {
         return elements.findByPhysicalWallIdOrderById(wall.getId()).stream().filter(e -> e.getWallComponent() == type).findFirst().orElseThrow();
     }
     private boolean hasMaterials(ConstructionElement element) { return materials.existsByConstructionElementId(element.getId()); }
-    private int opposite(int side) { return side <= 2 ? side + 2 : side - 2; }
     private int sideIn(PhysicalWall wall, Room room) { return wall.getRoom().getId().equals(room.getId()) ? wall.getSideNumber() : wall.getSharedSideNumber(); }
     private BigDecimal offsetIn(PhysicalWall wall, Room room) { return wall.getRoom().getId().equals(room.getId()) ? wall.getOffset() : wall.getSharedOffset(); }
-    private BigDecimal alongBase(Room room, int side) {
-        BigDecimal value = side % 2 == 1 ? room.getPositionX() : room.getPositionY();
-        if (value == null) throw new PhysicalWallConflictException("Completa las coordenadas de ambas habitaciones para compartir el muro.");
-        return value;
+    private List<PhysicalWallRequestDto.Opening> mirrorInputs(List<PhysicalWallRequestDto.Opening> input,BigDecimal length) {
+        return input.stream().map(o -> new PhysicalWallRequestDto.Opening(o.id(),o.type(),length.subtract(o.x()).subtract(o.width()).setScale(4,RoundingMode.HALF_UP),o.y(),o.width(),o.height())).toList();
     }
-    private BigDecimal edge(Room room, int side) {
-        BigDecimal value = side % 2 == 1 ? room.getPositionY() : room.getPositionX();
-        if (value == null) throw new PhysicalWallConflictException("Completa las coordenadas de ambas habitaciones para compartir el muro.");
-        return value.add(side == 2 ? room.getWidth() : side == 3 ? room.getLength() : BigDecimal.ZERO);
+    private void mirrorOpenings(PhysicalWall wall) {
+        for(WallOpening opening:wall.getOpenings())opening.setX(wall.getLength().subtract(opening.getX()).subtract(opening.getWidth()).setScale(4,RoundingMode.HALF_UP));
+    }
+    /** Preserve existing physical segments on matching local edges; never silently relocate budgeted walls. */
+    public void remapContour(Room room,List<PlanGeometry.Edge> oldEdges) {
+        var next=PlanGeometry.localEdges(room);
+        for(PhysicalWall wall:walls.findByRoomIdOrderById(room.getId())) {
+            int oldSide=sideIn(wall,room);
+            if(oldSide<1 || oldSide>oldEdges.size())throw new PhysicalWallConflictException("Completa el lado del muro #"+wall.getId()+" antes de cambiar el contorno.");
+            var old=oldEdges.get(oldSide-1);var start=old.at(offsetIn(wall,room));var end=old.at(offsetIn(wall,room).add(wall.getLength()));
+            var matching=next.stream().filter(edge -> edge.distance(start)<=PlanGeometry.EPS && edge.distance(end)<=PlanGeometry.EPS
+                    && Math.min(edge.project(start),edge.project(end))>=-PlanGeometry.EPS
+                    && Math.max(edge.project(start),edge.project(end))<=edge.length().doubleValue()+PlanGeometry.EPS
+                    && (old.ux()*edge.ux()+old.uy()*edge.uy())*old.interiorSign()*edge.interiorSign()>0.999999).findFirst()
+                    .orElseThrow(() -> new PhysicalWallConflictException("El nuevo contorno deja fuera el muro #"+wall.getId()+" del lado "+oldSide+". Ajusta sus tramos o resuelve el vínculo antes; no se eliminan materiales."));
+            BigDecimal offset=PlanGeometry.distance(Math.min(matching.project(start),matching.project(end)));
+            if(wall.getRoom().getId().equals(room.getId())) {
+                if(old.ux()*matching.ux()+old.uy()*matching.uy()<0)mirrorOpenings(wall);
+                wall.setSideNumber(matching.number());wall.setOffset(offset);
+            } else {wall.setSharedSideNumber(matching.number());wall.setSharedOffset(offset);}
+        }
     }
     private void validateShared(PhysicalWall wall) {
-        Room target = wall.getSharedRoom();
-        if (target == null) return;
-        Room owner = wall.getRoom();
-        requirePhysical(target);
-        if (owner.getId().equals(target.getId()) || !owner.getProject().getId().equals(target.getProject().getId())
-                || !owner.getLevel().getId().equals(target.getLevel().getId()))
+        Room target=wall.getSharedRoom();if(target==null)return;Room owner=wall.getRoom();requirePhysical(target);
+        if(owner.getId().equals(target.getId()) || !owner.getProject().getId().equals(target.getProject().getId()) || !owner.getLevel().getId().equals(target.getLevel().getId()))
             throw new PhysicalWallConflictException("Un muro solo puede compartir dos habitaciones distintas del mismo proyecto y planta.");
-        if (wall.getSharedSideNumber() != opposite(wall.getSideNumber())
-                || edge(owner, wall.getSideNumber()).compareTo(edge(target, wall.getSharedSideNumber())) != 0
-                || alongBase(owner, wall.getSideNumber()).add(wall.getOffset()).compareTo(alongBase(target, wall.getSharedSideNumber()).add(wall.getSharedOffset())) != 0)
-            throw new PhysicalWallConflictException("Los tramos deben coincidir en coordenadas y tener lados opuestos. Corrige la ubicación antes de guardar.");
-        BigDecimal span = wall.getSharedSideNumber() % 2 == 1 ? target.getWidth() : target.getLength();
-        if (wall.getSharedOffset().signum() < 0 || wall.getSharedOffset().add(wall.getLength()).compareTo(span) > 0
-                || wall.getHeight().compareTo(target.getHeight()) > 0)
-            throw new PhysicalWallConflictException("El muro compartido no cabe en la habitación destino; divide o concilia las diferencias de altura/longitud.");
+        var a=PlanGeometry.roomEdge(owner,wall.getSideNumber());var b=PlanGeometry.roomEdge(target,wall.getSharedSideNumber());
+        var a0=a.at(wall.getOffset());var a1=a.at(wall.getOffset().add(wall.getLength()));
+        var b0=b.at(wall.getSharedOffset());var b1=b.at(wall.getSharedOffset().add(wall.getLength()));
+        double same=a0.distance(b0)+a1.distance(b1),reverse=a0.distance(b1)+a1.distance(b0);
+        double normals=(a.ux()*b.ux()+a.uy()*b.uy())*a.interiorSign()*b.interiorSign();
+        if(Math.min(same,reverse)>2*PlanGeometry.EPS || normals>-0.999999)
+            throw new PhysicalWallConflictException("Los tramos deben coincidir en coordenadas con interiores a lados opuestos. Corrige ubicación o lados antes de guardar.");
+        if(wall.getSharedOffset().signum()<0 || wall.getSharedOffset().add(wall.getLength()).doubleValue()>b.length().doubleValue()+PlanGeometry.EPS || wall.getHeight().compareTo(target.getHeight())>0)
+            throw new PhysicalWallConflictException("El muro compartido no cabe en la habitación destino; concilia altura/longitud.");
     }
     private boolean sameOpenings(PhysicalWall a, PhysicalWall b) {
         java.util.function.Function<WallOpening,String> key = o -> o.getType()+":"+o.getX().stripTrailingZeros()+":"+o.getY().stripTrailingZeros()+":"+o.getWidth().stripTrailingZeros()+":"+o.getHeight().stripTrailingZeros();
@@ -412,28 +428,24 @@ public class PhysicalWallService {
     private void requirePhysical(Room room) {
         if (room.getGeometryMode() != GeometryMode.PHYSICAL_WALLS)
             throw new PhysicalWallConflictException("El espacio usa el modelo anterior; su adopción debe ser explícita y sin datos ambiguos");
-        validateRectangle(room);
+        validateGeometry(room);
     }
 
-    private void validateRectangle(Room room) {
-        if (room.getShapeType() != RoomShapeType.RECTANGLE)
-            throw new InvalidTemplateApplicationException("Los muros físicos requieren contorno rectangular en BP-005");
-        positive(room.getWidth()); positive(room.getLength()); positive(room.getHeight());
-    }
+    private void validateGeometry(Room room) { PlanGeometry.validate(room); }
 
     private void validate(Room room, List<PhysicalWall> candidates) {
-        validateRectangle(room);
+        validateGeometry(room);
         for (int i = 0; i < candidates.size(); i++) {
             PhysicalWall wall = candidates.get(i);
             validateShared(wall);
             int side = sideIn(wall, room);
             BigDecimal offset = offsetIn(wall, room);
             nonnegative(offset);
-            if (wall.getSideNumber() == null || wall.getSideNumber() < 1 || wall.getSideNumber() > 4)
+            if (wall.getSideNumber() == null || wall.getSideNumber() < 1 || wall.getSideNumber() > PlanGeometry.localEdges(wall.getRoom()).size())
                 throw new InvalidTemplateApplicationException("Lado de contorno inválido");
             positive(wall.getLength()); positive(wall.getHeight()); positive(wall.getThickness()); nonnegative(wall.getOffset());
-            BigDecimal span = side % 2 == 1 ? room.getWidth() : room.getLength();
-            if (offset.add(wall.getLength()).compareTo(span) > 0 || wall.getHeight().compareTo(room.getHeight()) > 0)
+            BigDecimal span = PlanGeometry.roomEdge(room,side).length();
+            if (offset.add(wall.getLength()).doubleValue() > span.doubleValue()+PlanGeometry.EPS || wall.getHeight().compareTo(room.getHeight()) > 0)
                 throw new InvalidTemplateApplicationException("El tramo no cabe en el lado o altura del espacio");
             for (int j = 0; j < i; j++) {
                 PhysicalWall other = candidates.get(j);

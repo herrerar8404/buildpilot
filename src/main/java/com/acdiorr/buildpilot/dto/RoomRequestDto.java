@@ -1,4 +1,5 @@
 package com.acdiorr.buildpilot.dto;
+import com.acdiorr.buildpilot.entity.PlanVertex;
 
 import com.acdiorr.buildpilot.entity.enums.RoomShapeType;
 import com.acdiorr.buildpilot.entity.enums.RoomType;
@@ -31,6 +32,9 @@ public class RoomRequestDto {
     private com.acdiorr.buildpilot.entity.enums.GeometryMode geometryMode;
 
     private RoomType roomType;
+    private com.acdiorr.buildpilot.entity.Room.Enclosure enclosure;
+    @jakarta.validation.Valid @jakarta.validation.constraints.Size(max=100)
+    private java.util.List<@jakarta.validation.constraints.NotNull @jakarta.validation.Valid PlanVertex> contour;
 
     @Schema(description = "Room geometric shape type", example = "RECTANGLE")
     private RoomShapeType shapeType;
@@ -75,7 +79,7 @@ public class RoomRequestDto {
         if (geometryMode == null) return true;
         RoomShapeType effectiveShape = shapeType == null ? RoomShapeType.RECTANGLE : shapeType;
         if (geometryMode == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS)
-            return effectiveShape == RoomShapeType.RECTANGLE;
+            return effectiveShape == RoomShapeType.RECTANGLE || effectiveShape == RoomShapeType.IRREGULAR;
         int effectiveWallCount = wallCount == null
                 ? (effectiveShape == RoomShapeType.RECTANGLE ? 4 : 3)
                 : wallCount;

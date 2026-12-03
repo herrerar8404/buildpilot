@@ -1,3 +1,5 @@
+import { ContourEditor } from "./ContourEditor";
+import { rectanglePoints, type PlanPoint } from "../utils/polygon";
 import type { ChangeEvent } from "react";
 import type { RoomFormValues, RoomShapeType, RoomType } from "../types/floorPlan";
 
@@ -5,6 +7,7 @@ type RoomFormProps = {
   values: RoomFormValues;
   onChange: (field: keyof RoomFormValues, value: string) => void;
   disabled?: boolean;
+  onContourChange?: (points: PlanPoint[]) => void;
 };
 
 const ROOM_TYPES: RoomType[] = [
@@ -45,14 +48,18 @@ function getShapeHint(shapeType: RoomShapeType): string {
   return "Estimación disponible únicamente con 4 paredes y medidas explícitas.";
 }
 
-export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) {
+export function RoomForm({ values, onChange, disabled = false, onContourChange }: RoomFormProps) {
   const shapeType = values.shapeType;
   const wallCountMin = shapeType === "OPEN_AREA" ? 2 : 3;
 
   function handleShapeChange(value: string): void {
     const nextShape = value as RoomShapeType;
     onChange("shapeType", nextShape);
-    if (nextShape === "RECTANGLE") onChange("wallCount", "4");
+    if (values.geometryMode === "LEGACY" && nextShape === "RECTANGLE") onChange("wallCount", "4");
+    if (values.geometryMode === "PHYSICAL_WALLS") {
+      if (nextShape === "RECTANGLE") onContourChange?.([]);
+      else if (!(values.contour?.length)) onContourChange?.(rectanglePoints({ x: 0, y: 0, width: Number(values.width), length: Number(values.length) }));
+    }
   }
 
   return (
@@ -96,7 +103,7 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
           className={buildInputClass(disabled)}
           disabled={disabled}
         >
-          {(values.geometryMode === "PHYSICAL_WALLS" ? ["RECTANGLE"] : SHAPE_TYPES).map((type) => (
+          {(values.geometryMode === "PHYSICAL_WALLS" ? ["RECTANGLE", "IRREGULAR"] : SHAPE_TYPES).map((type) => (
             <option key={type} value={type}>
               {type.replace(/_/g, " ")}
             </option>
@@ -104,7 +111,13 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
         </select>
       </label>
 
-      <p className="sm:col-span-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">{values.geometryMode === "PHYSICAL_WALLS" ? "Contorno rectangular independiente de sus muros. Configura abajo los tramos existentes; piso y cubierta no se generan automáticamente." : getShapeHint(shapeType)}</p>
+      <p className="sm:col-span-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">{values.geometryMode === "PHYSICAL_WALLS" ? "Contorno independiente de sus muros. Configura abajo los tramos existentes; piso y cubierta no se generan automáticamente." : getShapeHint(shapeType)}</p>
+
+      {values.geometryMode === "PHYSICAL_WALLS" && <div className="sm:col-span-2 space-y-3">
+        <label>Condición del espacio<select className={buildInputClass(disabled)} disabled={disabled} value={values.enclosure ?? "UNSPECIFIED"} onChange={e => onChange("enclosure", e.target.value)}><option value="UNSPECIFIED">Sin declarar</option><option value="OPEN">Abierto</option><option value="CLOSED">Cerrado</option></select></label>
+        <p className="text-xs text-slate-600">La condición no crea muros ni certifica que el espacio esté físicamente cerrado.</p>
+        {shapeType === "IRREGULAR" && <fieldset disabled={disabled}><ContourEditor label="del espacio" local points={values.contour ?? []} onChange={points => onContourChange?.(points)} /></fieldset>}
+      </div>}
 
       <label>
         <span className="mb-1 block text-sm font-medium text-slate-700">Altura (m), obligatoria</span>
@@ -118,6 +131,7 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
           step="0.01"
           min="0.01"
           name="width"
+          readOnly={values.geometryMode === "PHYSICAL_WALLS" && shapeType === "IRREGULAR"}
           value={values.width}
           onChange={(event) => handleInput(event, onChange)}
           className={buildInputClass(disabled)}
@@ -133,6 +147,7 @@ export function RoomForm({ values, onChange, disabled = false }: RoomFormProps) 
           step="0.01"
           min="0.01"
           name="length"
+          readOnly={values.geometryMode === "PHYSICAL_WALLS" && shapeType === "IRREGULAR"}
           value={values.length}
           onChange={(event) => handleInput(event, onChange)}
           className={buildInputClass(disabled)}

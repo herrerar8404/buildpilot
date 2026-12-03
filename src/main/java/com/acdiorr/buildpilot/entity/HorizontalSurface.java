@@ -11,6 +11,8 @@ public class HorizontalSurface {
     @Column(nullable=false,length=100) private String name;
     @Enumerated(EnumType.STRING) @Column(nullable=false,length=20) private Kind kind;
     @Embedded private SurfaceRect bounds;
+    @ElementCollection @CollectionTable(name="surface_vertices",joinColumns=@JoinColumn(name="surface_id"))
+    @OrderColumn(name="vertex_index") @Builder.Default private java.util.List<PlanVertex> contour=new java.util.ArrayList<>();
     /** Absolute elevation of TOP; BOTTOM is elevation minus thickness. */
     @Column(nullable=false,precision=10,scale=2) private BigDecimal elevation;
     @Column(nullable=false,precision=10,scale=2) private BigDecimal thickness;
