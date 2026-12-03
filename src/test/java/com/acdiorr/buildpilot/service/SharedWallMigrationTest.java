@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
+@SpringBootTest(properties="spring.datasource.hikari.schema=public")
 class SharedWallMigrationTest {
     @Autowired DataSource dataSource;
     @Test void v18LeavesExistingPhysicalWallsOpeningsAndCostsUnsharedAndUnchanged() throws Exception {

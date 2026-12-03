@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StructuralDossier } from "./StructuralDossier";
 import { api } from "../services/estimationService";
 import type { StructuralInput, StructuralRevision } from "../types/structure";
+vi.mock("./StructuralLoads", () => ({ StructuralLoads: () => null }));
 vi.mock("../services/estimationService", () => ({ api: vi.fn() }));
 const mocked = vi.mocked(api);
 const definitions = [{ key: "concrete.E", label: "Módulo elástico del concreto", unit: "kN/m2", positive: true, systems: ["CM1", "RC1", "MX1"] }, { key: "masonry.Em", label: "Módulo elástico de mampostería", unit: "kN/m2", positive: true, systems: ["CM1", "MX1"] }];

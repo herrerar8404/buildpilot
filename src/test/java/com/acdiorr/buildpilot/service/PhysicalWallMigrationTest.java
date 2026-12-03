@@ -8,7 +8,7 @@ import javax.sql.DataSource;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
+@SpringBootTest(properties="spring.datasource.hikari.schema=public")
 class PhysicalWallMigrationTest {
     @Autowired DataSource dataSource;
     @Test void v17PreservesHistoricalElementsMaterialLinesAndUnknownHeights() throws Exception {
