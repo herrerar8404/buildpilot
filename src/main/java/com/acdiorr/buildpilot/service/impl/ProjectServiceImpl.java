@@ -27,6 +27,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final com.acdiorr.buildpilot.service.HorizontalSurfaceService horizontalSurfaces;
     private final com.acdiorr.buildpilot.repository.RoomRepository rooms;
     private final com.acdiorr.buildpilot.service.PlanValidationService planValidation;
+    private final com.acdiorr.buildpilot.service.StructuralChangeTracker structuralChanges;
 
     @Override
     @Transactional
@@ -68,7 +69,7 @@ public class ProjectServiceImpl implements ProjectService {
         boolean landChanged=!java.util.Objects.equals(existing.getLandWidth(),request.getLandWidth())
                 || !java.util.Objects.equals(existing.getLandLength(),request.getLandLength());
         projectMapper.updateEntityFromDto(request, existing);
-        if(landChanged) planValidation.requireLand(existing);
+        if(landChanged) {planValidation.requireLand(existing);structuralChanges.changed(existing);}
         return projectMapper.toResponseDto(projectRepository.save(existing));
     }
 

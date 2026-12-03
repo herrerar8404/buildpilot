@@ -19,6 +19,12 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiError> methodNotAllowed(Exception ex,HttpServletRequest request){return buildResponse(HttpStatus.METHOD_NOT_ALLOWED,"Método HTTP no admitido para este recurso.",request,null);}
+
+    @ExceptionHandler(StructuralConflictException.class)
+    public ResponseEntity<ApiError> structuralConflict(StructuralConflictException ex,HttpServletRequest request){return buildResponse(HttpStatus.CONFLICT,ex.getMessage(),request,null);}
+
     @ExceptionHandler(PlanValidationException.class)
     public ResponseEntity<ApiError> handlePlanValidation(PlanValidationException ex,HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiError.builder().status(409).error("Conflict")

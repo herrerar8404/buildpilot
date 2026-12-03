@@ -24,6 +24,7 @@ public class PhysicalWallService {
     private final ElementMaterialService materialService;
     private final ConstructionElementMapper mapper;
     private final QuotationService quotations;
+    private final StructuralChangeTracker structuralChanges;
 
     private Room lockRoom(Long roomId) {
         mutationLock.lockProjectForRoom(roomId);
@@ -51,6 +52,7 @@ public class PhysicalWallService {
                 || (room.getWindowCount() != null && room.getWindowCount() > 0))
             throw new PhysicalWallConflictException("El espacio conserva elementos o aberturas anteriores. Deben conciliarse explícitamente; no se convierten ni eliminan automáticamente.");
         validateGeometry(room);
+        structuralChanges.changed(room.getProject());
         room.setGeometryMode(GeometryMode.PHYSICAL_WALLS);
         room.setWallCount(0); room.setDoorCount(0); room.setWindowCount(0);
     }
@@ -58,6 +60,7 @@ public class PhysicalWallService {
     @Transactional
     public PhysicalWallResponseDto create(Long roomId, PhysicalWallRequestDto request) {
         Room room = lockRoom(roomId);
+        structuralChanges.changed(room.getProject());
         requirePhysical(room);
         if (request.openings().stream().anyMatch(opening -> opening.id() != null))
             throw new InvalidTemplateApplicationException("Las aberturas nuevas no deben usar IDs existentes");
@@ -73,6 +76,7 @@ public class PhysicalWallService {
     @Transactional
     public PhysicalWallResponseDto update(Long roomId, Long wallId, PhysicalWallRequestDto request) {
         Room room = lockRoom(roomId);
+        structuralChanges.changed(room.getProject());
         requirePhysical(room);
         PhysicalWall wall = walls.findByIdAndRoomId(wallId, roomId).orElseThrow(() -> new PhysicalWallNotFoundException(wallId));
         if (!wall.getRoom().getId().equals(roomId)) {
@@ -98,6 +102,7 @@ public class PhysicalWallService {
     @Transactional
     public void delete(Long roomId, Long wallId, boolean deleteMaterials) {
         Room room = lockRoom(roomId);
+        structuralChanges.changed(room.getProject());
         requirePhysical(room);
         PhysicalWall wall = walls.findByIdAndRoomId(wallId, roomId).orElseThrow(() -> new PhysicalWallNotFoundException(wallId));
         if (wall.getSharedRoom() != null)
@@ -171,6 +176,7 @@ public class PhysicalWallService {
     @Transactional
     public PhysicalWallResponseDto share(Long roomId, Long wallId, ShareWallRequestDto request) {
         Room owner = lockRoom(roomId);
+        structuralChanges.changed(owner.getProject());
         PhysicalWall wall = walls.findByIdAndRoomId(wallId, roomId).orElseThrow(() -> new PhysicalWallNotFoundException(wallId));
         if (!wall.getRoom().getId().equals(roomId))
             throw new PhysicalWallConflictException("La vinculación se administra desde la habitación responsable del cuerpo común.");
@@ -238,6 +244,7 @@ public class PhysicalWallService {
     @Transactional
     public void unshare(Long roomId, Long wallId) {
         Room owner = lockRoom(roomId);
+        structuralChanges.changed(owner.getProject());
         PhysicalWall wall = walls.findByIdAndRoomId(wallId, roomId).orElseThrow(() -> new PhysicalWallNotFoundException(wallId));
         if (!wall.getRoom().getId().equals(roomId)) throw new PhysicalWallConflictException("Desvincula desde la habitación responsable del cuerpo común.");
         Room previous = wall.getSharedRoom();

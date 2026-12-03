@@ -21,9 +21,12 @@ public class RoomEstimationService {
     private final ElementMaterialService materialService;
     private final ConstructionElementMapper mapper;
     private final QuotationService quotations;
+    private final StructuralChangeTracker structuralChanges;
+    private final ProjectMutationLock mutationLock;
 
     @Transactional
     public List<ConstructionElementResponseDto> estimate(Long roomId, RoomEstimationRequestDto request) {
+        mutationLock.lockProjectForRoom(roomId);
         Room room = rooms.findLockedById(roomId).orElseThrow(() -> new RoomNotFoundException(roomId));
         if (room.getGeometryMode() != GeometryMode.LEGACY)
             throw new InvalidTemplateApplicationException("Este espacio usa muros físicos; administra sus tramos y caras sin generar piso o techo implícitos");
@@ -36,6 +39,7 @@ public class RoomEstimationService {
         room.getOpenings().clear();
         room.getOpenings().addAll(request.getOpenings());
         synchronize(room, true);
+        structuralChanges.changed(room.getProject());
         return elements.findByRoomId(roomId).stream().map(mapper::toResponseDto).toList();
     }
 

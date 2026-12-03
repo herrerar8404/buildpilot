@@ -24,6 +24,7 @@ public class PlanValidationService {
     private final HorizontalSurfaceRepository surfaces;
     private final PhysicalWallService physicalWalls;
     private final HorizontalSurfaceService horizontalSurfaces;
+    private final StructuralChangeTracker structuralChanges;
 
     @Transactional(readOnly=true)
     public PlanValidationDto inspect(Long projectId) {
@@ -74,6 +75,7 @@ public class PlanValidationService {
         Project project=projects.findLockedById(projectId).orElseThrow(() -> new ProjectNotFoundException(projectId));
         var points=request.contour().isEmpty()?List.<PlanVertex>of():PlanGeometry.canonical(request.contour());
         project.getBuildableContour().clear();project.getBuildableContour().addAll(points);
+        structuralChanges.changed(project);
         reject(geometry(project,rooms.findByProjectId(projectId),null).stream()
                 .filter(i -> Set.of("BUILDABLE_CONTOUR","OUTSIDE_BUILDABLE","BOUNDARY_OUTSIDE_LAND").contains(i.code())).toList());
         projects.flush();return inspect(projectId);

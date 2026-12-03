@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { PlanValidationPanel } from "./PlanValidationPanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HorizontalSurfacesPanel } from "./HorizontalSurfacesPanel";
@@ -256,7 +257,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">{data.projectName}</h2>
-          <p className="text-sm text-slate-600">Proyecto ID: {data.projectId}</p>
+          <p className="text-sm text-slate-600">Proyecto ID: {data.projectId}</p><Link className="text-sm text-blue-700 underline" to={`/structure/${projectId}`}>Datos y versiones estructurales</Link>
         </div>
         <div className="text-sm text-slate-600">
           Terreno: {data.landWidth == null ? "ancho sin definir" : `${data.landWidth.toFixed(2)} m`} × {data.landLength == null ? "largo sin definir" : `${data.landLength.toFixed(2)} m`}
