@@ -70,6 +70,13 @@ public class ConstructionElement {
     @Enumerated(EnumType.STRING) @Column(name = "wall_component")
     private PhysicalWall.Component wallComponent;
 
+    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="horizontal_surface_id")
+    private HorizontalSurface horizontalSurface;
+    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="surface_attachment_id")
+    private SurfaceAttachment surfaceAttachment;
+    @Enumerated(EnumType.STRING) @Column(name="surface_component")
+    private HorizontalSurface.Component surfaceComponent;
+
     // ─── Relationship ────────────────────────────────────────────────────────
 
     @NotNull(message = "Room is required")

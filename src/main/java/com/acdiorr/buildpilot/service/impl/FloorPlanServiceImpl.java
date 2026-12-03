@@ -25,6 +25,7 @@ public class FloorPlanServiceImpl implements FloorPlanService {
     private final RoomRepository roomRepository;
     private final com.acdiorr.buildpilot.repository.ProjectLevelRepository levelRepository;
     private final com.acdiorr.buildpilot.repository.PhysicalWallRepository wallRepository;
+    private final com.acdiorr.buildpilot.service.HorizontalSurfaceService horizontalSurfaces;
 
     @Override
     @Transactional(readOnly = true)
@@ -58,6 +59,7 @@ public class FloorPlanServiceImpl implements FloorPlanService {
                 .landLength(project.getLandLength())
                 .rooms(roomDtos)
                 .selectedLevelId(levelId)
+                .surfaces(horizontalSurfaces.list(projectId))
                 .levels(levels.stream().map(level -> com.acdiorr.buildpilot.dto.ProjectLevelResponseDto.from(level,
                         allRooms.stream().filter(room -> level.getId().equals(room.getLevel().getId())).count())).toList())
                 .build();

@@ -21,6 +21,9 @@ public class ConstructionElementResponseDto {
 
     private Long id;
     private String generationKey;
+    private Long horizontalSurfaceId;
+    private Long surfaceAttachmentId;
+    private com.acdiorr.buildpilot.entity.HorizontalSurface.Component surfaceComponent;
     private Long physicalWallId;
     private com.acdiorr.buildpilot.entity.PhysicalWall.Component wallComponent;
     private String name;

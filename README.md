@@ -133,3 +133,9 @@ See [BP-005 behavior, API, migration and validation](docs/BP-005.md).
 Select a source physical wall and explicitly link all or part of it to a coincident opposite side of another room on the same level. One physical body belongs to the source room, face A to the source and face B to the linked room. Existing destination recipes/openings must be reconciled before merging conflicting definitions. Editing either representation updates the same wall; deleting the source room transfers the surviving wall and common costs.
 
 See [BP-006 behavior, API, migration and validation](docs/BP-006.md).
+
+## BP-007: floors, roofs and unique interfloor slabs
+
+Define a horizontal physical body once and link bounded TOP/BOTTOM finish patches to rooms, including different partitions on either level. Explicit rectangular holes deduct only their intersection with each patch. Body costs have one stable owner; removing a room/link preserves the slab while others still use it and reassigns common costs when needed. The floor plan shows bodies and holes by related level.
+
+See [BP-007 behavior, elevation convention, API, migration and validation](docs/BP-007.md).

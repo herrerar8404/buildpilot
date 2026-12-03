@@ -17,6 +17,7 @@ public class ProjectLevelService {
     private final ProjectLevelRepository levels;
     private final RoomRepository rooms;
     private final PhysicalWallService physicalWalls;
+    private final HorizontalSurfaceService horizontalSurfaces;
 
     public Project lockProject(Long projectId) {
         return projects.findLockedById(projectId).orElseThrow(() -> new ProjectNotFoundException(projectId));
@@ -56,6 +57,7 @@ public class ProjectLevelService {
         ProjectLevel level = ProjectLevel.builder().project(project).levelIndex(index).build();
         apply(level, request);
         validateOrder(existing, level);
+        horizontalSurfaces.validateProject(projectId);
         return toDto(levels.save(level));
     }
 
@@ -65,6 +67,7 @@ public class ProjectLevelService {
         ProjectLevel level = resolveExisting(projectId, levelId);
         apply(level, request);
         validateOrder(levels.findByProjectIdOrderByLevelIndexAsc(projectId), level);
+        horizontalSurfaces.validateProject(projectId);
         return toDto(levels.save(level));
     }
 
@@ -79,6 +82,7 @@ public class ProjectLevelService {
             throw new ProjectLevelConflictException("Level contains " + contained.size() +
                     " rooms. Move them first or explicitly confirm deletion with deleteRooms=true");
         // Entity removal preserves existing cascades for elements, openings and material lines.
+        horizontalSurfaces.prepareRoomDeletion(projectId,contained.stream().map(Room::getId).collect(java.util.stream.Collectors.toSet()));
         physicalWalls.prepareRoomDeletion(contained.stream().map(Room::getId).collect(java.util.stream.Collectors.toSet()));
         rooms.deleteAll(contained);
         rooms.flush();

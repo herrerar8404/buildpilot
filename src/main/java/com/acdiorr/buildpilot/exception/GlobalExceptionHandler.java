@@ -33,6 +33,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleWallNotFound(PhysicalWallNotFoundException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
     }
+    @ExceptionHandler(HorizontalSurfaceConflictException.class)
+    public ResponseEntity<ApiError> horizontalConflict(HorizontalSurfaceConflictException ex, jakarta.servlet.http.HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+    }
+    @ExceptionHandler(HorizontalSurfaceNotFoundException.class)
+    public ResponseEntity<ApiError> horizontalMissing(HorizontalSurfaceNotFoundException ex, jakarta.servlet.http.HttpServletRequest request) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
+    }
     @ExceptionHandler(PhysicalWallConflictException.class)
     public ResponseEntity<ApiError> handleWallConflict(PhysicalWallConflictException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request, null);
