@@ -16,7 +16,7 @@ describe("new room form", () => {
     render(<AddRoomModal open onClose={close} onSubmit={submit} />);
     expect(screen.getByLabelText("Altura (m), obligatoria")).toBeRequired();
     expect(screen.queryByLabelText("Número de paredes")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Forma arquitectónica").querySelectorAll("option")).toHaveLength(1);
+    expect(screen.getByLabelText("Forma arquitectónica").querySelectorAll("option")).toHaveLength(2);
     const user = await complete();
     await user.click(screen.getByRole("button", { name: "Crear habitación" }));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());

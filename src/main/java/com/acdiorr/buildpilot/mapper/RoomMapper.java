@@ -18,7 +18,7 @@ public class RoomMapper {
         Integer resolvedWallCount = resolveWallCount(dto.getWallCount(), resolvedShapeType, 4);
 
         var mode = dto.getGeometryMode() == null ? com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS : dto.getGeometryMode();
-        return Room.builder().geometryMode(mode)
+        Room room = Room.builder().geometryMode(mode)
                 .name(dto.getName())
                 .roomType(dto.getRoomType())
                 .shapeType(resolvedShapeType)
@@ -33,11 +33,17 @@ public class RoomMapper {
                 .observations(dto.getObservations())
                 .project(project)
                 .build();
+        room.setEnclosure(dto.getEnclosure()==null?Room.Enclosure.UNSPECIFIED:dto.getEnclosure());
+        com.acdiorr.buildpilot.service.PlanGeometry.prepare(room,dto.getContour());
+        return room;
     }
 
     public RoomResponseDto toResponseDto(Room room) {
         return RoomResponseDto.builder()
                 .id(room.getId()).geometryMode(room.getGeometryMode())
+                .enclosure(room.getEnclosure()).contour(java.util.List.copyOf(room.getContour()))
+                .area(com.acdiorr.buildpilot.service.PlanGeometry.area(room)).perimeter(com.acdiorr.buildpilot.service.PlanGeometry.perimeter(room))
+                .sides(com.acdiorr.buildpilot.service.PlanGeometry.area(room)==null?java.util.List.of():com.acdiorr.buildpilot.service.PlanGeometry.localEdges(room))
                 .levelId(room.getLevel().getId())
                 .levelName(room.getLevel().getName())
                 .openings(java.util.List.copyOf(room.getOpenings()))
@@ -65,10 +71,12 @@ public class RoomMapper {
         existing.setName(dto.getName());
         existing.setRoomType(dto.getRoomType());
         existing.setShapeType(resolvedShapeType);
+        if(dto.getEnclosure()!=null) existing.setEnclosure(dto.getEnclosure());
         if (existing.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.LEGACY) existing.setWallCount(resolvedWallCount);
         existing.setWidth(dto.getWidth());
         existing.setLength(dto.getLength());
         existing.setHeight(dto.getHeight());
+        com.acdiorr.buildpilot.service.PlanGeometry.prepare(existing,dto.getContour());
         existing.setPositionX(dto.getPositionX());
         existing.setPositionY(dto.getPositionY());
         if (existing.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.LEGACY) {

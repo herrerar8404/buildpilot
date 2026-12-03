@@ -68,6 +68,9 @@ public class FloorPlanServiceImpl implements FloorPlanService {
     private FloorPlanRoomDto toFloorPlanRoomDto(Room room) {
         return FloorPlanRoomDto.builder()
                 .id(room.getId())
+                .enclosure(room.getEnclosure()).contour(java.util.List.copyOf(room.getContour()))
+                .area(com.acdiorr.buildpilot.service.PlanGeometry.area(room)).perimeter(com.acdiorr.buildpilot.service.PlanGeometry.perimeter(room))
+                .sides(com.acdiorr.buildpilot.service.PlanGeometry.area(room)==null?java.util.List.of():com.acdiorr.buildpilot.service.PlanGeometry.localEdges(room))
                 .geometryMode(room.getGeometryMode())
                 .walls(wallRepository.findByRoomIdOrderById(room.getId()).stream().map(wall -> com.acdiorr.buildpilot.dto.PhysicalWallGeometryDto.from(wall, room.getId())).toList())
                 .levelId(room.getLevel().getId())

@@ -58,6 +58,7 @@ export function RoomListSidebar({ rooms, selectedRoomId, onSelectRoom, onAddRoom
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{formatShape(room.shapeType)}</span>
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{room.wallCount} {room.geometryMode === "PHYSICAL_WALLS" ? "tramos" : "paredes"}</span>
                 </div>
+                {room.geometryMode === "PHYSICAL_WALLS" && room.area != null && <p className="text-xs text-slate-600">Área real: {Number(room.area).toFixed(4)} m² · perímetro: {Number(room.perimeter).toFixed(4)} m · {room.enclosure === "OPEN" ? "abierto" : room.enclosure === "CLOSED" ? "cerrado declarado" : "sin declarar"}</p>}
                 <p className="mt-1 text-xs text-slate-600">
                   {formatValue(room.width)} x {formatValue(room.length)}
                 </p>

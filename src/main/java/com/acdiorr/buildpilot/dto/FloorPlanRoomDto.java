@@ -20,6 +20,11 @@ import java.math.BigDecimal;
 public class FloorPlanRoomDto {
 
     private Long id;
+    private com.acdiorr.buildpilot.entity.Room.Enclosure enclosure;
+    private java.util.List<com.acdiorr.buildpilot.entity.PlanVertex> contour;
+    private BigDecimal area;
+    private BigDecimal perimeter;
+    private java.util.List<com.acdiorr.buildpilot.service.PlanGeometry.Edge> sides;
     private com.acdiorr.buildpilot.entity.enums.GeometryMode geometryMode;
     private Long levelId;
     private String levelName;

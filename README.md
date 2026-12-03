@@ -139,3 +139,9 @@ See [BP-006 behavior, API, migration and validation](docs/BP-006.md).
 Define a horizontal physical body once and link bounded TOP/BOTTOM finish patches to rooms, including different partitions on either level. Explicit rectangular holes deduct only their intersection with each patch. Body costs have one stable owner; removing a room/link preserves the slab while others still use it and reassigns common costs when needed. The floor plan shows bodies and holes by related level.
 
 See [BP-007 behavior, elevation convention, API, migration and validation](docs/BP-007.md).
+
+## BP-008: polygon contours and independent open spaces
+
+Physical spaces can use an explicit simple polygon with numeric vertex capture and preview. Real area, perimeter, side lengths, diagonal/shared walls and polygon floors/finishes use the saved contour. Open/closed is declared independently and generates no implicit walls or slabs. Existing geometry and material identities must remain valid when editing; incompatible edits are rejected without deleting them.
+
+See [BP-008 behavior, coordinate conventions, API and migration](docs/BP-008.md) and [automated tests](docs/AUTOMATED_TESTS.md). This implements geometry and budgeting; integral layout checks remain BP-009 and structural calculations remain later requirements.

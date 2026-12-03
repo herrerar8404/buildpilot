@@ -1,3 +1,4 @@
+import { polygonBounds } from "../utils/polygon";
 import { hasInvalidRoomValues } from "../utils/roomValidation";
 import { FormEvent, useState } from "react";
 import { RoomForm } from "./RoomForm";
@@ -11,10 +12,11 @@ type AddRoomModalProps = {
 
 const initialValues: RoomFormValues = {
   geometryMode: "PHYSICAL_WALLS",
+  contour: [], enclosure: "UNSPECIFIED",
   name: "",
   roomType: "OTHER",
   shapeType: "RECTANGLE",
-  wallCount: "4",
+  wallCount: "0",
   height: "",
   width: "4",
   length: "4",
@@ -25,6 +27,7 @@ const initialValues: RoomFormValues = {
 function toRequest(values: RoomFormValues): RoomUpsertRequest {
   return {
     name: values.name.trim(),
+    contour: values.geometryMode === "PHYSICAL_WALLS" ? values.contour ?? [] : undefined, enclosure: values.enclosure,
     roomType: values.roomType,
     shapeType: values.shapeType,
     wallCount: values.geometryMode === "PHYSICAL_WALLS" ? 0 : Number(values.wallCount),
@@ -82,7 +85,7 @@ export function AddRoomModal({ open, onClose, onSubmit }: AddRoomModalProps) {
 
   return (
     <div className="fixed inset-0 z-20 flex items-center justify-center bg-slate-900/40 p-4">
-      <div className="w-full max-w-2xl rounded-xl bg-white p-5 shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-slate-900">Agregar habitación</h3>
           <button
@@ -95,7 +98,7 @@ export function AddRoomModal({ open, onClose, onSubmit }: AddRoomModalProps) {
         </div>
 
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
-          <RoomForm values={values} onChange={handleChange} disabled={submitting} />
+          <RoomForm onContourChange={points => { const b = polygonBounds(points); setValues(previous => previous && ({ ...previous, contour: points, ...(points.length ? { width: String(b.width), length: String(b.length) } : {}) })); }} values={values} onChange={handleChange} disabled={submitting} />
 
           {error ? <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">{error}</p> : null}
 

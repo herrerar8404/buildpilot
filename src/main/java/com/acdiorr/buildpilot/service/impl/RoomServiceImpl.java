@@ -84,7 +84,13 @@ public class RoomServiceImpl implements RoomService {
                 || (request.getWallCount() != null && !request.getWallCount().equals(existing.getWallCount()))
                 || (request.getDoorCount() != null && !request.getDoorCount().equals(existing.getDoorCount()))
                 || (request.getWindowCount() != null && !request.getWindowCount().equals(existing.getWindowCount()));
+        var oldEdges=existing.getGeometryMode()==com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS
+                ? com.acdiorr.buildpilot.service.PlanGeometry.localEdges(existing):java.util.List.<com.acdiorr.buildpilot.service.PlanGeometry.Edge>of();
+        boolean contourEdit=(request.getContour()!=null && !request.getContour().isEmpty())
+                || (request.getShapeType()!=null && request.getShapeType()!=existing.getShapeType());
         roomMapper.updateEntityFromDto(request, existing);
+        if(contourEdit && existing.getGeometryMode()==com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS)
+            physicalWalls.remapContour(existing,oldEdges);
         validateModel(existing);
         if (existing.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS)
             physicalWalls.synchronize(existing, false);
@@ -97,7 +103,7 @@ public class RoomServiceImpl implements RoomService {
         boolean physical = room.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS;
         var shape = room.getShapeType();
         int minimum = shape == com.acdiorr.buildpilot.entity.enums.RoomShapeType.OPEN_AREA ? 2 : 3;
-        if ((physical && shape != com.acdiorr.buildpilot.entity.enums.RoomShapeType.RECTANGLE)
+        if ((physical && shape != com.acdiorr.buildpilot.entity.enums.RoomShapeType.RECTANGLE && shape != com.acdiorr.buildpilot.entity.enums.RoomShapeType.IRREGULAR)
                 || (!physical && room.getWallCount() < minimum))
             throw new com.acdiorr.buildpilot.exception.InvalidTemplateApplicationException("Forma/conteo incompatible con el modelo de geometría");
     }

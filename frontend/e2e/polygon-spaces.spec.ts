@@ -1,0 +1,66 @@
+import { readFile } from "node:fs/promises";
+import { test, expect } from "./fixtures";
+const backend = process.env.E2E_API_URL ?? "http://127.0.0.1:8080";
+test("an open L uses its actual contour for walls, floor, quotation and PDF", async ({ page, request, project }, testInfo) => {
+  await page.goto(`/floor-plan/${project.id}`);
+  await page.getByRole("button", { name: /Agregar habitación/ }).click();
+  await page.getByLabel("Nombre de habitación", { exact: true }).fill("Terraza L");
+  await page.getByLabel("Altura (m), obligatoria", { exact: true }).fill("3");
+  await page.getByRole("combobox", { name: "Forma arquitectónica", exact: true }).selectOption("IRREGULAR");
+  await page.getByRole("combobox", { name: "Condición del espacio", exact: true }).selectOption("OPEN");
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Añadir vértice del espacio", exact: true }).click();
+  const points = [[0, 0], [4, 0], [4, 2], [2, 2], [2, 4], [0, 4]];
+  for (let i = 0; i < points.length; i++) for (const [axis, n] of [["X", 0], ["Y", 1]] as const)
+    await page.getByLabel(`${axis} vértice ${i + 1} del espacio`, { exact: true }).fill(String(points[i][n]));
+  await expect(page.getByText("Área de vista previa: 12.0000 m².", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Crear habitación", exact: true }).click();
+  await expect(page.getByTestId("room-polygon")).toHaveCount(1);
+  await page.getByTestId("active-room").click();
+  const room = (await (await request.get(`${backend}/api/v1/projects/${project.id}/rooms`)).json())[0];
+  expect(room.area).toBe(12); expect(room.perimeter).toBe(16); expect(room.enclosure).toBe("OPEN"); expect(room.wallCount).toBe(0);
+  expect(await (await request.get(`${backend}/api/v1/rooms/${room.id}/construction-elements`)).json()).toEqual([]);
+  const walls = page.getByRole("region", { name: "Muros físicos del espacio", exact: true });
+  await walls.getByRole("button", { name: "Agregar tramo de muro" }).click();
+  await walls.getByRole("combobox", { name: "Lado del contorno", exact: true }).selectOption("6");
+  await walls.getByLabel("Longitud del muro (m)").fill("4");
+  await walls.getByLabel("Espesor (m)").fill("0.15");
+  await walls.getByRole("button", { name: "Guardar muro y aberturas" }).click();
+  await expect(walls.getByText(/área neta 12.0000/)).toBeVisible();
+  await expect(page.getByTestId("physical-wall-line")).toHaveCount(1);
+  const panel = page.getByRole("region", { name: "Pisos, cubiertas y entrepisos", exact: true });
+  await panel.getByRole("button", { name: "Agregar superficie física" }).click();
+  await expect(panel.getByRole("checkbox", { name: "Contorno poligonal de superficie", exact: true })).toBeChecked();
+  await expect(panel.getByRole("checkbox", { name: "Contorno poligonal relación 1", exact: true })).toBeChecked();
+  await panel.getByLabel("Nombre de superficie").fill("Piso L");
+  await panel.getByLabel("Espesor de superficie (m)").fill("0.1");
+  await panel.getByRole("button", { name: "Añadir hueco", exact: true }).click();
+  await panel.getByLabel("X hueco 1 (m)", { exact: true }).fill("1");
+  await panel.getByLabel("Y hueco 1 (m)", { exact: true }).fill("1");
+  await panel.getByLabel("Ancho hueco 1 (m)").fill("1");
+  await panel.getByLabel("Largo hueco 1 (m)").fill("1");
+  await panel.getByRole("button", { name: "Guardar superficie y relaciones" }).click();
+  const surface = panel.getByRole("region", { name: "Superficie Piso L", exact: true });
+  await expect(surface.getByText(/Cuerpo común en Terraza L · área neta 11.0000/)).toBeVisible();
+  const saved = (await (await request.get(`${backend}/api/v1/projects/${project.id}/surfaces`)).json())[0];
+  for (const component of saved.components) {
+    const group = surface.getByRole("group", { name: `Materiales ${component.surfaceComponent} de Terraza L #${component.id}`, exact: true });
+    await group.getByRole("combobox", { name: "Material", exact: true }).selectOption(String(project.materialId));
+    await group.getByLabel("Consumo por m²").fill("1");
+    await group.getByRole("button", { name: "Agregar material" }).click();
+    await expect(group.getByText("Costo de superficie: $110.00", { exact: true })).toBeVisible();
+  }
+  // A valid smaller contour cannot silently remove a budgeted wall or floor.
+  await page.getByLabel("Y vértice 5 del espacio", { exact: true }).fill("3");
+  await page.getByLabel("Y vértice 6 del espacio", { exact: true }).fill("3");
+  await page.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+  await expect(page.getByText(/El nuevo contorno deja fuera el muro/).first()).toBeVisible();
+  expect((await (await request.get(`${backend}/api/v1/rooms/${room.id}`)).json()).area).toBe(12);
+  expect((await (await request.get(`${backend}/api/v1/projects/${project.id}/surfaces`)).json())[0].id).toBe(saved.id);
+  await page.goto(`/quotations?projectId=${project.id}`);
+  await page.getByRole("button", { name: "Guardar y recalcular" }).click();
+  await expect(page.locator("dl").getByText("$220.00", { exact: true })).toHaveCount(3);
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descargar PDF actualizado" }).click();
+  const pdf = await pending; const path = testInfo.outputPath("polygon.pdf"); await pdf.saveAs(path);
+  expect((await readFile(path)).subarray(0, 4).toString()).toBe("%PDF");
+});

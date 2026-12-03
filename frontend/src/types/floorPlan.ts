@@ -1,3 +1,4 @@
+import type { PlanPoint } from "../utils/polygon";
 export type RoomType =
   | "BEDROOM"
   | "KITCHEN"
@@ -42,6 +43,7 @@ export interface WallOpeningPosition {
   x: number; y: number; width: number; height: number;
 }
 export interface PhysicalWallGeometry {
+  startX?: number; startY?: number; endX?: number; endY?: number;
   ownerRoomId: number; ownerRoomName: string;
   sharedRoomId: number | null; sharedRoomName: string | null;
   id: number; name: string; sideNumber: number; offset: number;
@@ -51,6 +53,9 @@ export interface PhysicalWallGeometry {
 }
 
 export interface FloorPlanRoom {
+  enclosure?: "UNSPECIFIED" | "OPEN" | "CLOSED";
+  contour?: PlanPoint[]; area?: number | null; perimeter?: number | null;
+  sides?: { number: number; x1: number; y1: number; x2: number; y2: number; length: number; interiorSign: number }[];
   geometryMode: GeometryMode;
   walls: PhysicalWallGeometry[];
   levelId: number;
@@ -89,6 +94,7 @@ export interface ApiErrorResponse {
 }
 
 export interface RoomUpsertRequest {
+  contour?: PlanPoint[]; enclosure?: "UNSPECIFIED" | "OPEN" | "CLOSED";
   geometryMode?: GeometryMode;
   levelId?: number;
   name: string;
@@ -103,6 +109,7 @@ export interface RoomUpsertRequest {
 }
 
 export interface RoomFormValues {
+  contour?: PlanPoint[]; enclosure?: "UNSPECIFIED" | "OPEN" | "CLOSED";
   geometryMode: GeometryMode;
   name: string;
   roomType: RoomType;

@@ -108,7 +108,8 @@ public class HorizontalSurfaceService {
     }
     private void apply(HorizontalSurface surface,HorizontalSurfaceRequestDto request,boolean confirmed) {
         surface.setName(request.name().trim()); surface.setKind(request.kind());
-        surface.setBounds(rect(request.x(),request.y(),request.width(),request.length()));
+        if(request.contour()!=null) {surface.getContour().clear();surface.getContour().addAll(request.contour().isEmpty()?List.of():PlanGeometry.canonical(request.contour()));}
+        surface.setBounds(surface.getContour().isEmpty()?rect(request.x(),request.y(),request.width(),request.length()):PlanGeometry.bounds(surface.getContour()));
         surface.setElevation(request.elevation());surface.setThickness(request.thickness());
         Map<Long,SurfaceHole> oldHoles=new HashMap<>();surface.getHoles().forEach(h -> oldHoles.put(h.getId(),h));
         Set<Long> seen=new HashSet<>();List<SurfaceHole> holes=new ArrayList<>();
@@ -127,7 +128,9 @@ public class HorizontalSurfaceService {
             if(input.id()!=null && (!attachment.getRoom().getId().equals(input.roomId()) || attachment.getFace()!=input.face()))
                 throw conflict("Para cambiar habitación o cara, quita la relación y crea otra; no se reasignan acabados silenciosamente.");
             attachment.setRoom(rooms.findById(input.roomId()).orElseThrow(() -> new RoomNotFoundException(input.roomId())));
-            attachment.setFace(input.face());attachment.setBounds(rect(input.x(),input.y(),input.width(),input.length()));replacements.add(attachment);
+            attachment.setFace(input.face());
+            if(input.contour()!=null) {attachment.getContour().clear();attachment.getContour().addAll(input.contour().isEmpty()?List.of():PlanGeometry.canonical(input.contour()));}
+            attachment.setBounds(attachment.getContour().isEmpty()?rect(input.x(),input.y(),input.width(),input.length()):PlanGeometry.bounds(attachment.getContour()));replacements.add(attachment);
         }
         if(replacements.isEmpty()) throw conflict("Conserva al menos una relación o elimina explícitamente la superficie.");
         if(surface.getId()!=null) removeAttachments(surface,surface.getAttachments().stream().filter(a -> !replacements.contains(a)).toList(),confirmed);
@@ -141,13 +144,13 @@ public class HorizontalSurfaceService {
         ConstructionElement body=current.stream().filter(e -> e.getSurfaceComponent()==HorizontalSurface.Component.BODY).findFirst()
                 .orElseGet(() -> ConstructionElement.builder().horizontalSurface(surface).surfaceComponent(HorizontalSurface.Component.BODY).build());
         ElementType bodyType=switch(surface.getKind()) {case FLOOR -> ElementType.FLOOR;case ROOF -> ElementType.ROOF;case INTERFLOOR -> ElementType.SLAB;};
-        synchronizeElement(body,surface.getOwnerRoom(),surface.getName()+" — cuerpo común",bodyType,net(surface.getBounds(),surface),reprice);
+        synchronizeElement(body,surface.getOwnerRoom(),surface.getName()+" — cuerpo común",bodyType,net(surface.getBounds(),surface.getContour(),surface),reprice);
         for(SurfaceAttachment attachment:surface.getAttachments()) {
             ConstructionElement target=current.stream().filter(e -> e.getSurfaceAttachment()!=null && e.getSurfaceAttachment().getId().equals(attachment.getId())).findFirst()
                     .orElseGet(() -> ConstructionElement.builder().horizontalSurface(surface).surfaceAttachment(attachment).surfaceComponent(attachment.getFace()).build());
             String face=attachment.getFace()==HorizontalSurface.Component.TOP?"piso superior":"plafón inferior";
             synchronizeElement(target,attachment.getRoom(),surface.getName()+" — "+face,attachment.getFace()==HorizontalSurface.Component.TOP?ElementType.FLOOR:ElementType.CEILING,
-                    net(attachment.getBounds(),surface),reprice);
+                    net(attachment.getBounds(),attachment.getContour(),surface),reprice);
         }
         elements.flush(); quotations.recalculateProjectQuotationIfExists(surface.getProject().getId());
     }
@@ -160,16 +163,16 @@ public class HorizontalSurfaceService {
     }
 
     private void validate(HorizontalSurface surface,List<HorizontalSurface> all) {
-        validRect(surface.getBounds()); positive(surface.getThickness());positive(net(surface.getBounds(),surface));
+        validRect(surface.getBounds()); positive(surface.getThickness());positive(net(surface.getBounds(),surface.getContour(),surface));
         for(int i=0;i<surface.getHoles().size();i++) {
             SurfaceRect hole=surface.getHoles().get(i).getBounds();validRect(hole);
-            if(!contains(surface.getBounds(),hole)) throw conflict("El hueco debe estar completamente dentro de la superficie.");
+            if(!PlanGeometry.shape(surface.getBounds(),surface.getContour()).covers(PlanGeometry.shape(hole,List.of()))) throw conflict("El hueco debe estar completamente dentro de la superficie.");
             for(int j=0;j<i;j++) if(intersection(hole,surface.getHoles().get(j).getBounds()).signum()>0) throw conflict("Los huecos no pueden solaparse.");
         }
         for(int i=0;i<surface.getAttachments().size();i++) {
             SurfaceAttachment attachment=surface.getAttachments().get(i);Room room=attachment.getRoom();SurfaceRect patch=attachment.getBounds();validRect(patch);
-            if(!room.getProject().getId().equals(surface.getProject().getId()) || room.getGeometryMode()!=GeometryMode.PHYSICAL_WALLS || room.getShapeType()!=RoomShapeType.RECTANGLE)
-                throw conflict("Vincula una habitación física rectangular del mismo proyecto; no se convierten estimaciones anteriores.");
+            if(!room.getProject().getId().equals(surface.getProject().getId()) || room.getGeometryMode()!=GeometryMode.PHYSICAL_WALLS || (room.getShapeType()!=RoomShapeType.RECTANGLE && room.getShapeType()!=RoomShapeType.IRREGULAR))
+                throw conflict("Vincula una habitación física con contorno explícito del mismo proyecto; no se convierten estimaciones anteriores.");
             if(room.getWidth()==null || room.getLength()==null || room.getPositionX()==null || room.getPositionY()==null || room.getHeight()==null || room.getLevel().getElevation()==null)
                 throw conflict("Completa posición, medidas y elevación de planta antes de vincular pisos o cubiertas.");
             if(attachment.getFace()==HorizontalSurface.Component.BODY || (surface.getKind()==HorizontalSurface.Kind.FLOOR && attachment.getFace()!=HorizontalSurface.Component.TOP)
@@ -178,11 +181,12 @@ public class HorizontalSurfaceService {
             BigDecimal expected=room.getLevel().getElevation().add(attachment.getFace()==HorizontalSurface.Component.BOTTOM?room.getHeight():BigDecimal.ZERO);
             BigDecimal plane=surface.getElevation().subtract(attachment.getFace()==HorizontalSurface.Component.BOTTOM?surface.getThickness():BigDecimal.ZERO);
             if(plane.compareTo(expected)!=0) throw conflict("La cota de la cara no coincide con la habitación: piso = elevación de planta; plafón = elevación + altura. Completa o concilia las cotas.");
-            if(!contains(surface.getBounds(),patch) || !contains(rect(room.getPositionX(),room.getPositionY(),room.getWidth(),room.getLength()),patch))
+            if(!PlanGeometry.shape(surface.getBounds(),surface.getContour()).covers(PlanGeometry.shape(patch,attachment.getContour()))
+                    || !PlanGeometry.shape(rect(room.getPositionX(),room.getPositionY(),room.getWidth(),room.getLength()),PlanGeometry.global(room)).covers(PlanGeometry.shape(patch,attachment.getContour())))
                 throw conflict("El área de acabado debe caber dentro de la losa y del contorno de su habitación.");
-            positive(net(patch,surface));
+            positive(net(patch,attachment.getContour(),surface));
             for(int j=0;j<i;j++) {var other=surface.getAttachments().get(j);
-                if(other.getFace()==attachment.getFace() && intersection(patch,other.getBounds()).signum()>0)
+                if(other.getFace()==attachment.getFace() && PlanGeometry.shape(patch,attachment.getContour()).intersection(PlanGeometry.shape(other.getBounds(),other.getContour())).getArea()>0)
                     throw conflict("Dos acabados de la misma cara no pueden cubrir la misma área; define sus límites sin duplicación.");
             }
             if(elements.findByRoomId(room.getId()).stream().anyMatch(e -> e.getHorizontalSurface()==null && e.getPhysicalWall()==null
@@ -193,36 +197,33 @@ public class HorizontalSurfaceService {
             if(Objects.equals(other.getId(),surface.getId())) continue;
             boolean vertical=surface.getElevation().compareTo(other.getElevation().subtract(other.getThickness()))>0
                     && other.getElevation().compareTo(surface.getElevation().subtract(surface.getThickness()))>0;
-            if(vertical && intersection(surface.getBounds(),other.getBounds()).signum()>0)
+            if(vertical && PlanGeometry.shape(surface.getBounds(),surface.getContour()).intersection(PlanGeometry.shape(other.getBounds(),other.getContour())).getArea()>0)
                 throw conflict("La superficie se solapa con otro cuerpo físico en la misma altura. Vincula la losa existente en lugar de duplicarla.");
         }
     }
     private SurfaceRect rect(BigDecimal x,BigDecimal y,BigDecimal width,BigDecimal length) {return new SurfaceRect(x,y,width,length);}
     private void validRect(SurfaceRect r) {positive(r.getWidth());positive(r.getLength());if(r.getX()==null || r.getY()==null || r.getX().signum()<0 || r.getY().signum()<0)throw conflict("Coordenadas no negativas obligatorias.");}
-    private boolean contains(SurfaceRect outer,SurfaceRect inner) {
-        return inner.getX().compareTo(outer.getX())>=0 && inner.getY().compareTo(outer.getY())>=0
-                && inner.getX().add(inner.getWidth()).compareTo(outer.getX().add(outer.getWidth()))<=0
-                && inner.getY().add(inner.getLength()).compareTo(outer.getY().add(outer.getLength()))<=0;
-    }
     private BigDecimal intersection(SurfaceRect a,SurfaceRect b) {
         BigDecimal width=a.getX().add(a.getWidth()).min(b.getX().add(b.getWidth())).subtract(a.getX().max(b.getX())).max(BigDecimal.ZERO);
         BigDecimal length=a.getY().add(a.getLength()).min(b.getY().add(b.getLength())).subtract(a.getY().max(b.getY())).max(BigDecimal.ZERO);
         return width.multiply(length);
     }
-    private BigDecimal net(SurfaceRect bounds,HorizontalSurface surface) {
-        return bounds.getWidth().multiply(bounds.getLength()).subtract(surface.getHoles().stream().map(h -> intersection(bounds,h.getBounds())).reduce(BigDecimal.ZERO,BigDecimal::add)).setScale(4,RoundingMode.HALF_UP);
+    private BigDecimal net(SurfaceRect bounds,List<PlanVertex> contour,HorizontalSurface surface) {
+        var shape=PlanGeometry.shape(bounds,contour);double area=shape.getArea();
+        for(SurfaceHole hole:surface.getHoles())area-=shape.intersection(PlanGeometry.shape(hole.getBounds(),List.of())).getArea();
+        return BigDecimal.valueOf(area).setScale(4,RoundingMode.HALF_UP);
     }
     private void positive(BigDecimal value) {
         if(value==null || value.signum()<=0 || value.precision()-value.scale()>10) throw conflict("Medidas y áreas netas positivas dentro de la precisión admitida.");
     }
     private HorizontalSurfaceConflictException conflict(String message) {return new HorizontalSurfaceConflictException(message);}
     private HorizontalSurfaceResponseDto response(HorizontalSurface surface) {
-        SurfaceRect b=surface.getBounds();BigDecimal area=net(b,surface);
+        SurfaceRect b=surface.getBounds();BigDecimal area=net(b,surface.getContour(),surface);
         return new HorizontalSurfaceResponseDto(surface.getId(),surface.getName(),surface.getKind(),b.getX(),b.getY(),b.getWidth(),b.getLength(),surface.getElevation(),surface.getThickness(),
             surface.getOwnerRoom().getId(),surface.getOwnerRoom().getName(),area,area.multiply(surface.getThickness()).setScale(6,RoundingMode.HALF_UP),
             surface.getHoles().stream().map(h -> new HorizontalSurfaceResponseDto.Hole(h.getId(),h.getName(),h.getBounds().getX(),h.getBounds().getY(),h.getBounds().getWidth(),h.getBounds().getLength())).toList(),
             surface.getAttachments().stream().map(a -> new HorizontalSurfaceResponseDto.Attachment(a.getId(),a.getRoom().getId(),a.getRoom().getName(),a.getRoom().getLevel().getId(),a.getFace(),
-                a.getBounds().getX(),a.getBounds().getY(),a.getBounds().getWidth(),a.getBounds().getLength(),net(a.getBounds(),surface))).toList(),
-            elements.findByHorizontalSurfaceIdOrderById(surface.getId()).stream().map(mapper::toResponseDto).toList());
+                a.getBounds().getX(),a.getBounds().getY(),a.getBounds().getWidth(),a.getBounds().getLength(),net(a.getBounds(),a.getContour(),surface),List.copyOf(a.getContour()))).toList(),
+            elements.findByHorizontalSurfaceIdOrderById(surface.getId()).stream().map(mapper::toResponseDto).toList(),List.copyOf(surface.getContour()));
     }
 }

@@ -31,6 +31,12 @@ public class Room {
     @Builder.Default
     private com.acdiorr.buildpilot.entity.enums.GeometryMode geometryMode = com.acdiorr.buildpilot.entity.enums.GeometryMode.LEGACY;
 
+    public enum Enclosure { UNSPECIFIED, OPEN, CLOSED }
+    @Enumerated(EnumType.STRING) @Column(nullable=false) @Builder.Default
+    private Enclosure enclosure=Enclosure.UNSPECIFIED;
+    @ElementCollection @CollectionTable(name="room_vertices",joinColumns=@JoinColumn(name="room_id"))
+    @OrderColumn(name="vertex_index") @Builder.Default private List<PlanVertex> contour=new ArrayList<>();
+
     @NotBlank(message = "Room name is required")
     @Column(name = "name", nullable = false)
     private String name;

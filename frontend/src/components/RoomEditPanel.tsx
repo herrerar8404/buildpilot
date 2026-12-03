@@ -1,3 +1,4 @@
+import { polygonBounds } from "../utils/polygon";
 import { hasInvalidRoomValues } from "../utils/roomValidation";
 import { FormEvent, useEffect, useState } from "react";
 import { RoomForm } from "./RoomForm";
@@ -13,7 +14,7 @@ type RoomEditPanelProps = {
 function toFormValues(room: FloorPlanRoom): RoomFormValues {
   return {
     name: room.name,
-    geometryMode: room.geometryMode,
+    geometryMode: room.geometryMode, contour: room.contour ?? [], enclosure: room.enclosure ?? "UNSPECIFIED",
     roomType: room.roomType ?? "OTHER",
     shapeType: room.shapeType ?? "RECTANGLE",
     wallCount: String(room.wallCount ?? 4),
@@ -28,6 +29,7 @@ function toFormValues(room: FloorPlanRoom): RoomFormValues {
 function toRequest(values: RoomFormValues): RoomUpsertRequest {
   return {
     name: values.name.trim(),
+    contour: values.geometryMode === "PHYSICAL_WALLS" ? values.contour ?? [] : undefined, enclosure: values.enclosure,
     roomType: values.roomType,
     shapeType: values.shapeType,
     wallCount: Number(values.wallCount),
@@ -129,7 +131,7 @@ export function RoomEditPanel({ selectedRoom, levels, onUpdateRoom, onDeleteRoom
             {levels.map(level => <option key={level.id} value={level.id}>{level.name}</option>)}
           </select>
         </label>
-        <RoomForm values={currentValues} onChange={handleChange} disabled={saving || deleting} />
+        <RoomForm onContourChange={points => { const b = polygonBounds(points); setValues(previous => previous && ({ ...previous, contour: points, ...(points.length ? { width: String(b.width), length: String(b.length) } : {}) })); }} values={currentValues} onChange={handleChange} disabled={saving || deleting} />
 
         {error ? <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">{error}</p> : null}
         {feedback ? <p className="rounded-md bg-emerald-50 p-2 text-sm text-emerald-700">{feedback}</p> : null}

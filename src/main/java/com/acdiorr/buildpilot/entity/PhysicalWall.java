@@ -13,11 +13,11 @@ public class PhysicalWall {
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "room_id", nullable = false) private Room room;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "shared_room_id") private Room sharedRoom;
     @Column(name = "shared_side_number") private Integer sharedSideNumber;
-    @Column(name = "shared_offset", precision = 10, scale = 2) private BigDecimal sharedOffset;
+    @Column(name = "shared_offset", precision = 12, scale = 4) private BigDecimal sharedOffset;
     @Column(nullable = false, length = 100) private String name;
     @Column(name = "side_number", nullable = false) private Integer sideNumber;
-    @Column(name = "side_offset", nullable = false, precision = 10, scale = 2) private BigDecimal offset;
-    @Column(nullable = false, precision = 10, scale = 2) private BigDecimal length;
+    @Column(name = "side_offset", nullable = false, precision = 12, scale = 4) private BigDecimal offset;
+    @Column(nullable = false, precision = 12, scale = 4) private BigDecimal length;
     @Column(nullable = false, precision = 10, scale = 2) private BigDecimal height;
     @Column(nullable = false, precision = 10, scale = 2) private BigDecimal thickness;
     @Enumerated(EnumType.STRING) @Column(name = "structural_role", nullable = false) private StructuralRole structuralRole;

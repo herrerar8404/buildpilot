@@ -1,3 +1,4 @@
+import { invalidPolygon } from "./polygon";
 import type { RoomFormValues } from "../types/floorPlan";
 
 // Compatibility with the existing backend/V8 rules, pending the canonical business decision.
@@ -7,7 +8,7 @@ export function hasInvalidRoomValues(values: RoomFormValues): boolean {
   const minimumWalls = values.shapeType === "OPEN_AREA" ? 2 : 3;
   return (
     values.name.trim().length === 0 ||
-    (values.geometryMode === "PHYSICAL_WALLS" ? values.shapeType !== "RECTANGLE" : (!Number.isInteger(walls) || walls < minimumWalls)) ||
+    (values.geometryMode === "PHYSICAL_WALLS" ? (values.shapeType !== "RECTANGLE" && values.shapeType !== "IRREGULAR") || (values.shapeType === "IRREGULAR" && invalidPolygon(values.contour ?? [], true)) : (!Number.isInteger(walls) || walls < minimumWalls)) ||
     ![values.width, values.length, values.height].every(
       v => v.trim() !== "" && Number.isFinite(Number(v)) && Number(v) > 0
     ) ||
