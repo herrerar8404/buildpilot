@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { HorizontalSurfacesPanel } from "./HorizontalSurfacesPanel";
 import { ProjectLevelControls } from "./ProjectLevelControls";
 import { RoomEstimationPanel } from "./RoomEstimationPanel";
 import { AddRoomModal } from "./AddRoomModal";
@@ -158,8 +159,8 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
       return Math.max(max, toSafeNumber(room.positionY) + Math.max(toSafeNumber(room.length), 0));
     }, 0);
 
-    const landWidthMeters = Math.max(toSafeNumber(data.landWidth), roomExtentX, 1);
-    const landLengthMeters = Math.max(toSafeNumber(data.landLength), roomExtentY, 1);
+    const landWidthMeters = Math.max(toSafeNumber(data.landWidth), roomExtentX, ...(data.surfaces ?? []).map(surface => surface.x + surface.width), 1);
+    const landLengthMeters = Math.max(toSafeNumber(data.landLength), roomExtentY, ...(data.surfaces ?? []).map(surface => surface.y + surface.length), 1);
 
     const drawableWidth = SVG_WIDTH - SVG_PADDING * 2;
     const drawableHeight = SVG_HEIGHT - SVG_PADDING * 2;
@@ -295,6 +296,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
             >
               <rect x={0} y={0} width={SVG_WIDTH} height={SVG_HEIGHT} fill="#f8fafc" />
 
+
               <rect
                 x={layout.landX}
                 y={layout.landY}
@@ -408,6 +410,11 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                   </g>
                 );
               })}
+              {(data.surfaces ?? []).filter(surface => surface.attachments.some(a => a.levelId === selectedLevelId)).map(surface => <g key={surface.id} pointerEvents="none" data-testid="horizontal-surface-outline">
+                <title>{surface.name} · {surface.netArea} m² netos</title>
+                <rect x={layout.landX + surface.x * layout.scale} y={layout.landY + surface.y * layout.scale} width={surface.width * layout.scale} height={surface.length * layout.scale} fill="none" stroke="#047857" strokeWidth="3" strokeDasharray="6 3" />
+                {surface.holes.map(hole => <rect key={hole.id} data-testid="surface-hole-outline" x={layout.landX + hole.x * layout.scale} y={layout.landY + hole.y * layout.scale} width={hole.width * layout.scale} height={hole.length * layout.scale} fill="none" stroke="#c2410c" strokeWidth="3" strokeDasharray="3 2"><title>{hole.name}</title></rect>)}
+              </g>)}
             </svg>
           </div>
 
@@ -420,6 +427,8 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
       </div>
 
       {selectedRoom && <RoomEstimationPanel key={`room-${selectedRoom.id}`} room={selectedRoom} projectId={projectId} onChanged={refreshFloorPlan} />}
+
+      <HorizontalSurfacesPanel key={`surfaces-${projectId}`} projectId={projectId} rooms={data.rooms} levels={data.levels} surfaces={data.surfaces ?? []} selectedRoom={selectedRoom} onChanged={refreshFloorPlan} />
 
       <AddRoomModal key={`add-room-level-${selectedLevelId}`} open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />
     </section>

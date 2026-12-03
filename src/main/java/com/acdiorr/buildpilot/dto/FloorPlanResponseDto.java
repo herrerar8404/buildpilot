@@ -30,5 +30,6 @@ public class FloorPlanResponseDto {
     private List<FloorPlanRoomDto> rooms;
     private List<ProjectLevelResponseDto> levels;
     private Long selectedLevelId;
+    private List<HorizontalSurfaceResponseDto> surfaces;
 }
 

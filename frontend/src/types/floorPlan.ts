@@ -69,6 +69,7 @@ export interface FloorPlanRoom {
 }
 
 export interface FloorPlanResponse {
+  surfaces: import("./horizontalSurface").HorizontalSurface[];
   projectId: number;
   projectName: string;
   landWidth: number | null;

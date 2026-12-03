@@ -28,6 +28,7 @@ public class RoomServiceImpl implements RoomService {
     private final com.acdiorr.buildpilot.service.ProjectLevelService levels;
     private final com.acdiorr.buildpilot.service.RoomEstimationService estimation;
     private final com.acdiorr.buildpilot.service.PhysicalWallService physicalWalls;
+    private final com.acdiorr.buildpilot.service.HorizontalSurfaceService horizontalSurfaces;
 
     @Override
     @Transactional
@@ -88,6 +89,7 @@ public class RoomServiceImpl implements RoomService {
         if (existing.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS)
             physicalWalls.synchronize(existing, false);
         else if (geometryChanged) estimation.synchronize(existing, false);
+        horizontalSurfaces.validateProject(projectId);
         return roomMapper.toResponseDto(roomRepository.save(existing));
     }
 
@@ -111,6 +113,7 @@ public class RoomServiceImpl implements RoomService {
         Long projectId = roomRepository.findProjectIdById(id).orElseThrow(() -> new RoomNotFoundException(id));
         levels.lockProject(projectId);
         Room existing = roomRepository.findLockedById(id).orElseThrow(() -> new RoomNotFoundException(id));
+        horizontalSurfaces.prepareRoomDeletion(projectId,java.util.Set.of(id));
         physicalWalls.prepareRoomDeletion(java.util.Set.of(id));
         roomRepository.delete(existing); roomRepository.flush();
         physicalWalls.refreshProjectQuote(projectId);

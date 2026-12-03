@@ -4,9 +4,9 @@
 
 | Capa | Herramientas | Cobertura inicial |
 | --- | --- | --- |
-| Backend | JUnit, Mockito, Spring Boot y PostgreSQL | 52 pruebas: cálculos, API, persistencia, migraciones, concurrencia, niveles y muros físicos |
-| Frontend | Vitest, React Testing Library, user-event y jsdom | 23 pruebas de validación de habitaciones, captura/reintento, errores de API, asignación por cara y controles de cotización/PDF |
-| Recorridos completos | Playwright Test y Chromium | Tres escenarios contra frontend, API y PostgreSQL reales, sin interceptar respuestas de negocio |
+| Backend | JUnit, Mockito, Spring Boot y PostgreSQL | 65 pruebas: cálculos, API, persistencia, migraciones, concurrencia, niveles y muros físicos |
+| Frontend | Vitest, React Testing Library, user-event y jsdom | 27 pruebas de validación de habitaciones, captura/reintento, errores de API, asignación por cara y controles de cotización/PDF |
+| Recorridos completos | Playwright Test y Chromium | Cuatro escenarios contra frontend, API y PostgreSQL reales, sin interceptar respuestas de negocio |
 
 La suite de componentes simula las respuestas de API para probar estados de pantalla de forma aislada. Los recorridos completos verifican el contrato real:
 
@@ -14,6 +14,8 @@ La suite de componentes simula las respuestas de API para probar estados de pant
 2. Preparar una habitación LEGACY con seis superficies mediante la API y comprobar desde la pantalla que una adopción física rechazada conserva sus elementos y su modo.
 
 3. Vincular un muro entre dos habitaciones y comprobar desde el plano y cotización el reparto A 1,200 / B 300 / proyecto 1,500, con un único cuerpo.
+
+4. Crear un entrepiso con hueco y acabados para una habitación inferior y dos superiores; comprobar cuerpo único, descuentos parciales del hueco, total 2,170, PDF y reasignación del cuerpo al desvincular su responsable.
 
 Los proyectos y materiales de cada escenario se crean con identificadores propios, se aíslan entre trabajadores y se eliminan en `finally`. Los reintentos crean datos nuevos. No se usa un catálogo fijo ni se borra toda la base para limpiar. Las pruebas comprueban resultados funcionales; no pretenden cubrir todavía todas las pantallas o reglas del producto.
 
@@ -70,15 +72,15 @@ Cada PR y cada push a main ejecuta:
 
 - Backend: pruebas y empaquetado, conservando informes y JAR como artefactos.
 - Frontend: instalación desde lockfile, comprobación de tipos de pruebas, suite de componentes y build; conserva el informe JUnit.
-- E2E: tras backend/frontend, un servicio PostgreSQL independiente con base `buildpilot_e2e`, el mismo JAR empaquetado, Vite y Chromium. Espera la disponibilidad real de la API y ejecuta los tres recorridos. Un fallo de preparación también hace fallar el job.
+- E2E: tras backend/frontend, un servicio PostgreSQL independiente con base `buildpilot_e2e`, el mismo JAR empaquetado, Vite y Chromium. Espera la disponibilidad real de la API y ejecuta los cuatro recorridos. Un fallo de preparación también hace fallar el job.
 - Contenedores: configuración y construcción tras aprobar las tres capas.
 
 El job E2E tiene límite de 15 minutos y un reintento por escenario en CI. Publica reporte HTML, trazas, capturas/videos de fallos, PDF cuando exista y log del backend, incluso si falla; retención de 14 días. Tener el workflow configurado no equivale a que una ejecución haya aprobado.
 
 ## Evidencia inicial y límites
 
-Validación local tras BP-006: 23 pruebas Vitest y 52 de backend aprobadas, comprobación TypeScript y build correctos. Playwright define tres escenarios.
+Validación local tras BP-007: 27 pruebas Vitest y 65 de backend aprobadas, comprobación TypeScript y build correctos. Playwright define cuatro escenarios. Los tres escenarios anteriores aprobaron en CI tras fijar el job E2E a Ubuntu 24.04 y corregir un selector de materiales.
 
-Los escenarios Playwright todavía requieren confirmación de ejecución en CI o en otro equipo: el entorno de desarrollo bloqueó la descarga de Chromium (HTTP 403) y el lanzador Chromium del sistema no tiene su binario instalado. No se contabilizan como aprobados por compilar o enumerarse. La validación anterior de BP-005 en DOM simulado no sustituye su ejecución en navegador.
+El nuevo escenario de BP-007 se confirma en CI; compilar o enumerar no se contabiliza como ejecución aprobada. El entorno local había bloqueado la descarga de Chromium (HTTP 403), por lo que la evidencia de navegador procede de GitHub Actions. El job usa Ubuntu 24.04, compatible con la versión instalada de Playwright; no sigue automáticamente los cambios de ubuntu-latest.
 
 Para cada requerimiento nuevo, agregar pruebas de sus reglas en backend, estados relevantes en componentes y recorridos completos cuando afecte un flujo crítico. No se necesitan recorridos duplicados para cada detalle ya cubierto en otra capa. Estas suites no sustituyen revisión visual, validación profesional de ingeniería ni garantizan ausencia de defectos.

@@ -24,6 +24,7 @@ export async function api<T>(
 }
 
 export interface Element {
+  horizontalSurfaceId?: number | null; surfaceAttachmentId?: number | null; surfaceComponent?: "BODY" | "TOP" | "BOTTOM" | null;
   roomId?: number; roomName?: string;
   physicalWallId?: number | null;
   wallComponent?: "BODY" | "FACE_A" | "FACE_B" | null;

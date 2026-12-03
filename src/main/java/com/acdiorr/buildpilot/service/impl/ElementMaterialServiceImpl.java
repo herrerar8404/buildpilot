@@ -133,7 +133,7 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
      * Both results are rounded to their respective DB scales before persisting.
      */
     private void applyCalculations(ElementMaterial em, Material material) {
-        if (em.getConstructionElement().getGenerationKey() != null || em.getConstructionElement().getPhysicalWall() != null) {
+        if (em.getConstructionElement().getGenerationKey() != null || em.getConstructionElement().getPhysicalWall() != null || em.getConstructionElement().getHorizontalSurface() != null) {
             if (em.getPerformancePerM2() == null || em.getPerformancePerM2().signum() <= 0)
                 throw new com.acdiorr.buildpilot.exception.InvalidTemplateApplicationException("Quantity per m² is required for estimated materials");
             em.setRequiredQuantity(em.getConstructionElement().getCalculatedArea().multiply(em.getPerformancePerM2()).setScale(4, ROUNDING));
