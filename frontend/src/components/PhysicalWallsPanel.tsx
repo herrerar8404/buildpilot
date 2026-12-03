@@ -101,7 +101,7 @@ export function PhysicalWallsPanel({ room, projectId, onChanged }: { room: Floor
             void mutate(() => api(`/rooms/${room.id}/walls/${wall.id}/sharing`, "DELETE"), "Relación eliminada; muro y recetas conservados en la habitación responsable.");
         }}>Desvincular {wall.name}</button> : <button type="button" disabled={busy} className={button} onClick={() => {
           setDraft(null); setError(""); setSharing(wall.id);
-          setShareValues({ targetRoomId: "", from: "0", length: String(wall.length), targetSideNumber: String(wall.sideNumber <= 2 ? wall.sideNumber + 2 : wall.sideNumber - 2), targetOffset: "0" });
+          setShareValues({ targetRoomId: "", from: "0", length: String(wall.length), targetSideNumber: String(room.shapeType === "RECTANGLE" ? (wall.sideNumber <= 2 ? wall.sideNumber + 2 : wall.sideNumber - 2) : 1), targetOffset: "0" });
         }}>Compartir {wall.name}</button>}
       </div>}
       {sharing === wall.id && <form className="space-y-3 rounded border p-3" onSubmit={event => {
@@ -111,7 +111,12 @@ export function PhysicalWallsPanel({ room, projectId, onChanged }: { room: Floor
       }}>
         <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
           <legend>Vincular tramo compartido</legend>
-          <label>Habitación destino<select className={input} required value={shareValues.targetRoomId} onChange={event => setShareValues({ ...shareValues, targetRoomId: event.target.value })}>
+          <label>Habitación destino<select className={input} required value={shareValues.targetRoomId} onChange={event => {
+            const target = projectRooms.find(other => other.id === Number(event.target.value));
+            const sides = target?.sides?.map(side => side.number) ?? [1, 2, 3, 4];
+            setShareValues({ ...shareValues, targetRoomId: event.target.value,
+              targetSideNumber: sides.includes(Number(shareValues.targetSideNumber)) ? shareValues.targetSideNumber : String(sides[0] ?? 1) });
+          }}>
             <option value="">Seleccionar habitación</option>
             {projectRooms.filter(other => other.id !== room.id && other.levelId === room.levelId && other.geometryMode === "PHYSICAL_WALLS").map(other => <option key={other.id} value={other.id}>{other.name}</option>)}
           </select></label>

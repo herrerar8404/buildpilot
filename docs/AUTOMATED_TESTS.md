@@ -5,7 +5,7 @@
 | Capa | Herramientas | Cobertura inicial |
 | --- | --- | --- |
 | Backend | JUnit, Mockito, Spring Boot y PostgreSQL | 82 pruebas: cálculos, API, persistencia, migraciones, concurrencia, niveles, muros físicos, contornos y superficies poligonales |
-| Frontend | Vitest, React Testing Library, user-event y jsdom | 32 pruebas de validación de habitaciones, captura/reintento, errores de API, asignación por cara y controles de cotización/PDF |
+| Frontend | Vitest, React Testing Library, user-event y jsdom | 33 pruebas de validación de habitaciones, captura/reintento, errores de API, asignación por cara y controles de cotización/PDF |
 | Recorridos completos | Playwright Test y Chromium | Cinco escenarios contra frontend, API y PostgreSQL reales, sin interceptar respuestas de negocio |
 
 La suite de componentes simula las respuestas de API para probar estados de pantalla de forma aislada. Los recorridos completos verifican el contrato real:
@@ -83,7 +83,7 @@ El job E2E tiene límite de 15 minutos y un reintento por escenario en CI. Publi
 
 El merge de BP-007 en main aprobó backend, frontend, cuatro recorridos Playwright y construcción de contenedores (run 47127162213).
 
-Validación local de BP-008: **82 pruebas de backend y 32 de frontend aprobadas**, comprobación TypeScript y build correctos. La suite incluye una migración V19→V20 con datos históricos y pruebas de áreas, orientación, lados diagonales, muros compartidos, conservación de identidades/materiales y rollback. Playwright define cinco escenarios; la ejecución real del quinto se verifica en el CI del PR, y enumerarlo no equivale a aprobarlo.
+Validación local de BP-008: **82 pruebas de backend y 33 de frontend aprobadas**, comprobación TypeScript y build correctos. La suite incluye una migración V19→V20 con datos históricos y pruebas de áreas, orientación, lados diagonales, muros compartidos, conservación de identidades/materiales y rollback. Playwright define cinco escenarios; la ejecución real del quinto se verifica en el CI del PR, y enumerarlo no equivale a aprobarlo.
 
 El entorno local bloquea la descarga de Chromium (HTTP 403), por lo que la evidencia de navegador procede de GitHub Actions. El job usa Ubuntu 24.04, compatible con la versión instalada de Playwright; no sigue automáticamente los cambios de ubuntu-latest.
 

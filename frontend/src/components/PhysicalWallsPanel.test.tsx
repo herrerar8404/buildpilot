@@ -62,6 +62,21 @@ describe("shared-wall controls", () => {
     expect(screen.getByLabelText("Longitud compartida (m)")).toHaveValue(3);
     expect(changed).not.toHaveBeenCalled(); expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
+  it("keeps the destination side valid when a triangular room replaces a rectangle", async () => {
+    const original = mockedApi.getMockImplementation()!;
+    mockedApi.mockImplementation(async (path, method, body) => {
+      if (path === "/projects/9/rooms") return [room, { ...room, id: 2, name: "Triángulo", shapeType: "IRREGULAR", sides: [1, 2, 3].map(number => ({ number, x1: 0, y1: 0, x2: 1, y2: 1, length: 1, interiorSign: 1 })) }];
+      if (method === "POST") return {};
+      return original(path, method, body);
+    });
+    const user = userEvent.setup(); mount();
+    await user.click(await screen.findByRole("button", { name: "Compartir Medianero" }));
+    await user.selectOptions(screen.getByLabelText("Habitación destino"), "2");
+    expect(screen.getByLabelText("Lado en destino")).toHaveValue("1");
+    expect(screen.queryByRole("option", { name: "Lado 4" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Confirmar vinculación" }));
+    await waitFor(() => expect(mockedApi).toHaveBeenCalledWith("/rooms/1/walls/7/sharing", "POST", expect.objectContaining({ targetSideNumber: 1 })));
+  });
   it("hides ownership actions from the opposite room", async () => {
     current = { ...wall, sharedRoomId: 2, sharedRoomName: "B" }; mount({ ...room, id: 2, name: "B" });
     expect(await screen.findByRole("note")).toHaveTextContent("Cuerpo común completo en A");
