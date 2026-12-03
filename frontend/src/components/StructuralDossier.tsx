@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MasonryDossierPanel } from "./MasonryDossierPanel";
 import { StructuralLoads } from "./StructuralLoads";
 import { Link } from "react-router-dom";
 import { api } from "../services/estimationService";
@@ -96,6 +97,7 @@ export function StructuralDossier({ projectId }: { projectId: number }) {
         <button className={buttonClass} onClick={() => download(selected)}>Descargar instantánea JSON</button>
       </div>}
     </section>
-    {selected && <StructuralLoads key={selected.id} projectId={projectId} revision={selected} />}
+    {selected && <StructuralLoads key={`loads-${selected.id}`} projectId={projectId} revision={selected} />}
+    {selected && <MasonryDossierPanel key={`masonry-${selected.id}`} projectId={projectId} revision={selected} />}
   </section>;
 }

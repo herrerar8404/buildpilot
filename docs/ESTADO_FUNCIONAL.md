@@ -198,3 +198,7 @@ Para cada cambio conviene indicar: pantalla o paso, resultado actual, resultado 
 Se revisaron las pantallas de proyectos, plano, materiales y cotizaciones, los controladores y servicios de negocio y las migraciones. La base main contiene el merge bac82af de BP-002; BP-003 añade desglose, utilidad monetaria, lectura por ID actualizada y descarga con control de cambios sin guardar.
 
 La verificación local de backend completó 23 pruebas sin fallos, errores ni omisiones y empaquetó el JAR. Incluye persistencia con PostgreSQL, reintentos concurrentes de estimación, recálculo, rollback, conservación de legado y extracción del texto del PDF. El frontend compila con TypeScript y Vite. La revisión de los demás módulos históricos es de implementación; no equivale a una prueba exhaustiva de todas sus combinaciones.
+
+## Avances estructurales BP-011 a BP-013 (ramas de revisión)
+
+[BP-011](BP-011.md) agrega captura e historial inmutable con fuentes, supuestos, contexto candidato e invalidación por cambios arquitectónicos. [BP-012](BP-012.md) prepara inventarios de cargas y combinaciones explícitas; no ejecuta análisis global. [BP-013](BP-013.md) prepara expedientes de mampostería, castillos/cadenas y conexiones; no dimensiona ni comprueba. BP-012/BP-013 permanecen abiertos y sus PR son borradores dependientes. Ninguna entrega habilita un estado de revisión profesional o cumplimiento estructural; perfil normativo, métodos y validación especializada siguen pendientes.

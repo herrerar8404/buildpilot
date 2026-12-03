@@ -1,6 +1,6 @@
 # Contrato propuesto de datos y ejecución estructural
 
-Parte del estudio BP-010; no es un endpoint, esquema persistido ni capacidad habilitada. Toda selección de método/norma está condicionada a los bloqueos de [BP-010](../BP-010.md). Los campos siguientes son una especificación concreta para BP-011/BP-012.
+Contrato objetivo del estudio BP-010. La captura e instantáneas tienen implementación parcial en [BP-011](../BP-011.md), el inventario de cargas en [BP-012](../BP-012.md) y el expediente de mampostería en [BP-013](../BP-013.md). Sus documentos describen exactamente los campos persistidos; la tabla siguiente sigue siendo el contrato completo pendiente del método. No se habilitó el motor ni una capacidad normativa. Toda selección de método/norma está condicionada a los bloqueos de [BP-010](../BP-010.md).
 
 ## Entradas y procedencia
 
