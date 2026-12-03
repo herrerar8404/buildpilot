@@ -52,3 +52,7 @@ frontend/tailwind.config.d.ts
 frontend/test-results/
 frontend/playwright-report/
 frontend/coverage/
+
+# Isolated structural research outputs
+__pycache__/
+research/structural-engine-study/results/

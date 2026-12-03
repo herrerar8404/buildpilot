@@ -151,3 +151,9 @@ See [BP-008 behavior, coordinate conventions, API and migration](docs/BP-008.md)
 Room writes reject same-level interior overlaps and contours outside known land or an explicit buildable boundary. Touching borders and identical coordinates on different levels are allowed. Read-only diagnostics identify affected rooms, walls and surfaces, distinguish disconnected-space warnings from missing data, and reuse wall/opening/surface rules. Invalid edits roll back without changing geometry, materials or costs. Existing data is reported without automatic repairs.
 
 The floor plan shows diagnostics, links to affected rooms and a numeric editor for an optional buildable polygon. It displays the measured land separately from the drawing viewport. No legal setbacks or structural certification are inferred. See [BP-009 API, precision, compatibility and tests](docs/BP-009.md).
+
+## BP-010: structural engine research, with release gates open
+
+The research compares OpenSeesPy, PyNite and Code_Aster, proposes a conditional engine route, specifies inputs/execution/reference cases for BP-011 onward, and includes a reproducible academic solver experiment with pinned wheel hashes. No production structural calculation is enabled. Jurisdiction/code adoption and specialist validation remain explicit blockers. The initial internal-use route follows the published permission; commercial redistribution or a paid service requires separate license clearance.
+
+See [BP-010 decision and blockers](docs/BP-010.md), [data contract](docs/structural/DATA_AND_EXECUTION.md), [validation plan](docs/structural/VALIDATION_PLAN.md), [primary sources](docs/structural/SOURCES.md), and [research reproduction](research/structural-engine-study/README.md).
