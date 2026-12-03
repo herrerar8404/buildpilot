@@ -26,6 +26,7 @@ public class FloorPlanServiceImpl implements FloorPlanService {
     private final com.acdiorr.buildpilot.repository.ProjectLevelRepository levelRepository;
     private final com.acdiorr.buildpilot.repository.PhysicalWallRepository wallRepository;
     private final com.acdiorr.buildpilot.service.HorizontalSurfaceService horizontalSurfaces;
+    private final com.acdiorr.buildpilot.service.PlanValidationService planValidation;
 
     @Override
     @Transactional(readOnly = true)
@@ -53,6 +54,7 @@ public class FloorPlanServiceImpl implements FloorPlanService {
                 .toList();
 
         return FloorPlanResponseDto.builder()
+                .validation(planValidation.inspect(projectId)).buildableContour(java.util.List.copyOf(project.getBuildableContour()))
                 .projectId(project.getId())
                 .projectName(project.getProjectName())
                 .landWidth(project.getLandWidth())

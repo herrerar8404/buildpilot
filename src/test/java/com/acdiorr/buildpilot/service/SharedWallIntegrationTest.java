@@ -116,7 +116,7 @@ class SharedWallIntegrationTest {
         var source=walls.create(a,wall(2,"0","5",opening));
         assertThrows(PhysicalWallConflictException.class,()->walls.share(a,source.wall().id(),share(b,"1","3","1")));
         assertEquals(source.wall(),walls.get(a,source.wall().id()).wall());assertTrue(walls.list(b).isEmpty());
-        Long c=room("C","6","0","5");
+        Long c=room("C","10","0","5");
         assertThrows(PhysicalWallConflictException.class,()->walls.share(a,source.wall().id(),share(c,"0","5","0")));
         assertThrows(PhysicalWallConflictException.class,()->walls.share(a,source.wall().id(),share(a,"0","5","0")));
         var upper=levels.create(project,new ProjectLevelRequestDto("Alta",d("3"),d("2")));

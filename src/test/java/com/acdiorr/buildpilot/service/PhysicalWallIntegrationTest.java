@@ -122,7 +122,7 @@ class PhysicalWallIntegrationTest {
         assertEquals(q.getMaterialCost(), quotes.getById(q.getId()).getMaterialCost());
     }
     @Test void componentCrudAndWrongRoomOrOpeningIdsCannotBypassOwnership() {
-        Long id = newRoom(), other = newRoom();
+        Long id = newRoom(); var otherRequest=roomRequest();otherRequest.setPositionX(d("8"));Long other=rooms.createRoom(projectId,otherRequest).getId();
         var a = walls.create(id,wall(1,"0","6",opening(null,"1","0","1","1")));
         var b = walls.create(other,wall(1,"0","6",opening(null,"1","0","1","1")));
         assertThrows(PhysicalWallNotFoundException.class, () -> walls.update(other,a.wall().id(),wall(1,"0","6")));
@@ -160,6 +160,7 @@ class PhysicalWallIntegrationTest {
         assertThrows(PhysicalWallConflictException.class, () -> walls.initialize(legacy));
         assertEquals(GeometryMode.LEGACY,rooms.findById(legacy).getGeometryMode());
         assertEquals(existing.stream().map(ConstructionElementResponseDto::getId).toList(),elements.getByRoom(legacy).stream().map(ConstructionElementResponseDto::getId).toList());
+        request.setPositionX(d("8"));
         Long empty = rooms.createRoom(projectId,request).getId(); walls.initialize(empty); walls.initialize(empty);
         assertEquals(GeometryMode.PHYSICAL_WALLS,rooms.findById(empty).getGeometryMode());
         assertEquals(0,rooms.findById(empty).getWallCount()); assertTrue(elements.getByRoom(empty).isEmpty());

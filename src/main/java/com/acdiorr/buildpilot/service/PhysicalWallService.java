@@ -80,7 +80,7 @@ public class PhysicalWallService {
             var start=view.at(request.offset());var end=view.at(request.offset().add(request.length()));
             BigDecimal offset=PlanGeometry.distance(Math.min(source.project(start),source.project(end)));
             boolean reversed=source.ux()*view.ux()+source.uy()*view.uy()<0;
-            if(source.distance(start)>PlanGeometry.EPS || source.distance(end)>PlanGeometry.EPS)
+            if(!PlanGeometry.withinTolerance(source.distance(start)) || !PlanGeometry.withinTolerance(source.distance(end)))
                 throw new PhysicalWallConflictException("La edición debe permanecer en el mismo borde físico compartido.");
             var openings=reversed?mirrorInputs(request.openings(),request.length()):request.openings();
             request=new PhysicalWallRequestDto(request.name(),wall.getSideNumber(),offset,request.length(),request.height(),request.thickness(),request.structuralRole(),openings);
@@ -302,7 +302,7 @@ public class PhysicalWallService {
             int oldSide=sideIn(wall,room);
             if(oldSide<1 || oldSide>oldEdges.size())throw new PhysicalWallConflictException("Completa el lado del muro #"+wall.getId()+" antes de cambiar el contorno.");
             var old=oldEdges.get(oldSide-1);var start=old.at(offsetIn(wall,room));var end=old.at(offsetIn(wall,room).add(wall.getLength()));
-            var matching=next.stream().filter(edge -> edge.distance(start)<=PlanGeometry.EPS && edge.distance(end)<=PlanGeometry.EPS
+            var matching=next.stream().filter(edge -> PlanGeometry.withinTolerance(edge.distance(start)) && PlanGeometry.withinTolerance(edge.distance(end))
                     && Math.min(edge.project(start),edge.project(end))>=-PlanGeometry.EPS
                     && Math.max(edge.project(start),edge.project(end))<=edge.length().doubleValue()+PlanGeometry.EPS
                     && (old.ux()*edge.ux()+old.uy()*edge.uy())*old.interiorSign()*edge.interiorSign()>0.999999).findFirst()
@@ -321,10 +321,11 @@ public class PhysicalWallService {
         var a=PlanGeometry.roomEdge(owner,wall.getSideNumber());var b=PlanGeometry.roomEdge(target,wall.getSharedSideNumber());
         var a0=a.at(wall.getOffset());var a1=a.at(wall.getOffset().add(wall.getLength()));
         var b0=b.at(wall.getSharedOffset());var b1=b.at(wall.getSharedOffset().add(wall.getLength()));
-        double same=a0.distance(b0)+a1.distance(b1),reverse=a0.distance(b1)+a1.distance(b0);
+        boolean aligned=(PlanGeometry.withinTolerance(a0.distance(b0)) && PlanGeometry.withinTolerance(a1.distance(b1)))
+                || (PlanGeometry.withinTolerance(a0.distance(b1)) && PlanGeometry.withinTolerance(a1.distance(b0)));
         double normals=(a.ux()*b.ux()+a.uy()*b.uy())*a.interiorSign()*b.interiorSign();
-        if(Math.min(same,reverse)>2*PlanGeometry.EPS || normals>-0.999999)
-            throw new PhysicalWallConflictException("Los tramos deben coincidir en coordenadas con interiores a lados opuestos. Corrige ubicación o lados antes de guardar.");
+        if(!aligned || normals>-0.999999)
+            throw new PhysicalWallConflictException("Muro #"+wall.getId()+" entre «"+owner.getName()+"» (#"+owner.getId()+") y «"+target.getName()+"» (#"+target.getId()+"): los tramos deben coincidir en coordenadas con interiores a lados opuestos. Corrige ubicación o lados antes de guardar.");
         if(wall.getSharedOffset().signum()<0 || wall.getSharedOffset().add(wall.getLength()).doubleValue()>b.length().doubleValue()+PlanGeometry.EPS || wall.getHeight().compareTo(target.getHeight())>0)
             throw new PhysicalWallConflictException("El muro compartido no cabe en la habitación destino; concilia altura/longitud.");
     }
@@ -433,6 +434,8 @@ public class PhysicalWallService {
 
     private void validateGeometry(Room room) { PlanGeometry.validate(room); }
 
+    public void validateForPlan(Room room, List<PhysicalWall> candidates) { validate(room,candidates); }
+
     private void validate(Room room, List<PhysicalWall> candidates) {
         validateGeometry(room);
         for (int i = 0; i < candidates.size(); i++) {
@@ -458,12 +461,12 @@ public class PhysicalWallService {
                 nonnegative(opening.getX()); nonnegative(opening.getY()); positive(opening.getWidth()); positive(opening.getHeight());
                 if (opening.getX().add(opening.getWidth()).compareTo(wall.getLength()) > 0 ||
                         opening.getY().add(opening.getHeight()).compareTo(wall.getHeight()) > 0)
-                    throw new InvalidTemplateApplicationException("La abertura no cabe dentro del muro");
+                    throw new InvalidTemplateApplicationException("La abertura no cabe dentro del muro #"+wall.getId()+" (abertura "+(j+1)+", ID "+opening.getId()+").");
                 for (int k = 0; k < j; k++) {
                     WallOpening other = openings.get(k);
                     if (overlaps(opening.getX(), opening.getWidth(), other.getX(), other.getWidth()) &&
                             overlaps(opening.getY(), opening.getHeight(), other.getY(), other.getHeight()))
-                        throw new InvalidTemplateApplicationException("Las aberturas del muro no pueden solaparse");
+                        throw new InvalidTemplateApplicationException("Las aberturas del muro #"+wall.getId()+" no pueden solaparse (aberturas "+(k+1)+" y "+(j+1)+").");
                 }
             }
             BigDecimal area = netArea(wall);

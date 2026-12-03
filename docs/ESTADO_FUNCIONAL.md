@@ -2,7 +2,7 @@
 
 Revisión histórica para Ricardo Herrera · 30 de noviembre de 2026
 
-Actualización del 3 de diciembre: BP-004 a BP-007 están integrados en main. El detalle vigente por niveles, muros físicos, muros compartidos y superficies está en [BP-004](BP-004.md), [BP-005](BP-005.md), [BP-006](BP-006.md) y [BP-007](BP-007.md). [BP-008](BP-008.md) agrega contornos poligonales en una rama pendiente de revisión. El contenido restante conserva el diagnóstico inicial de BP-003; no debe usarse como inventario actual de esas capacidades.
+Actualización del 3 de diciembre: BP-004 a BP-008 están integrados en main. El detalle vigente por niveles, muros físicos, muros compartidos y superficies está en [BP-004](BP-004.md), [BP-005](BP-005.md), [BP-006](BP-006.md) y [BP-007](BP-007.md). [BP-008](BP-008.md) agrega contornos poligonales integrados. [BP-009](BP-009.md) añade validación geométrica en una rama pendiente de revisión. El contenido restante conserva el diagnóstico inicial de BP-003; no debe usarse como inventario actual de esas capacidades.
 
 BuildPilot permite registrar proyectos y habitaciones, estimar superficies rectangulares, asignar materiales y obtener una cotización con PDF. Este documento describe el comportamiento disponible y las limitaciones que conviene revisar antes de definir el siguiente trabajo.
 

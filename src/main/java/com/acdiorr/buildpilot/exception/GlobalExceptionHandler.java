@@ -19,6 +19,12 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(PlanValidationException.class)
+    public ResponseEntity<ApiError> handlePlanValidation(PlanValidationException ex,HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiError.builder().status(409).error("Conflict")
+                .message(ex.getMessage()).path(request.getRequestURI()).timestamp(LocalDateTime.now()).validation(ex.getValidation()).build());
+    }
+
     @ExceptionHandler(ProjectLevelNotFoundException.class)
     public ResponseEntity<ApiError> handleLevelNotFound(ProjectLevelNotFoundException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);

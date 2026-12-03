@@ -87,7 +87,9 @@ class ProjectLevelIntegrationTest {
         var quote = quotes.createQuotation(projectId, QuotationRequestDto.builder().laborCost(d("100"))
                 .indirectCost(d("20")).profitMargin(d("10")).build());
         material.setUnitPrice(d("20.00")); materials.save(material);
-        var moved = rooms.updateRoom(a.getId(), room("Habitación", upper.id()));
+        assertThrows(com.acdiorr.buildpilot.exception.PlanValidationException.class, () -> rooms.updateRoom(a.getId(),room("Habitación",upper.id())));
+        var move=room("Habitación",upper.id());move.setPositionX(d("4"));
+        var moved = rooms.updateRoom(a.getId(), move);
         assertEquals(upper.id(), moved.getLevelId()); assertEquals(0, d("4.00").compareTo(moved.getWidth()));
         assertEquals(0, d("3.00").compareTo(moved.getHeight())); assertEquals(line.getId(), lines.getByConstructionElement(wall.getId()).get(0).getId());
         assertEquals(quote.getTotalCost(), quotes.getById(quote.getId()).getTotalCost());
@@ -95,7 +97,8 @@ class ProjectLevelIntegrationTest {
         assertEquals(0, plans.getFloorPlan(projectId, lower.id()).getRooms().size());
         assertEquals(2, plans.getFloorPlan(projectId, upper.id()).getRooms().size());
         // Omitting level on a legacy update preserves its current assignment.
-        assertEquals(upper.id(), rooms.updateRoom(a.getId(), room("Renamed", null)).getLevelId());
+        var rename=room("Renamed",null);rename.setPositionX(d("4"));
+        assertEquals(upper.id(), rooms.updateRoom(a.getId(), rename).getLevelId());
         mvc.perform(get("/api/v1/projects/" + projectId + "/floor-plan").param("levelId", upper.id().toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.selectedLevelId").value(upper.id()))
                 .andExpect(jsonPath("$.rooms.length()").value(2)).andExpect(jsonPath("$.levels.length()").value(2));

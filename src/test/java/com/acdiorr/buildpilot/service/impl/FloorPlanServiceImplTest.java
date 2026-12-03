@@ -38,6 +38,8 @@ class FloorPlanServiceImplTest {
 
     @Mock private com.acdiorr.buildpilot.service.HorizontalSurfaceService horizontalSurfaces;
 
+    @Mock private com.acdiorr.buildpilot.service.PlanValidationService planValidation;
+
     @InjectMocks
     private FloorPlanServiceImpl floorPlanService;
 
