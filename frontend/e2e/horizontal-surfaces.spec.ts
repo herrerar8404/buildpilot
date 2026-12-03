@@ -50,7 +50,7 @@ test("one interfloor body, separate room finishes and a shared stair opening rec
   const downloadPromise = page.waitForEvent("download");await page.getByRole("button", { name: "Descargar PDF actualizado" }).click();
   const download = await downloadPromise;const path = testInfo.outputPath("interfloor.pdf");await download.saveAs(path);expect((await readFile(path)).subarray(0, 4).toString()).toBe("%PDF");
   await page.goto(`/floor-plan/${project.id}`);
-  await page.getByLabel("Planta activa", { exact: true }).selectOption(String(upper.id));
+  await page.getByRole("combobox", { name: "Planta activa", exact: true }).selectOption(String(upper.id));
   await expect(page.getByTestId("active-room")).toHaveCount(2);await expect(page.getByTestId("horizontal-surface-outline")).toHaveCount(1);
   page.once("dialog", dialog => dialog.accept());await panel.getByRole("button", { name: "Desvincular Abajo BOTTOM" }).click();
   await expect(surface.getByText(/Cuerpo común en Arriba B · área neta 14.0000/)).toBeVisible();
