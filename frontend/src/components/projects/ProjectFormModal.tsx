@@ -44,8 +44,8 @@ function toRequest(values: ProjectFormValues): ProjectUpsertRequest {
     projectName: values.projectName.trim(),
     clientName: values.clientName.trim(),
     constructionType: values.constructionType.trim(),
-    landWidth: Number(values.landWidth),
-    landLength: Number(values.landLength),
+    landWidth: values.landWidth === "" ? null : Number(values.landWidth),
+    landLength: values.landLength === "" ? null : Number(values.landLength),
     address: values.address.trim(),
     description: values.description.trim(),
     creationDate: values.creationDate,
@@ -60,10 +60,10 @@ function validate(values: ProjectFormValues): string | null {
   if (!values.clientName.trim()) {
     return "El nombre del cliente es obligatorio.";
   }
-  if (values.landWidth && Number(values.landWidth) < 0) {
+  if (values.landWidth && Number(values.landWidth) <= 0) {
     return "El ancho del terreno debe ser positivo.";
   }
-  if (values.landLength && Number(values.landLength) < 0) {
+  if (values.landLength && Number(values.landLength) <= 0) {
     return "El largo del terreno debe ser positivo.";
   }
   return null;
@@ -174,7 +174,7 @@ export function ProjectFormModal({ open, mode, initialProject, onClose, onSubmit
               <span className="mb-1 block text-sm font-medium text-slate-700">Ancho del terreno (m)</span>
               <input
                 type="number"
-                min="0"
+                min="0.01"
                 step="0.01"
                 value={values.landWidth}
                 onChange={(event) => setField("landWidth", event.target.value)}
@@ -186,7 +186,7 @@ export function ProjectFormModal({ open, mode, initialProject, onClose, onSubmit
               <span className="mb-1 block text-sm font-medium text-slate-700">Largo del terreno (m)</span>
               <input
                 type="number"
-                min="0"
+                min="0.01"
                 step="0.01"
                 value={values.landLength}
                 onChange={(event) => setField("landLength", event.target.value)}

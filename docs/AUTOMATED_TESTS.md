@@ -5,7 +5,7 @@
 | Capa | Herramientas | Cobertura inicial |
 | --- | --- | --- |
 | Backend | JUnit, Mockito, Spring Boot y PostgreSQL | 103 pruebas: cálculos, API, persistencia, migraciones, concurrencia, niveles, muros físicos, contornos y superficies poligonales |
-| Frontend | Vitest, React Testing Library, user-event y jsdom | 39 pruebas de validación de habitaciones, captura/reintento, errores de API, asignación por cara y controles de cotización/PDF |
+| Frontend | Vitest, React Testing Library, user-event y jsdom | 42 pruebas de validación de habitaciones, captura/reintento, errores de API, asignación por cara y controles de cotización/PDF |
 | Recorridos completos | Playwright Test y Chromium | Seis escenarios contra frontend, API y PostgreSQL reales, sin interceptar respuestas de negocio |
 
 La suite de componentes simula las respuestas de API para probar estados de pantalla de forma aislada. Los recorridos completos verifican el contrato real:
@@ -85,7 +85,7 @@ El job E2E tiene límite de 15 minutos y un reintento por escenario en CI. Publi
 
 El merge de BP-008 en main aprobó backend, frontend, cinco recorridos Playwright y construcción de contenedores (run 47148377327).
 
-Validación local de BP-009: **103 pruebas de backend y 39 de frontend aprobadas**, comprobación TypeScript y build correctos. Incluye la migración V20→V21 con instantáneas de geometría y costos, validación estricta de interiores/límites, tolerancia de coincidencia, rollback, concurrencia y diagnóstico sin modificaciones. Las pruebas anteriores que creaban espacios duplicados ahora usan posiciones separadas para mantener sus verificaciones de identidad, propiedad y costos bajo la nueva regla.
+Validación local de BP-009: **103 pruebas de backend y 42 de frontend aprobadas**, comprobación TypeScript y build correctos. Incluye la migración V20→V21 con instantáneas de geometría y costos, validación estricta de interiores/límites, tolerancia de coincidencia, rollback, concurrencia y diagnóstico sin modificaciones. Las pruebas anteriores que creaban espacios duplicados ahora usan posiciones separadas para mantener sus verificaciones de identidad, propiedad y costos bajo la nueva regla.
 
 Playwright define seis escenarios; la ejecución real del sexto se verifica en el CI del PR. Enumerarlo o compilarlo no equivale a ejecutarlo. La evidencia con Chromium procede de GitHub Actions. El job usa Ubuntu 24.04, compatible con la versión instalada de Playwright.
 

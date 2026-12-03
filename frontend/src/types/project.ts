@@ -18,8 +18,8 @@ export interface ProjectUpsertRequest {
   projectName: string;
   clientName: string;
   constructionType: string;
-  landWidth: number;
-  landLength: number;
+  landWidth: number | null;
+  landLength: number | null;
   address: string;
   description: string;
   creationDate: string;
