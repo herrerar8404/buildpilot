@@ -37,6 +37,7 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
     private final MaterialRepository materialRepository;
     private final ElementMaterialMapper elementMaterialMapper;
     private final com.acdiorr.buildpilot.repository.RoomRepository roomRepository;
+    private final com.acdiorr.buildpilot.service.ProjectMutationLock mutationLock;
 
     // ─── Create ──────────────────────────────────────────────────────────────
 
@@ -165,6 +166,7 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
 
     private ConstructionElement resolveConstructionElement(Long id) {
         Long roomId = constructionElementRepository.findRoomIdById(id).orElseThrow(() -> new ConstructionElementNotFoundException(id));
+        mutationLock.lockProjectForRoom(roomId);
         roomRepository.findLockedById(roomId).orElseThrow(() -> new com.acdiorr.buildpilot.exception.RoomNotFoundException(roomId));
         return constructionElementRepository.findById(id)
                 .orElseThrow(() -> new ConstructionElementNotFoundException(id));
@@ -172,6 +174,7 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
 
     private void lockLine(Long id) {
         Long roomId = elementMaterialRepository.findRoomIdById(id).orElseThrow(() -> new ElementMaterialNotFoundException(id));
+        mutationLock.lockProjectForRoom(roomId);
         roomRepository.findLockedById(roomId).orElseThrow(() -> new com.acdiorr.buildpilot.exception.RoomNotFoundException(roomId));
     }
 

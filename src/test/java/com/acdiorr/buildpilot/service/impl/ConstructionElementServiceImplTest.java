@@ -56,6 +56,7 @@ class ConstructionElementServiceImplTest {
     @Mock
     private ConstructionElementMapper constructionElementMapper;
 
+    @Mock com.acdiorr.buildpilot.service.ProjectMutationLock mutationLock;
     @InjectMocks
     private ConstructionElementServiceImpl constructionElementService;
 

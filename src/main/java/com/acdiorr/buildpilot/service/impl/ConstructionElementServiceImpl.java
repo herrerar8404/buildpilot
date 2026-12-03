@@ -37,6 +37,7 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
 
     private final ConstructionElementRepository constructionElementRepository;
     private final RoomRepository roomRepository;
+    private final com.acdiorr.buildpilot.service.ProjectMutationLock mutationLock;
     private final ConstructionTemplateRepository constructionTemplateRepository;
     private final ElementMaterialRepository elementMaterialRepository;
     private final ElementMaterialService elementMaterialService;
@@ -106,6 +107,7 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
         log.info("Applying template id={} to construction element id={}", templateId, constructionElementId);
         Long roomId = constructionElementRepository.findRoomIdById(constructionElementId)
                 .orElseThrow(() -> new ConstructionElementNotFoundException(constructionElementId));
+        mutationLock.lockProjectForRoom(roomId);
         roomRepository.findLockedById(roomId).orElseThrow(() -> new RoomNotFoundException(roomId));
 
         ConstructionElement element = constructionElementRepository.findById(constructionElementId)

@@ -51,8 +51,8 @@ test("two levels, physical wall and face materials reconcile with quotation and 
   const wallsUrl = `${backend}/api/v1/rooms/${room.id}/walls`;
   const before = (await (await request.get(wallsUrl)).json())[0];
   expect(before.components).toHaveLength(3);
-  const face = panel.locator("section").filter({ has: page.getByRole("heading", { name: /Muro E2E — cara A/ }) }).last();
-  await face.getByLabel("Material", { exact: true }).selectOption(String(project.materialId));
+  const face = panel.getByRole("heading", { name: /Muro E2E — cara A/ }).locator("..");
+  await face.getByRole("combobox", { name: "Material", exact: true }).selectOption(String(project.materialId));
   await face.getByLabel("Consumo por m²").fill("0.5");
   await face.getByRole("button", { name: "Agregar material" }).click();
   await expect(face.getByText("Costo de superficie: $80.00")).toBeVisible();

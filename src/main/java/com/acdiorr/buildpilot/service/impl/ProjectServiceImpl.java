@@ -23,6 +23,8 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projectRepository;
     private final ProjectMapper projectMapper;
     private final com.acdiorr.buildpilot.service.ProjectLevelService levels;
+    private final com.acdiorr.buildpilot.service.PhysicalWallService physicalWalls;
+    private final com.acdiorr.buildpilot.repository.RoomRepository rooms;
 
     @Override
     @Transactional
@@ -71,6 +73,8 @@ public class ProjectServiceImpl implements ProjectService {
     public void deleteProject(Long id) {
         log.info("Deleting project with id: {}", id);
         Project project = levels.lockProject(id);
+        physicalWalls.prepareRoomDeletion(rooms.findByProjectId(id).stream().map(com.acdiorr.buildpilot.entity.Room::getId)
+                .collect(java.util.stream.Collectors.toSet()));
         projectRepository.delete(project);
     }
 }

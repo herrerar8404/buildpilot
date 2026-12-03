@@ -4,14 +4,16 @@
 
 | Capa | Herramientas | Cobertura inicial |
 | --- | --- | --- |
-| Backend | JUnit, Mockito, Spring Boot y PostgreSQL | Las 40 pruebas existentes: cálculos, API, persistencia, migraciones, concurrencia, niveles y muros físicos |
-| Frontend | Vitest, React Testing Library, user-event y jsdom | 20 pruebas de validación de habitaciones, captura/reintento, errores de API, asignación por cara y controles de cotización/PDF |
-| Recorridos completos | Playwright Test y Chromium | Dos escenarios contra frontend, API y PostgreSQL reales, sin interceptar respuestas de negocio |
+| Backend | JUnit, Mockito, Spring Boot y PostgreSQL | 52 pruebas: cálculos, API, persistencia, migraciones, concurrencia, niveles y muros físicos |
+| Frontend | Vitest, React Testing Library, user-event y jsdom | 23 pruebas de validación de habitaciones, captura/reintento, errores de API, asignación por cara y controles de cotización/PDF |
+| Recorridos completos | Playwright Test y Chromium | Tres escenarios contra frontend, API y PostgreSQL reales, sin interceptar respuestas de negocio |
 
 La suite de componentes simula las respuestas de API para probar estados de pantalla de forma aislada. Los recorridos completos verifican el contrato real:
 
 1. Crear una planta superior y una habitación mediante formularios; comprobar que no se generan superficies implícitas; crear un muro con aberturas apiladas; asignar material solo a cara A; rechazar una abertura fuera del muro sin cambiar la geometría guardada; editarla conservando IDs; comprobar cantidad/costo actualizado, cotización y descarga de un PDF con firma `%PDF`. Comprobar que la habitación pertenece a la planta superior al cambiar de planta. La cotización debe guardarse antes de descargar cambios.
 2. Preparar una habitación LEGACY con seis superficies mediante la API y comprobar desde la pantalla que una adopción física rechazada conserva sus elementos y su modo.
+
+3. Vincular un muro entre dos habitaciones y comprobar desde el plano y cotización el reparto A 1,200 / B 300 / proyecto 1,500, con un único cuerpo.
 
 Los proyectos y materiales de cada escenario se crean con identificadores propios, se aíslan entre trabajadores y se eliminan en `finally`. Los reintentos crean datos nuevos. No se usa un catálogo fijo ni se borra toda la base para limpiar. Las pruebas comprueban resultados funcionales; no pretenden cubrir todavía todas las pantallas o reglas del producto.
 
@@ -68,14 +70,14 @@ Cada PR y cada push a main ejecuta:
 
 - Backend: pruebas y empaquetado, conservando informes y JAR como artefactos.
 - Frontend: instalación desde lockfile, comprobación de tipos de pruebas, suite de componentes y build; conserva el informe JUnit.
-- E2E: tras backend/frontend, un servicio PostgreSQL independiente con base `buildpilot_e2e`, el mismo JAR empaquetado, Vite y Chromium. Espera la disponibilidad real de la API y ejecuta ambos recorridos. Un fallo de preparación también hace fallar el job.
+- E2E: tras backend/frontend, un servicio PostgreSQL independiente con base `buildpilot_e2e`, el mismo JAR empaquetado, Vite y Chromium. Espera la disponibilidad real de la API y ejecuta los tres recorridos. Un fallo de preparación también hace fallar el job.
 - Contenedores: configuración y construcción tras aprobar las tres capas.
 
 El job E2E tiene límite de 15 minutos y un reintento por escenario en CI. Publica reporte HTML, trazas, capturas/videos de fallos, PDF cuando exista y log del backend, incluso si falla; retención de 14 días. Tener el workflow configurado no equivale a que una ejecución haya aprobado.
 
 ## Evidencia inicial y límites
 
-Validación local: 20 pruebas Vitest aprobadas, comprobación TypeScript y build correctos; Playwright descubre los dos escenarios. Las 40 pruebas del backend aprobaron en el main integrado antes de este cambio; aquí no se modifica su lógica.
+Validación local tras BP-006: 23 pruebas Vitest y 52 de backend aprobadas, comprobación TypeScript y build correctos. Playwright define tres escenarios.
 
 Los escenarios Playwright todavía requieren confirmación de ejecución en CI o en otro equipo: el entorno de desarrollo bloqueó la descarga de Chromium (HTTP 403) y el lanzador Chromium del sistema no tiene su binario instalado. No se contabilizan como aprobados por compilar o enumerarse. La validación anterior de BP-005 en DOM simulado no sustituye su ejecución en navegador.
 

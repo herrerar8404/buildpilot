@@ -85,11 +85,9 @@ public class RoomServiceImpl implements RoomService {
                 || (request.getWindowCount() != null && !request.getWindowCount().equals(existing.getWindowCount()));
         roomMapper.updateEntityFromDto(request, existing);
         validateModel(existing);
-        if (geometryChanged) {
-            if (existing.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS)
-                physicalWalls.synchronize(existing, false);
-            else estimation.synchronize(existing, false);
-        }
+        if (existing.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS)
+            physicalWalls.synchronize(existing, false);
+        else if (geometryChanged) estimation.synchronize(existing, false);
         return roomMapper.toResponseDto(roomRepository.save(existing));
     }
 
@@ -113,7 +111,9 @@ public class RoomServiceImpl implements RoomService {
         Long projectId = roomRepository.findProjectIdById(id).orElseThrow(() -> new RoomNotFoundException(id));
         levels.lockProject(projectId);
         Room existing = roomRepository.findLockedById(id).orElseThrow(() -> new RoomNotFoundException(id));
-        roomRepository.delete(existing);
+        physicalWalls.prepareRoomDeletion(java.util.Set.of(id));
+        roomRepository.delete(existing); roomRepository.flush();
+        physicalWalls.refreshProjectQuote(projectId);
     }
 }
 

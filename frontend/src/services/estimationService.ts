@@ -24,6 +24,7 @@ export async function api<T>(
 }
 
 export interface Element {
+  roomId?: number; roomName?: string;
   physicalWallId?: number | null;
   wallComponent?: "BODY" | "FACE_A" | "FACE_B" | null;
   id: number;

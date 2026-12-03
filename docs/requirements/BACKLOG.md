@@ -28,7 +28,7 @@ BP-001 a BP-003 conservan sus identificadores y alcance. Este documento no afirm
 
 ## Índice y secuencia
 
-Estado al actualizar este documento: BP-004 está integrado en main; BP-005 está implementado en el PR #7, pendiente de revisión y merge. BP-006 a BP-027 permanecen pendientes. «Implementable» significa que ya hay alcance funcional suficiente, sujeto a completar sus dependencias. «Investigación» produce una especificación técnica verificable. «Condicionado» requiere primero los resultados de esa investigación y la validación del motor correspondiente.
+Estado al actualizar este documento: BP-004 y BP-005 están integrados en main. BP-006 está implementado, pendiente de revisión y merge; ver `docs/BP-006.md`. BP-007 a BP-027 permanecen pendientes. «Implementable» significa que ya hay alcance funcional suficiente, sujeto a completar sus dependencias. «Investigación» produce una especificación técnica verificable. «Condicionado» requiere primero los resultados de esa investigación y la validación del motor correspondiente.
 
 | Código | Entrega | Depende de | Preparación |
 | --- | --- | --- | --- |

@@ -16,6 +16,7 @@ public class ProjectLevelService {
     private final ProjectRepository projects;
     private final ProjectLevelRepository levels;
     private final RoomRepository rooms;
+    private final PhysicalWallService physicalWalls;
 
     public Project lockProject(Long projectId) {
         return projects.findLockedById(projectId).orElseThrow(() -> new ProjectNotFoundException(projectId));
@@ -78,9 +79,11 @@ public class ProjectLevelService {
             throw new ProjectLevelConflictException("Level contains " + contained.size() +
                     " rooms. Move them first or explicitly confirm deletion with deleteRooms=true");
         // Entity removal preserves existing cascades for elements, openings and material lines.
+        physicalWalls.prepareRoomDeletion(contained.stream().map(Room::getId).collect(java.util.stream.Collectors.toSet()));
         rooms.deleteAll(contained);
         rooms.flush();
         levels.delete(level);
+        physicalWalls.refreshProjectQuote(projectId);
     }
 
     private ProjectLevel resolveExisting(Long projectId, Long levelId) {
