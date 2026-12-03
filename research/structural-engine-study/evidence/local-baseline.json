@@ -1,0 +1,573 @@
+{
+  "generated_at": "2026-12-03T19:41:47.984955+00:00",
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "scope": "Synthetic academic verification only; no building design, code compliance, or specialist approval",
+  "professionally_reviewed": false,
+  "production_capabilities_enabled": [],
+  "source_sha256": {
+    "cases.json": "66a395e5689bc8f97c836379f1b49e22be4ea853151b67a50e23214b2f32ad46",
+    "worker.py": "aa2d6b8f0f23245caf7165ac8304327db72336e4e132db41280b684655e4390d",
+    "run_study.py": "51b5cc6e9977e642cc4dff263ae70fc02babfd77e4aabe391dd0d800e2c21125",
+    "test_study.py": "ebfb0ed7263d87f94214853c63b2213e226b1eb22b77c5c260de54cffa8d70d2",
+    "requirements.lock": "b1e7be1ebdeb32d53ac88b0d6e1647da766124e00d0bb6b0a03de24619d36c94"
+  },
+  "dependencies": [
+    {
+      "package": "contourpy",
+      "version": "1.4.0",
+      "license_metadata": "BSD-3-Clause",
+      "license_files": [
+        {
+          "path_in_distribution": "contourpy-1.4.0.dist-info/licenses/LICENSE",
+          "sha256": "11401c428c7014a75728e8679f9c000aacf262015aaba65a760d41aa1130b3af"
+        }
+      ]
+    },
+    {
+      "package": "cycler",
+      "version": "0.12.1",
+      "license_metadata": "Copyright (c) 2015, matplotlib project",
+      "license_files": [
+        {
+          "path_in_distribution": "cycler-0.12.1.dist-info/LICENSE",
+          "sha256": "f1218143d766da3fea66f13396b7f15df46a83303f29bf96ba6e98eb4d42f408"
+        }
+      ]
+    },
+    {
+      "package": "fonttools",
+      "version": "4.69.1",
+      "license_metadata": "MIT",
+      "license_files": [
+        {
+          "path_in_distribution": "fonttools-4.69.1.dist-info/licenses/LICENSE",
+          "sha256": "6787208f83f659ccbc2223b2fde952ffa6f7e8aca62f1a8a2bf5bc51bb1b2383"
+        },
+        {
+          "path_in_distribution": "fonttools-4.69.1.dist-info/licenses/LICENSE.external",
+          "sha256": "94a83aaee0729a0f302d34acc4acecbd9d58366f262429075fe557e4a54b2e69"
+        }
+      ]
+    },
+    {
+      "package": "kiwisolver",
+      "version": "1.5.1",
+      "license_metadata": "=========================",
+      "license_files": [
+        {
+          "path_in_distribution": "kiwisolver-1.5.1.dist-info/licenses/LICENSE",
+          "sha256": "529c40e5f67f2f88904657a9f7879ae2f8dc76bc9bfef9cb10d988b48804ed61"
+        }
+      ]
+    },
+    {
+      "package": "matplotlib",
+      "version": "3.11.2",
+      "license_metadata": "License agreement for matplotlib versions 1.3.0 and later",
+      "license_files": [
+        {
+          "path_in_distribution": "matplotlib-3.11.2.dist-info/LICENSE",
+          "sha256": "822e8e528147569a41975592aee19c11992ab667ba50451cd929031d5fc74491"
+        }
+      ]
+    },
+    {
+      "package": "numpy",
+      "version": "2.5.5",
+      "license_metadata": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "license_files": [
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/LICENSE.txt",
+          "sha256": "8c3433f4b8b93e30a2b54a376ef8d0576a3e1e8d14b14eb288da0a75e0c99627"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt",
+          "sha256": "fbc539f47d0cf83bc61378080fb873d5c14630126cacbfe754035c3926daa5ec"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING",
+          "sha256": "3f2c1ffa76383a55ae0aac01c9737cd70050dff63e1f026694fbe9d662573c98"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/_core/src/highway/LICENSE",
+          "sha256": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt",
+          "sha256": "f7b14309e5f54e5022b26448eefd419988ada2aec01d3c1162d84a0ea8f21f2c"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
+          "sha256": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE",
+          "sha256": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md",
+          "sha256": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/linalg/lapack_lite/LICENSE.txt",
+          "sha256": "a14cc25e10d40a3aa705b7de2fb764a6535d8ee9b2db4e1724900585457dfd55"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/ma/LICENSE",
+          "sha256": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/random/LICENSE.md",
+          "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/random/src/distributions/LICENSE.md",
+          "sha256": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md",
+          "sha256": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md",
+          "sha256": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/random/src/philox/LICENSE.md",
+          "sha256": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md",
+          "sha256": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f"
+        },
+        {
+          "path_in_distribution": "numpy-2.5.5.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md",
+          "sha256": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9"
+        },
+        {
+          "path_in_distribution": "numpy/ma/LICENSE",
+          "sha256": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6"
+        },
+        {
+          "path_in_distribution": "numpy/random/LICENSE.md",
+          "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f"
+        }
+      ]
+    },
+    {
+      "package": "openseespy",
+      "version": "3.8.0.0",
+      "license_metadata": "LICENSE.md",
+      "license_files": [
+        {
+          "path_in_distribution": "openseespy/LICENSE.md",
+          "sha256": "a9af9d6dee58c0e551efb4c43eeb20205d57cbd3352b7d49a76c0b4724c5af7f"
+        }
+      ]
+    },
+    {
+      "package": "openseespylinux",
+      "version": "3.8.0.0",
+      "license_metadata": "LICENSE.md",
+      "license_files": [
+        {
+          "path_in_distribution": "openseespylinux/LICENSE.md",
+          "sha256": "a9af9d6dee58c0e551efb4c43eeb20205d57cbd3352b7d49a76c0b4724c5af7f"
+        }
+      ]
+    },
+    {
+      "package": "packaging",
+      "version": "26.4",
+      "license_metadata": "Apache-2.0 OR BSD-2-Clause",
+      "license_files": [
+        {
+          "path_in_distribution": "packaging-26.4.dist-info/licenses/LICENSE",
+          "sha256": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48"
+        },
+        {
+          "path_in_distribution": "packaging-26.4.dist-info/licenses/LICENSE.APACHE",
+          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "path_in_distribution": "packaging-26.4.dist-info/licenses/LICENSE.BSD",
+          "sha256": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5"
+        }
+      ]
+    },
+    {
+      "package": "pillow",
+      "version": "13.0.0",
+      "license_metadata": "MIT-CMU",
+      "license_files": [
+        {
+          "path_in_distribution": "pillow-13.0.0.dist-info/licenses/LICENSE",
+          "sha256": "dda12a98c1979cf3d94df1cff45d27a4cb3f04a60c76f76902ac54cac03ec0ce"
+        }
+      ]
+    },
+    {
+      "package": "prettytable",
+      "version": "3.19.0",
+      "license_metadata": "BSD-3-Clause",
+      "license_files": [
+        {
+          "path_in_distribution": "prettytable-3.19.0.dist-info/licenses/LICENSE",
+          "sha256": "0c8adcc204c8af6cdfdf7887dfd1f99c29901f6c1d505a78bba96efa4fb2cb05"
+        }
+      ]
+    },
+    {
+      "package": "pynitefea",
+      "version": "3.2.1",
+      "license_metadata": "MIT",
+      "license_files": [
+        {
+          "path_in_distribution": "pynitefea-3.2.1.dist-info/licenses/LICENSE",
+          "sha256": "6be544baf65f5ad39fda556ebae05331bfcf7ba2996cf228bdae5a1ecb9576e7"
+        }
+      ]
+    },
+    {
+      "package": "pyparsing",
+      "version": "3.3.3",
+      "license_metadata": "MIT",
+      "license_files": [
+        {
+          "path_in_distribution": "pyparsing-3.3.3.dist-info/licenses/LICENSE",
+          "sha256": "a5425f9dc14ac74d4c5f0b679e941f2442e32cca7452a4418d5b1a49893ebe4e"
+        }
+      ]
+    },
+    {
+      "package": "python-dateutil",
+      "version": "4.0.0",
+      "license_metadata": "BSD-3-Clause",
+      "license_files": [
+        {
+          "path_in_distribution": "python_dateutil-4.0.0.dist-info/licenses/AUTHORS.md",
+          "sha256": "56004c45a95e9ee5582ea60f9a7ee42179c8594c7b9c245bbfb4a3445b4af640"
+        },
+        {
+          "path_in_distribution": "python_dateutil-4.0.0.dist-info/licenses/LICENSE",
+          "sha256": "ba00f51a0d92823b5a1cde27d8b5b9d2321e67ed8da9bc163eff96d5e17e577e"
+        }
+      ]
+    },
+    {
+      "package": "scipy",
+      "version": "1.18.1",
+      "license_metadata": "Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.",
+      "license_files": [
+        {
+          "path_in_distribution": "scipy/_lib/_uarray/LICENSE",
+          "sha256": "c80c39b5fce06ba4897e14e0b0a88b54458334d951eb1361402ffad2cfb863b4"
+        },
+        {
+          "path_in_distribution": "scipy/fft/_duccfft/LICENSE.md",
+          "sha256": "c254b2b5fd30ae3c89d36ba061730563b9760fca04f1b746a1b2c3157da2c789"
+        }
+      ]
+    },
+    {
+      "package": "tzdata",
+      "version": "2026.6",
+      "license_metadata": "Apache-2.0",
+      "license_files": [
+        {
+          "path_in_distribution": "tzdata-2026.6.dist-info/licenses/LICENSE",
+          "sha256": "df58f69ea88683035d720b5375bcef0cf5aeaa98a1d098d572e0992c378deb46"
+        },
+        {
+          "path_in_distribution": "tzdata-2026.6.dist-info/licenses/licenses/LICENSE_APACHE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "package": "wcwidth",
+      "version": "0.9.6",
+      "license_metadata": "NOT_DECLARED",
+      "license_files": [
+        {
+          "path_in_distribution": "wcwidth-0.9.6.dist-info/licenses/LICENSE",
+          "sha256": "70b98a95a2144eb70af8017fa8c6d95ce247e40867436e8bc649e137fe13d21a"
+        }
+      ]
+    }
+  ],
+  "relative_tolerance": 1e-07,
+  "absolute_tolerance": 1e-10,
+  "runs": [
+    {
+      "case": "axial",
+      "solver": "opensees",
+      "reference": "ILLINOIS_AXIAL",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Process 0 Terminating\n",
+      "observation": {
+        "solver": "opensees",
+        "case": "axial",
+        "package_version": "3.8.0.0",
+        "engine_version": "3.8.0",
+        "result": {
+          "u_m": 0.00015000000000000001,
+          "reaction_kN": -100.0
+        }
+      },
+      "checks": {
+        "u_m": true,
+        "reaction_kN": true
+      },
+      "passed": true
+    },
+    {
+      "case": "axial",
+      "solver": "pynite",
+      "reference": "ILLINOIS_AXIAL",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "observation": {
+        "solver": "pynite",
+        "case": "axial",
+        "package_version": "3.2.1",
+        "engine_version": "3.2.1",
+        "result": {
+          "u_m": 0.00015000000000000001,
+          "reaction_kN": -100.0
+        }
+      },
+      "checks": {
+        "u_m": true,
+        "reaction_kN": true
+      },
+      "passed": true
+    },
+    {
+      "case": "cantilever",
+      "solver": "opensees",
+      "reference": "MIT_BEAM_DISPLACEMENTS_FIG6",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Process 0 Terminating\n",
+      "observation": {
+        "solver": "opensees",
+        "case": "cantilever",
+        "package_version": "3.8.0.0",
+        "engine_version": "3.8.0",
+        "result": {
+          "uy_m": -0.0017999999999999995,
+          "reaction_y_kN": 10.000000000000004,
+          "reaction_mz_kNm": 30.0
+        }
+      },
+      "checks": {
+        "uy_m": true,
+        "reaction_y_kN": true,
+        "reaction_mz_kNm": true
+      },
+      "passed": true
+    },
+    {
+      "case": "cantilever",
+      "solver": "pynite",
+      "reference": "MIT_BEAM_DISPLACEMENTS_FIG6",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "observation": {
+        "solver": "pynite",
+        "case": "cantilever",
+        "package_version": "3.2.1",
+        "engine_version": "3.2.1",
+        "result": {
+          "uy_m": -0.0018000000000000002,
+          "reaction_y_kN": 9.999999999999998,
+          "reaction_mz_kNm": 30.0
+        }
+      },
+      "checks": {
+        "uy_m": true,
+        "reaction_y_kN": true,
+        "reaction_mz_kNm": true
+      },
+      "passed": true
+    },
+    {
+      "case": "uniform_beam",
+      "solver": "opensees",
+      "reference": "MIT_BEAM_DISPLACEMENTS_FIG6",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Process 0 Terminating\n",
+      "observation": {
+        "solver": "opensees",
+        "case": "uniform_beam",
+        "package_version": "3.8.0.0",
+        "engine_version": "3.8.0",
+        "result": {
+          "uy_mid_m": -0.0006666666666666666,
+          "reaction_left_kN": 20.0,
+          "reaction_right_kN": 20.0,
+          "abs_moment_mid_kNm": 20.000000000000004
+        }
+      },
+      "checks": {
+        "uy_mid_m": true,
+        "reaction_left_kN": true,
+        "reaction_right_kN": true,
+        "abs_moment_mid_kNm": true
+      },
+      "passed": true
+    },
+    {
+      "case": "uniform_beam",
+      "solver": "pynite",
+      "reference": "MIT_BEAM_DISPLACEMENTS_FIG6",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "observation": {
+        "solver": "pynite",
+        "case": "uniform_beam",
+        "package_version": "3.2.1",
+        "engine_version": "3.2.1",
+        "result": {
+          "uy_mid_m": -0.0006666666666666668,
+          "reaction_left_kN": 20.0,
+          "reaction_right_kN": 20.0,
+          "abs_moment_mid_kNm": 20.0
+        }
+      },
+      "checks": {
+        "uy_mid_m": true,
+        "reaction_left_kN": true,
+        "reaction_right_kN": true,
+        "abs_moment_mid_kNm": true
+      },
+      "passed": true
+    },
+    {
+      "case": "two_storey_static",
+      "solver": "opensees",
+      "reference": "DERIVED_TWO_DOF_EQUILIBRIUM",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "Process 0 Terminating\n",
+      "observation": {
+        "solver": "opensees",
+        "case": "two_storey_static",
+        "package_version": "3.8.0.0",
+        "engine_version": "3.8.0",
+        "result": {
+          "u1_m": 0.0025,
+          "u2_m": 0.0045,
+          "base_reaction_kN": -50.0
+        }
+      },
+      "checks": {
+        "u1_m": true,
+        "u2_m": true,
+        "base_reaction_kN": true
+      },
+      "passed": true
+    },
+    {
+      "case": "two_storey_static",
+      "solver": "pynite",
+      "reference": "DERIVED_TWO_DOF_EQUILIBRIUM",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "observation": {
+        "solver": "pynite",
+        "case": "two_storey_static",
+        "package_version": "3.2.1",
+        "engine_version": "3.2.1",
+        "result": {
+          "u1_m": 0.0024999999999999996,
+          "u2_m": 0.004499999999999999,
+          "base_reaction_kN": -49.99999999999999
+        }
+      },
+      "checks": {
+        "u1_m": true,
+        "u2_m": true,
+        "base_reaction_kN": true
+      },
+      "passed": true
+    },
+    {
+      "case": "two_storey_modal",
+      "solver": "opensees",
+      "reference": "DERIVED_TWO_DOF_CHARACTERISTIC_EQUATION",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "WARNING - the 'fullGenLapack' eigen solver is VERY SLOW. Consider using the default eigen solver.Process 0 Terminating\n",
+      "observation": {
+        "solver": "opensees",
+        "case": "two_storey_modal",
+        "package_version": "3.8.0.0",
+        "engine_version": "3.8.0",
+        "result": {
+          "lambda1_s2": 697.2243622680054,
+          "lambda2_s2": 4302.775637731995
+        }
+      },
+      "checks": {
+        "lambda1_s2": true,
+        "lambda2_s2": true
+      },
+      "passed": true
+    },
+    {
+      "case": "unstable",
+      "solver": "opensees",
+      "reference": "RIGID_BODY_MECHANISM",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "WARNING FullGenLinLapackSolver::solve() -factorization failed, matrix singular U(i,i) = 0, i= 3\nWARNING Linear::solveCurrentStep() -the LinearSOE failed in solve()\nStaticAnalysis::analyze() - the Algorithm failed at step: 0 with domain at load factor 1\nOpenSees > analyze failed, returned: -3 error flag\nProcess 0 Terminating\n",
+      "observation": {
+        "solver": "opensees",
+        "case": "unstable",
+        "package_version": "3.8.0.0",
+        "engine_version": "3.8.0",
+        "result": {
+          "failure_detected": true,
+          "analysis_code": -3
+        }
+      },
+      "checks": {
+        "failure_detected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "unstable",
+      "solver": "pynite",
+      "reference": "RIGID_BODY_MECHANISM",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "observation": {
+        "solver": "pynite",
+        "case": "unstable",
+        "package_version": "3.2.1",
+        "engine_version": "3.2.1",
+        "result": {
+          "failure_detected": true,
+          "exception": "Exception",
+          "message": "The stiffness matrix is singular, which implies rigid body motion. The structure is unstable. Aborting analysis."
+        }
+      },
+      "checks": {
+        "failure_detected": true
+      },
+      "passed": true
+    }
+  ],
+  "passed": true
+}

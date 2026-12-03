@@ -1,0 +1,14 @@
+{
+  "units": {"length":"m","force":"kN","time":"s","mass":"kN*s^2/m","stress":"kN/m^2"},
+  "scope": "Synthetic academic verification only; no building design, code compliance, or specialist approval",
+  "relative_tolerance": 1e-7,
+  "absolute_tolerance": 1e-10,
+  "cases": [
+    {"id":"axial","solvers":["opensees","pynite"],"inputs":{"L":3,"E":200000000,"A":0.01,"P":100},"reference":"ILLINOIS_AXIAL", "expected":{"u_m":0.00015,"reaction_kN":-100}},
+    {"id":"cantilever","solvers":["opensees","pynite"],"inputs":{"L":3,"E":25000000,"A":0.12,"I":0.002,"P":10},"reference":"MIT_BEAM_DISPLACEMENTS_FIG6", "expected":{"uy_m":-0.0018,"reaction_y_kN":10,"reaction_mz_kNm":30}},
+    {"id":"uniform_beam","solvers":["opensees","pynite"],"inputs":{"L":4,"E":25000000,"A":0.12,"I":0.002,"w":10},"reference":"MIT_BEAM_DISPLACEMENTS_FIG6", "expected":{"uy_mid_m":-0.0006666666666666666,"reaction_left_kN":20,"reaction_right_kN":20,"abs_moment_mid_kNm":20}},
+    {"id":"two_storey_static","solvers":["opensees","pynite"],"inputs":{"k1":20000,"k2":15000,"F1":20,"F2":30},"reference":"DERIVED_TWO_DOF_EQUILIBRIUM", "expected":{"u1_m":0.0025,"u2_m":0.0045,"base_reaction_kN":-50}},
+    {"id":"two_storey_modal","solvers":["opensees"],"inputs":{"k1":20000,"k2":15000,"m1":10,"m2":10},"reference":"DERIVED_TWO_DOF_CHARACTERISTIC_EQUATION", "expected":{"lambda1_s2":697.2243622680053,"lambda2_s2":4302.775637731995}},
+    {"id":"unstable","solvers":["opensees","pynite"],"inputs":{"L":3,"E":25000000,"A":0.12,"I":0.002,"P":10},"reference":"RIGID_BODY_MECHANISM", "expected_failure":true}
+  ]
+}

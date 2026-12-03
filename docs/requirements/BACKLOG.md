@@ -1,6 +1,6 @@
 # BuildPilot requerimientos funcionales
 
-Versión 7 · 3 de diciembre de 2026
+Versión 8 · 3 de diciembre de 2026
 
 ## Objetivo y forma de trabajo
 
@@ -28,7 +28,7 @@ BP-001 a BP-003 conservan sus identificadores y alcance. Este documento no afirm
 
 ## Índice y secuencia
 
-Estado al actualizar este documento: BP-004 a BP-008 están integrados en main, con CI aprobado después del merge de BP-008. BP-009 está implementado en una rama de revisión; ver `docs/BP-009.md`. BP-010 a BP-027 permanecen pendientes. «Implementable» significa que ya hay alcance funcional suficiente, sujeto a completar sus dependencias. «Investigación» produce una especificación técnica verificable. «Condicionado» requiere primero los resultados de esa investigación y la validación del motor correspondiente.
+Estado al actualizar este documento: BP-004 a BP-009 están integrados en main, con CI aprobado después del merge de BP-009. BP-010 entrega estudio técnico y experimento reproducible en una rama de revisión; su cierre permanece condicionado a jurisdicción/perfil normativo y revisión especializada; una eventual distribución comercial requiere resolver además su licencia, sin habilitar cálculo estructural; ver `docs/BP-010.md`. BP-011 a BP-027 permanecen pendientes. «Implementable» significa que ya hay alcance funcional suficiente, sujeto a completar sus dependencias. «Investigación» produce una especificación técnica verificable. «Condicionado» requiere primero los resultados de esa investigación y la validación del motor correspondiente.
 
 | Código | Entrega | Depende de | Preparación |
 | --- | --- | --- | --- |

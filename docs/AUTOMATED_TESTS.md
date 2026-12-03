@@ -7,6 +7,7 @@
 | Backend | JUnit, Mockito, Spring Boot y PostgreSQL | 103 pruebas: cálculos, API, persistencia, migraciones, concurrencia, niveles, muros físicos, contornos y superficies poligonales |
 | Frontend | Vitest, React Testing Library, user-event y jsdom | 42 pruebas de validación de habitaciones, captura/reintento, errores de API, asignación por cara y controles de cotización/PDF |
 | Recorridos completos | Playwright Test y Chromium | Seis escenarios contra frontend, API y PostgreSQL reales, sin interceptar respuestas de negocio |
+| Investigación BP-010 | Python unittest, OpenSeesPy y PyNite en procesos aislados | 8 pruebas de referencias/verificador, 11 ejecuciones académicas y 28 comprobaciones numéricas; sin capacidad estructural de producción habilitada |
 
 La suite de componentes simula las respuestas de API para probar estados de pantalla de forma aislada. Los recorridos completos verifican el contrato real:
 
@@ -77,16 +78,23 @@ Cada PR y cada push a main ejecuta:
 - Backend: pruebas y empaquetado, conservando informes y JAR como artefactos.
 - Frontend: instalación desde lockfile, comprobación de tipos de pruebas, suite de componentes y build; conserva el informe JUnit.
 - E2E: tras backend/frontend, un servicio PostgreSQL independiente con base `buildpilot_e2e`, el mismo JAR empaquetado, Vite y Chromium. Espera la disponibilidad real de la API y ejecuta los seis recorridos. Un fallo de preparación también hace fallar el job.
-- Contenedores: configuración y construcción tras aprobar las tres capas.
+- Investigación estructural: Ubuntu 24.04/Python 3.12; dependencias aisladas desde lock con hashes, referencias y estudio académico BP-010. Publica JSON de evidencia con versiones, hashes, licencias y logs.
+- Contenedores: configuración y construcción tras aprobar backend, frontend, E2E e investigación estructural.
 
 El job E2E tiene límite de 15 minutos y un reintento por escenario en CI. Publica reporte HTML, trazas, capturas/videos de fallos, PDF cuando exista y log del backend, incluso si falla; retención de 14 días. Tener el workflow configurado no equivale a que una ejecución haya aprobado.
 
 ## Evidencia inicial y límites
 
-El merge de BP-008 en main aprobó backend, frontend, cinco recorridos Playwright y construcción de contenedores (run 47148377327).
+El merge de BP-009 en main aprobó backend, frontend, seis recorridos Playwright y construcción de contenedores (run 47155832484).
 
 Validación local de BP-009: **103 pruebas de backend y 42 de frontend aprobadas**, comprobación TypeScript y build correctos. Incluye la migración V20→V21 con instantáneas de geometría y costos, validación estricta de interiores/límites, tolerancia de coincidencia, rollback, concurrencia y diagnóstico sin modificaciones. Las pruebas anteriores que creaban espacios duplicados ahora usan posiciones separadas para mantener sus verificaciones de identidad, propiedad y costos bajo la nueva regla.
 
 Playwright define seis escenarios; la ejecución real del sexto se verifica en el CI del PR. Enumerarlo o compilarlo no equivale a ejecutarlo. La evidencia con Chromium procede de GitHub Actions. El job usa Ubuntu 24.04, compatible con la versión instalada de Playwright.
 
 Para cada requerimiento nuevo, agregar pruebas de sus reglas en backend, estados relevantes en componentes y recorridos completos cuando afecte un flujo crítico. No se necesitan recorridos duplicados para cada detalle ya cubierto en otra capa. Estas suites no sustituyen revisión visual, validación profesional de ingeniería ni garantizan ausencia de defectos.
+
+## Investigación BP-010
+
+El [experimento](../research/structural-engine-study/README.md) se ejecuta aparte y no se instala en la aplicación. Ocho pruebas de referencias/verificador y once ejecuciones reales de solucionadores con 28 comprobaciones aprobaron localmente. También se comprobó una instalación nueva desde el lock con hashes. Su ejecución en CI se verifica en el PR de BP-010.
+
+Los resultados son de barras/vigas elásticas, un modelo concentrado de dos grados de libertad y un mecanismo inestable. No se suman a las 103 pruebas backend ni acreditan mampostería confinada, marcos RC, sistema mixto, normas o diseño de cimentación. Los bloqueos y revisión pendiente están en [BP-010](BP-010.md).
