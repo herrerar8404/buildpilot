@@ -29,8 +29,12 @@ public class ProjectRequestDto {
 
     private String constructionType;
 
+    @jakarta.validation.constraints.DecimalMin(value="0",inclusive=false)
+    @jakarta.validation.constraints.Digits(integer=8,fraction=2)
     private BigDecimal landWidth;
 
+    @jakarta.validation.constraints.DecimalMin(value="0",inclusive=false)
+    @jakarta.validation.constraints.Digits(integer=8,fraction=2)
     private BigDecimal landLength;
 
     private String address;

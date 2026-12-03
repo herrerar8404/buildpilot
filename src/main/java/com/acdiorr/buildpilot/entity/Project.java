@@ -42,6 +42,10 @@ public class Project {
     @Column(name = "land_length", precision = 10, scale = 2)
     private BigDecimal landLength;
 
+    @ElementCollection @CollectionTable(name="project_buildable_vertices", joinColumns=@JoinColumn(name="project_id"))
+    @OrderColumn(name="vertex_index") @Builder.Default
+    private List<PlanVertex> buildableContour = new ArrayList<>();
+
     @Column(name = "address")
     private String address;
 

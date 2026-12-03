@@ -60,10 +60,12 @@ public class RoomRequestDto {
 
     @Schema(description = "X coordinate used for 2D floor plan rendering", example = "12.50")
     @DecimalMin(value = "0.0", inclusive = true, message = "positionX must be greater than or equal to 0")
+    @jakarta.validation.constraints.Digits(integer=8,fraction=2)
     private BigDecimal positionX;
 
     @Schema(description = "Y coordinate used for 2D floor plan rendering", example = "8.75")
     @DecimalMin(value = "0.0", inclusive = true, message = "positionY must be greater than or equal to 0")
+    @jakarta.validation.constraints.Digits(integer=8,fraction=2)
     private BigDecimal positionY;
 
     @Min(0)

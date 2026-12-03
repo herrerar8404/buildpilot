@@ -145,3 +145,9 @@ See [BP-007 behavior, elevation convention, API, migration and validation](docs/
 Physical spaces can use an explicit simple polygon with numeric vertex capture and preview. Real area, perimeter, side lengths, diagonal/shared walls and polygon floors/finishes use the saved contour. Open/closed is declared independently and generates no implicit walls or slabs. Existing geometry and material identities must remain valid when editing; incompatible edits are rejected without deleting them.
 
 See [BP-008 behavior, coordinate conventions, API and migration](docs/BP-008.md) and [automated tests](docs/AUTOMATED_TESTS.md). This implements geometry and budgeting; integral layout checks remain BP-009 and structural calculations remain later requirements.
+
+## BP-009: plan geometry validation
+
+Room writes reject same-level interior overlaps and contours outside known land or an explicit buildable boundary. Touching borders and identical coordinates on different levels are allowed. Read-only diagnostics identify affected rooms, walls and surfaces, distinguish disconnected-space warnings from missing data, and reuse wall/opening/surface rules. Invalid edits roll back without changing geometry, materials or costs. Existing data is reported without automatic repairs.
+
+The floor plan shows diagnostics, links to affected rooms and a numeric editor for an optional buildable polygon. It displays the measured land separately from the drawing viewport. No legal setbacks or structural certification are inferred. See [BP-009 API, precision, compatibility and tests](docs/BP-009.md).

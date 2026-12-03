@@ -20,6 +20,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class FloorPlanController {
 
     private final FloorPlanService floorPlanService;
+    private final com.acdiorr.buildpilot.service.PlanValidationService planValidation;
+
+    @GetMapping("/api/v1/projects/{projectId}/floor-plan/validation")
+    public ResponseEntity<com.acdiorr.buildpilot.dto.PlanValidationDto> validate(@PathVariable Long projectId) {
+        return ResponseEntity.ok(planValidation.inspect(projectId));
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/api/v1/projects/{projectId}/floor-plan/buildable-boundary")
+    public ResponseEntity<com.acdiorr.buildpilot.dto.PlanValidationDto> boundary(@PathVariable Long projectId,
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody com.acdiorr.buildpilot.dto.BuildableBoundaryRequest request) {
+        return ResponseEntity.ok(planValidation.updateBoundary(projectId,request));
+    }
 
     @Operation(summary = "Get project floor plan preview")
     @ApiResponses({

@@ -75,7 +75,10 @@ public class HorizontalSurfaceService {
     /** Project lock held by room/level service; never silently repair broken geometry/elevations. */
     public void validateProject(Long projectId) {
         var all=surfaces.findByProjectIdOrderById(projectId);
-        for(HorizontalSurface surface:all) validate(surface,all);
+        for(HorizontalSurface surface:all) {
+            try { validate(surface,all); }
+            catch(HorizontalSurfaceConflictException ex) {throw conflict("Superficie «"+surface.getName()+"» (#"+surface.getId()+"): "+ex.getMessage());}
+        }
     }
     /** Remove only the affected finish patches. Surviving memberships keep the common body. */
     public void prepareRoomDeletion(Long projectId,Set<Long> deleting) {
@@ -161,6 +164,8 @@ public class HorizontalSurfaceService {
             materialService.updateElementMaterial(line.getId(),ElementMaterialRequestDto.builder().requiredQuantity(area.multiply(line.getPerformancePerM2()).setScale(4,RoundingMode.HALF_UP))
                     .performancePerM2(line.getPerformancePerM2()).wastePercentage(line.getWastePercentage()).notes(line.getNotes()).build());
     }
+
+    public void validateForPlan(HorizontalSurface surface,List<HorizontalSurface> all) { validate(surface,all); }
 
     private void validate(HorizontalSurface surface,List<HorizontalSurface> all) {
         validRect(surface.getBounds()); positive(surface.getThickness());positive(net(surface.getBounds(),surface.getContour(),surface));

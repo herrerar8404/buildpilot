@@ -73,7 +73,13 @@ export interface FloorPlanRoom {
   positionY: number | null;
 }
 
+export interface PlanValidation {
+  status: "VALID" | "INVALID" | "INCOMPLETE"; units: string; distanceTolerance: number; checkedAt: string;
+  issues: { code: string; severity: "ERROR" | "WARNING" | "PENDING"; message: string; levelId: number | null; roomIds: number[]; wallIds: number[]; surfaceIds: number[] }[];
+}
+
 export interface FloorPlanResponse {
+  buildableContour?: PlanPoint[]; validation?: PlanValidation;
   surfaces: import("./horizontalSurface").HorizontalSurface[];
   projectId: number;
   projectName: string;

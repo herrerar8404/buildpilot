@@ -1,3 +1,4 @@
+import { PlanValidationPanel } from "./PlanValidationPanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HorizontalSurfacesPanel } from "./HorizontalSurfacesPanel";
 import { ProjectLevelControls } from "./ProjectLevelControls";
@@ -159,8 +160,8 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
       return Math.max(max, toSafeNumber(room.positionY) + Math.max(toSafeNumber(room.length), 0));
     }, 0);
 
-    const landWidthMeters = Math.max(toSafeNumber(data.landWidth), roomExtentX, ...(data.surfaces ?? []).map(surface => surface.x + surface.width), 1);
-    const landLengthMeters = Math.max(toSafeNumber(data.landLength), roomExtentY, ...(data.surfaces ?? []).map(surface => surface.y + surface.length), 1);
+    const landWidthMeters = Math.max(toSafeNumber(data.landWidth), roomExtentX, ...(data.buildableContour ?? []).map(point => point.x), ...(data.surfaces ?? []).map(surface => surface.x + surface.width), 1);
+    const landLengthMeters = Math.max(toSafeNumber(data.landLength), roomExtentY, ...(data.buildableContour ?? []).map(point => point.y), ...(data.surfaces ?? []).map(surface => surface.y + surface.length), 1);
 
     const drawableWidth = SVG_WIDTH - SVG_PADDING * 2;
     const drawableHeight = SVG_HEIGHT - SVG_PADDING * 2;
@@ -177,8 +178,8 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
       landLengthMeters,
       landX,
       landY,
-      landWidthPx,
-      landHeightPx,
+      landWidthPx: Math.max(toSafeNumber(data.landWidth), 0) * scale,
+      landHeightPx: Math.max(toSafeNumber(data.landLength), 0) * scale,
       scale
     };
   }, [data]);
@@ -258,10 +259,13 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
           <p className="text-sm text-slate-600">Proyecto ID: {data.projectId}</p>
         </div>
         <div className="text-sm text-slate-600">
-          Terreno: {layout.landWidthMeters.toFixed(2)}m x {layout.landLengthMeters.toFixed(2)}m
+          Terreno: {data.landWidth == null ? "ancho sin definir" : `${data.landWidth.toFixed(2)} m`} × {data.landLength == null ? "largo sin definir" : `${data.landLength.toFixed(2)} m`}
         </div>
       </div>
 
+      <PlanValidationPanel projectId={projectId} report={data.validation} boundary={data.buildableContour ?? []}
+        landWidth={data.landWidth} landLength={data.landLength} rooms={data.rooms} disabled={loading || mutating || showAddRoomModal}
+        onChanged={refreshFloorPlan} onSelectRoom={id => { const room = data.rooms.find(room => room.id === id); if (room) { setSelectedLevelId(room.levelId); setSelectedRoomId(room.id); } }} />
       <ProjectLevelControls projectId={projectId} levels={data.levels} selectedLevelId={selectedLevelId}
         disabled={loading || mutating || showAddRoomModal}
         onSelect={id => { setSelectedLevelId(id); setSelectedRoomId(null); setShowAddRoomModal(false); }}
@@ -297,7 +301,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
               <rect x={0} y={0} width={SVG_WIDTH} height={SVG_HEIGHT} fill="#f8fafc" />
 
 
-              <rect
+              {data.landWidth != null && data.landWidth > 0 && data.landLength != null && data.landLength > 0 && <rect data-testid="land-boundary"
                 x={layout.landX}
                 y={layout.landY}
                 width={layout.landWidthPx}
@@ -305,12 +309,13 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                 fill="#f1f5f9"
                 stroke="#334155"
                 strokeWidth={2}
-              />
+              />}
+              {!!data.buildableContour?.length && <polygon data-testid="buildable-boundary" points={data.buildableContour.map(point => `${layout.landX + point.x * layout.scale},${layout.landY + point.y * layout.scale}`).join(" ")} fill="none" stroke="#b45309" strokeWidth="2" strokeDasharray="10 4" pointerEvents="none"><title>Límite edificable explícito</title></polygon>}
 
               {[...referenceRooms, ...activeRooms].map((room) => {
                 const reference = room.levelId !== selectedLevelId;
-                const roomX = clamp(toSafeNumber(room.positionX), 0, layout.landWidthMeters);
-                const roomY = clamp(toSafeNumber(room.positionY), 0, layout.landLengthMeters);
+                const roomX = toSafeNumber(room.positionX);
+                const roomY = toSafeNumber(room.positionY);
                 const roomWidthMeters = clamp(
                   Math.max(toSafeNumber(room.width), 0),
                   0,
@@ -329,7 +334,8 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                 const labelX = x + width / 2;
                 const labelY = y + height / 2;
                 const isSelected = selectedRoomId === room.id;
-                const style = roomVisualStyle(room, isSelected);
+                const invalid = data.validation?.issues.some(issue => issue.severity === "ERROR" && issue.roomIds.includes(room.id));
+                const style = { ...roomVisualStyle(room, isSelected), ...(invalid ? { stroke: "#b91c1c", strokeWidth: 3 } : {}) };
 
                 return (
                   <g
@@ -357,7 +363,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                       height={Math.max(height, 1)}
                       fill={style.fill}
                       fillOpacity={0.8}
-                      stroke={room.geometryMode === "PHYSICAL_WALLS" ? "#94a3b8" : style.stroke}
+                      stroke={invalid ? style.stroke : room.geometryMode === "PHYSICAL_WALLS" ? "#94a3b8" : style.stroke}
                       strokeWidth={style.strokeWidth}
                       strokeDasharray={room.geometryMode === "PHYSICAL_WALLS" ? "4 5" : style.strokeDasharray}
                       rx={4}

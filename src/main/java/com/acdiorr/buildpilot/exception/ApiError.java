@@ -23,5 +23,7 @@ public class ApiError {
     private String path;
     private LocalDateTime timestamp;
     private List<String> fieldErrors;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.acdiorr.buildpilot.dto.PlanValidationDto validation;
 }
 

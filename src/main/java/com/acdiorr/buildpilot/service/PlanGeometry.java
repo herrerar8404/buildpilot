@@ -12,6 +12,8 @@ import java.util.*;
 public final class PlanGeometry {
     private PlanGeometry() {}
     public static final double EPS=0.0001;
+    // Numerical slack only for distance comparisons, never buffering polygon areas/bounds.
+    public static boolean withinTolerance(double distance){return distance<=EPS+1e-9;}
     private static final GeometryFactory FACTORY=new GeometryFactory();
     public record Edge(int number,BigDecimal x1,BigDecimal y1,BigDecimal x2,BigDecimal y2,BigDecimal length,int interiorSign) {
         public double ux(){return x2.subtract(x1).doubleValue()/Math.hypot(x2.subtract(x1).doubleValue(),y2.subtract(y1).doubleValue());}

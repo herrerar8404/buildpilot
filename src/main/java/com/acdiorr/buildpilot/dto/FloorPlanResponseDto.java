@@ -31,5 +31,7 @@ public class FloorPlanResponseDto {
     private List<ProjectLevelResponseDto> levels;
     private Long selectedLevelId;
     private List<HorizontalSurfaceResponseDto> surfaces;
+    private List<com.acdiorr.buildpilot.entity.PlanVertex> buildableContour;
+    private PlanValidationDto validation;
 }
 

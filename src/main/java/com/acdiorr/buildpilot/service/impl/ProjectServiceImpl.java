@@ -26,6 +26,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final com.acdiorr.buildpilot.service.PhysicalWallService physicalWalls;
     private final com.acdiorr.buildpilot.service.HorizontalSurfaceService horizontalSurfaces;
     private final com.acdiorr.buildpilot.repository.RoomRepository rooms;
+    private final com.acdiorr.buildpilot.service.PlanValidationService planValidation;
 
     @Override
     @Transactional
@@ -63,9 +64,11 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     public ProjectResponseDto updateProject(Long id, ProjectRequestDto request) {
         log.info("Updating project with id: {}", id);
-        Project existing = projectRepository.findById(id)
-                .orElseThrow(() -> new ProjectNotFoundException(id));
+        Project existing = levels.lockProject(id);
+        boolean landChanged=!java.util.Objects.equals(existing.getLandWidth(),request.getLandWidth())
+                || !java.util.Objects.equals(existing.getLandLength(),request.getLandLength());
         projectMapper.updateEntityFromDto(request, existing);
+        if(landChanged) planValidation.requireLand(existing);
         return projectMapper.toResponseDto(projectRepository.save(existing));
     }
 

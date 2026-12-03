@@ -133,7 +133,7 @@ export function RoomEditPanel({ selectedRoom, levels, onUpdateRoom, onDeleteRoom
         </label>
         <RoomForm onContourChange={points => { const b = polygonBounds(points); setValues(previous => previous && ({ ...previous, contour: points, ...(points.length ? { width: String(b.width), length: String(b.length) } : {}) })); }} values={currentValues} onChange={handleChange} disabled={saving || deleting} />
 
-        {error ? <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">{error}</p> : null}
+        {error ? <p role="alert" className="rounded-md bg-red-50 p-2 text-sm text-red-700">{error}</p> : null}
         {feedback ? <p className="rounded-md bg-emerald-50 p-2 text-sm text-emerald-700">{feedback}</p> : null}
 
         <div className="flex flex-wrap justify-between gap-2">

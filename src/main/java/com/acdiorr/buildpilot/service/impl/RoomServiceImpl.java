@@ -29,6 +29,7 @@ public class RoomServiceImpl implements RoomService {
     private final com.acdiorr.buildpilot.service.RoomEstimationService estimation;
     private final com.acdiorr.buildpilot.service.PhysicalWallService physicalWalls;
     private final com.acdiorr.buildpilot.service.HorizontalSurfaceService horizontalSurfaces;
+    private final com.acdiorr.buildpilot.service.PlanValidationService planValidation;
 
     @Override
     @Transactional
@@ -39,6 +40,7 @@ public class RoomServiceImpl implements RoomService {
         Room room = roomMapper.toEntity(request, project);
         room.setLevel(levels.resolve(project, request.getLevelId()));
         validateModel(room);
+        planValidation.requireRoom(room);
         if (room.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS) {
             room.setDoorCount(0); room.setWindowCount(0);
         }
@@ -92,6 +94,7 @@ public class RoomServiceImpl implements RoomService {
         if(contourEdit && existing.getGeometryMode()==com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS)
             physicalWalls.remapContour(existing,oldEdges);
         validateModel(existing);
+        planValidation.requireRoom(existing);
         if (existing.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS)
             physicalWalls.synchronize(existing, false);
         else if (geometryChanged) estimation.synchronize(existing, false);
