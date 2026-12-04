@@ -7,7 +7,7 @@ import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
-@SpringBootTest
+@SpringBootTest(properties="spring.datasource.hikari.schema=public")
 class HorizontalSurfaceMigrationTest {
     @Autowired DataSource dataSource;
     @Test void v19PreservesSharedWallsManualFloorsAndStoredCostsWithoutInventingSurfaces() throws Exception {
