@@ -1,4 +1,5 @@
 import type { Territory } from "../../types/normative";
+export const catalogIdentifierPattern = "[A-Za-z0-9._\\-]{1,80}";
 export const fieldClass = "block w-full rounded border border-slate-300 p-2 text-sm";
 export const buttonClass = "rounded border border-slate-300 px-3 py-2 text-sm disabled:opacity-50";
 export function TerritoryFields({ value, onChange, prefix }: {

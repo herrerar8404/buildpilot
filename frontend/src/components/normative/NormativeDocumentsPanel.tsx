@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { DocumentMetadata, NormativeAudit, NormativeDocument } from "../../types/normative";
 import { initialTerritory } from "../../types/normative";
-import { TerritoryFields, fieldClass, buttonClass } from "./TerritoryFields";
+import { TerritoryFields, fieldClass, buttonClass, catalogIdentifierPattern } from "./TerritoryFields";
 import { catalogApi, downloadDocument } from "./catalogApi";
 const empty: DocumentMetadata = { title: "", issuer: "", territory: initialTerritory, referenceCode: null,
   edition: "", publicationDate: null, amendments: null, effectiveFrom: null, effectiveUntil: null,
@@ -41,7 +41,7 @@ export function NormativeDocumentsPanel({ documents, token, canManage, onSaved }
     <p>Guarda una referencia, adjunta un PDF/texto o solicita una descarga desde un host autorizado. La edición, vigencia y permisos son declaraciones; un documento disponible no activa reglas de cálculo.</p>
     {error && <p role="alert" className="text-red-700">{error}</p>}{message && <p role="status">{message}</p>}
     <form onSubmit={e => { e.preventDefault(); void save(); }}><fieldset disabled={busy || !canManage} className="space-y-3"><legend>Nueva versión documental</legend>
-      <div className="grid gap-2 md:grid-cols-2"><label>Identificador del documento<input required pattern="[A-Za-z0-9._-]{1,80}" maxLength={80} className={fieldClass} value={key} onChange={e => setKey(e.target.value)} /></label>
+      <div className="grid gap-2 md:grid-cols-2"><label>Identificador del documento<input required pattern={catalogIdentifierPattern} maxLength={80} className={fieldClass} value={key} onChange={e => setKey(e.target.value)} /></label>
         {text("title", "Título del documento", 200, true)}{text("issuer", "Organismo emisor", 200, true)}{text("referenceCode", "Código o referencia oficial", 160)}{text("edition", "Edición del documento", 120, true)}
         {date("publicationDate", "Fecha de publicación")}{date("effectiveFrom", "Vigencia declarada desde")}{date("effectiveUntil", "Vigencia declarada hasta")}
       </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { NormativeAudit, NormativeDocument, NormativeProfile, ProfileMetadata, ProfileState } from "../../types/normative";
 import { initialTerritory, profileStateLabel } from "../../types/normative";
-import { TerritoryFields, fieldClass, buttonClass } from "./TerritoryFields";
+import { TerritoryFields, fieldClass, buttonClass, catalogIdentifierPattern } from "./TerritoryFields";
 import { catalogApi } from "./catalogApi";
 const empty: ProfileMetadata = { title: "", territory: initialTerritory, normativeEdition: "", scopeDescription: "",
   maxLevels: 2, uses: ["Vivienda"], capabilities: ["CM1"], documentVersionIds: [], methodRevision: null,
@@ -49,7 +49,7 @@ export function NormativeProfilesPanel({ profiles, documents, token, canManage, 
     <p className="text-sm">La aprobación profesional permanece bloqueada hasta contar con método implementado y validado, evidencia y permisos de revisión. La administración local permite registrar borradores, solicitudes de revisión y retiros.</p>
     {error && <p role="alert" className="text-red-700">{error}</p>}{message && <p role="status">{message}</p>}
     <form onSubmit={e => { e.preventDefault(); void save(); }}><fieldset disabled={busy || !canManage} className="space-y-3"><legend>Nueva versión de perfil</legend>
-      <label>Identificador del perfil<input required pattern="[A-Za-z0-9._-]{1,80}" maxLength={80} className={fieldClass} value={key} onChange={e => setKey(e.target.value)} /></label>
+      <label>Identificador del perfil<input required pattern={catalogIdentifierPattern} maxLength={80} className={fieldClass} value={key} onChange={e => setKey(e.target.value)} /></label>
       {text("title", "Nombre del perfil", 200, true)}{text("normativeEdition", "Edición normativa del perfil", 120, true)}
       <TerritoryFields prefix="del perfil" value={metadata.territory} onChange={territory => setMetadata({ ...metadata, territory })} />
       {text("scopeDescription", "Dominio de aplicación y límites", 4000, true)}

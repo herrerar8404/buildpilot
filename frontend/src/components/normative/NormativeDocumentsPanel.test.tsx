@@ -17,3 +17,10 @@ it("shows failed retrieval without inventing downloadable bytes or checksum",asy
 it("keeps catalog writes disabled without an administrator permission",async()=>{
  await copy(false);expect(screen.getByRole("button",{name:"Guardar versión documental"})).toBeDisabled();expect(screen.getByRole("button",{name:"Copiar referencia a una versión nueva"})).toBeDisabled();expect(mocked).not.toHaveBeenCalled();
 });
+
+it("uses an identifier pattern accepted by modern browser constraint validation",()=>{
+ render(<NormativeDocumentsPanel documents={[]} token="" canManage={false} onSaved={async()=>{}}/>);
+ const pattern=screen.getByLabelText("Identificador del documento").getAttribute("pattern")!;
+ const regex=new RegExp(`^(?:${pattern})$`,"v");
+ expect(regex.test("norm-2026_v1.2")).toBe(true);expect(regex.test("invalid identifier")).toBe(false);
+});
