@@ -22,6 +22,7 @@ public class StructuralRevisionService {
  private final StructuralRevisionRepository revisions;
  private final FloorPlanService floorPlan;
  private final ObjectMapper json;
+ private final NormativeCatalogService normative;
  public record Field(String key,String label,String unit,boolean positive,List<SystemType> systems) {}
  private static final List<SystemType> ALL=List.of(SystemType.values());
  private static final List<SystemType> MASONRY=List.of(SystemType.CM1,SystemType.MX1);
@@ -52,7 +53,7 @@ public class StructuralRevisionService {
   long last=latest.map(StructuralRevision::getRevisionNumber).orElse(0L);
   if(request.expectedRevision()==null || request.expectedRevision()!=last)throw new StructuralConflictException("La versión cambió. Recarga los datos antes de guardar; no se sobrescribe otra captura.");
   Map<String,Object> arch=architecture(projectId);validate(request,arch);
-  Map<String,Object> context=new TreeMap<>();context.put("candidateEngine",Map.of("name","OpenSeesPy","packageVersion","3.8.0.0","state","CANDIDATE_NOT_EXECUTED"));context.put("normativeProfile",null);context.put("methodRevision",null);context.put("approvedCapabilities",List.of());
+  Map<String,Object> context=new TreeMap<>();context.put("candidateEngine",Map.of("name","OpenSeesPy","packageVersion","3.8.0.0","state","CANDIDATE_NOT_EXECUTED"));context.put("projectNormativeContext",normative.snapshot(projectId));context.put("normativeProfile",normative.context(projectId).current().profile());context.put("methodRevision",null);context.put("approvedCapabilities",List.of());
   String inputs=canonical(request),geometry=canonical(arch),contextJson=canonical(context),ih=hash(inputs),ah=hash(geometry);
   var saved=revisions.saveAndFlush(StructuralRevision.builder().project(p).revisionNumber(last+1).architectureEpoch(p.getStructuralEpoch()).schemaVersion(1)
    .ownerIdentity(request.ownerIdentity().trim()).inputJson(inputs).architectureJson(geometry).contextJson(contextJson).inputHash(ih).architectureHash(ah)
@@ -102,15 +103,20 @@ public class StructuralRevisionService {
   var input=json.readValue(r.getInputJson(),StructuralRevisionRequest.class);
   var arch=json.readValue(r.getArchitectureJson(),new TypeReference<Map<String,Object>>(){});
   boolean stale=!r.getId().equals(latestId) || !r.getArchitectureEpoch().equals(p.getStructuralEpoch()) || (current!=null && !r.getArchitectureHash().equals(hash(canonical(current))));
+  var savedContext=json.readValue(r.getContextJson(),new TypeReference<Map<String,Object>>(){});
+  boolean structuredJurisdiction=savedContext.get("projectNormativeContext") instanceof Map<?,?> ctx
+   && ctx.get("location") instanceof Map<?,?> location
+   && location.get("municipality") instanceof String municipality && !municipality.isBlank();
   List<String> pending=new ArrayList<>();
-  if(input.jurisdiction()==null || input.jurisdiction().isBlank())pending.add("Falta definir la jurisdicción inicial.");
+  if((input.jurisdiction()==null || input.jurisdiction().isBlank()) && !structuredJurisdiction)pending.add("Falta declarar la jurisdicción de esta captura; consulta ubicación/perfil del proyecto.");
+  pending.addAll(normative.eligibility(p.getId(),input.system(),input.declaredLevels(),input.occupancy()).reasons());
   pending.add("No existe un perfil normativo ni método de cálculo aprobado para esta versión; la captura no habilita cálculo validado.");
   if(stale)pending.add("Versión desactualizada: conserva el historial y guarda una nueva captura antes de ejecutar.");
   if(arch.get("levels") instanceof List<?> list && list.size()!=input.declaredLevels())pending.add("Los niveles declarados no coinciden con las plantas del plano.");
   for(var f:FIELDS)if(f.systems().contains(input.system()) && input.measurements().stream().noneMatch(m->m.key().equals(f.key())))pending.add("Dato pendiente de método/alcance: "+f.label()+".");
   if(input.sources().stream().anyMatch(s->s.sha256()==null))pending.add("Hay fuentes sin huella documental: su referencia se conserva, sin presentarlas como verificadas.");
   return new StructuralRevisionResponse(r.getId(),r.getRevisionNumber(),r.getSchemaVersion(),r.getOwnerIdentity(),r.getCreatedAt(),r.getArchitectureEpoch(),p.getStructuralEpoch(),r.getInputHash(),r.getArchitectureHash(),r.getSnapshotHash(),stale,
-   input.measurements().stream().anyMatch(m->m.provenance()==Provenance.PRELIMINARY_ASSUMPTION)?"PRELIMINARY_PROPOSAL":"ARCHITECTURAL_DRAFT","NOT_RUN","NOT_CHECKED","UNREVIEWED",input,arch,json.readValue(r.getContextJson(),new TypeReference<Map<String,Object>>(){}),List.copyOf(pending));
+   input.measurements().stream().anyMatch(m->m.provenance()==Provenance.PRELIMINARY_ASSUMPTION)?"PRELIMINARY_PROPOSAL":"ARCHITECTURAL_DRAFT","NOT_RUN","NOT_CHECKED","UNREVIEWED",input,arch,savedContext,List.copyOf(pending));
  }
  private StructuralConflictException invalid(String message){return new StructuralConflictException(message);}
  public String canonical(Object value){return json.writeValueAsString(sort(json.convertValue(value,Object.class)));}

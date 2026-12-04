@@ -8,7 +8,7 @@ const inputClass = "block w-full rounded border border-slate-300 p-2 text-sm";
 const buttonClass = "rounded border border-slate-300 px-3 py-2 text-sm disabled:opacity-50";
 type Draft = Omit<StructuralInput, "expectedRevision" | "measurements"> & { measurements: (Omit<StructuralMeasurement, "value"> & { value: string })[] };
 const empty: Draft = { ownerIdentity: "", system: "CM1", declaredLevels: 1, occupancy: "", location: "", jurisdiction: null, preferences: null, sources: [], measurements: [] };
-export function StructuralDossier({ projectId }: { projectId: number }) {
+export function StructuralDossier({ projectId, contextRevision = 0 }: { projectId: number; contextRevision?: number }) {
   const [history, setHistory] = useState<StructuralRevision[]>([]), [fields, setFields] = useState<StructuralField[]>([]);
   const [draft, setDraft] = useState<Draft>(empty), [selected, setSelected] = useState<StructuralRevision | null>(null);
   const [busy, setBusy] = useState(true), [error, setError] = useState(""), [message, setMessage] = useState("");
@@ -21,6 +21,7 @@ export function StructuralDossier({ projectId }: { projectId: number }) {
     return () => { active = false; };
   }, [projectId]);
   async function refresh() { setBusy(true); setError(""); try { const revisions = await api<StructuralRevision[]>(`/projects/${projectId}/structural-revisions`); setHistory(revisions); setSelected(previous => revisions.find(r => r.id === previous?.id) ?? null); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo cargar el historial."); } finally { setBusy(false); } }
+  useEffect(() => { if (contextRevision > 0) void refresh(); }, [contextRevision]);
   async function save() {
     setBusy(true); setError(""); setMessage("");
     try {
@@ -57,6 +58,7 @@ export function StructuralDossier({ projectId }: { projectId: number }) {
           <label>Jurisdicción propuesta (opcional)<input maxLength={200} className={inputClass} value={draft.jurisdiction ?? ""} onChange={e => setDraft({ ...draft, jurisdiction: e.target.value || null })} /></label>
         </div>
         <label>Preferencias y restricciones<textarea maxLength={2000} className={inputClass} value={draft.preferences ?? ""} onChange={e => setDraft({ ...draft, preferences: e.target.value || null })} /></label>
+        <p className="text-sm">La compatibilidad normativa usa la ubicación estructurada guardada del proyecto. Los textos libres de esta captura se conservan como referencia y no sustituyen su perfil.</p>
         <h3 className="font-semibold">Fuentes de los datos</h3>
         {draft.sources.map((s, index) => <fieldset key={index} className="grid gap-2 rounded border p-3 md:grid-cols-2"><legend>Fuente {index + 1}</legend>
           <label>Identificador interno fuente {index + 1}<input required className={inputClass} maxLength={80} value={s.id} onChange={e => source(index, { id: e.target.value })} /></label>

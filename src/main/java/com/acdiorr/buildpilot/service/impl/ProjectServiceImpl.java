@@ -68,7 +68,9 @@ public class ProjectServiceImpl implements ProjectService {
         Project existing = levels.lockProject(id);
         boolean landChanged=!java.util.Objects.equals(existing.getLandWidth(),request.getLandWidth())
                 || !java.util.Objects.equals(existing.getLandLength(),request.getLandLength());
+        boolean addressChanged=!java.util.Objects.equals(existing.getAddress(),request.getAddress());
         projectMapper.updateEntityFromDto(request, existing);
+        if(addressChanged) structuralChanges.changed(existing);
         if(landChanged) {planValidation.requireLand(existing);structuralChanges.changed(existing);}
         return projectMapper.toResponseDto(projectRepository.save(existing));
     }

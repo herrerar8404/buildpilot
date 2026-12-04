@@ -93,6 +93,8 @@ jobs:
       DB_URL: jdbc:postgresql://localhost:5432/buildpilot_e2e
       DB_USERNAME: buildpilot
       DB_PASSWORD: buildpilot
+      BP_NORMATIVE_ADMIN_TOKEN: bp028-e2e-catalog-token-not-production
+      BP_NORMATIVE_ADMIN_ID: E2E catalog administrator
       E2E_API_URL: http://127.0.0.1:8080
       VITE_DEV_BACKEND_URL: http://127.0.0.1:8080
     steps:

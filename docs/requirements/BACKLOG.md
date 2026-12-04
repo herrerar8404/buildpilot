@@ -56,7 +56,7 @@ Estado al 4 de diciembre de 2026: BP-004 a BP-011 están integrados en main; BP-
 | BP-025 | Cornisas de fachada y molduras decorativas | BP-005, BP-007, BP-019; integración gráfica con BP-023 | Implementable |
 | BP-026 | Banquetas y guarniciones | BP-007, BP-019; validación con BP-009 | Implementable |
 | BP-027 | Escaleras entre niveles | BP-004, BP-007, BP-019; validación con BP-009 | Implementable |
-| BP-028 | Ubicación configurable, documentos y perfiles normativos versionados | Captura/versiones BP-011; criterios de BP-010; consumo en BP-012 a BP-015; permisos con BP-024 | Gestión implementable; habilitación de cálculo condicionada |
+| BP-028 | Ubicación configurable, documentos y perfiles normativos versionados | Captura/versiones BP-011; criterios de BP-010; consumo en BP-012 a BP-015; permisos con BP-024 | Gestión en revisión; cálculo/aprobación profesional condicionados |
 
 BP-013 y BP-014 pueden desarrollarse en cualquier orden después de BP-012. La propuesta completa de la primera versión requiere ambos y BP-015. No se ofrecen sistemas mixtos mediante una simple combinación de resultados independientes.
 
@@ -483,6 +483,8 @@ Criterios de aceptación:
 - Se preservan proyectos anteriores y los huecos de BP-007; no se generan escaleras automáticamente a partir de un hueco existente.
 
 ## BP-028 Ubicación configurable y gestión de perfiles normativos
+
+Implementación de gestión y límites de activación: [BP-028](../BP-028.md). Permisos locales de catálogo; revisión profesional y métodos productivos siguen bloqueados por sus dependencias.
 
 **Resultado:** permitir proyectos en ubicaciones distintas y administrar sus documentos y perfiles de cálculo sin confundir disponibilidad de una norma con una capacidad implementada y validada.
 
