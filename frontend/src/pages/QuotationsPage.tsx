@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, API_BASE, type Quotation } from "../services/estimationService";
+import { api, API_BASE, type Quotation, type QuoteCoverageScope } from "../services/estimationService";
+
+import { QuotationCoveragePanel } from "../components/QuotationCoveragePanel";
 
 export function QuotationsPage() {
   const [params] = useSearchParams();
@@ -10,6 +12,7 @@ export function QuotationsPage() {
   const [labor, setLabor] = useState("0");
   const [indirect, setIndirect] = useState("0");
   const [profit, setProfit] = useState("0");
+  const [scope, setScope] = useState<QuoteCoverageScope | null>(null);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +36,7 @@ export function QuotationsPage() {
     setBusy(true);
     setError("");
     setDirty(false);
+    setScope(null);
     setQuotation(null);
     setLoadedProjectId(null);
     try {
@@ -56,7 +60,8 @@ export function QuotationsPage() {
         const q = (await response.json()) as Quotation;
         if (version !== loadVersion.current) return;
         setQuotation(q);
-        setLabor(String(q.laborCost));
+        setLabor(String(q.legacyLaborCost ?? q.laborCost));
+        setScope(q.coverageScope ?? null);
         setIndirect(String(q.indirectCost));
         setProfit(String(q.profitMargin));
         setNotes(q.notes ?? "");
@@ -76,8 +81,7 @@ export function QuotationsPage() {
     try {
       if (![labor, indirect, profit].every(value => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0))
         throw new Error("Los importes y la utilidad deben ser números positivos o cero");
-      setQuotation(
-        await api<Quotation>(
+      const saved = await api<Quotation>(
           quotation
             ? `/quotations/${quotation.id}`
             : `/projects/${loadedProjectId}/quotation`,
@@ -87,9 +91,13 @@ export function QuotationsPage() {
             indirectCost: Number(indirect),
             profitMargin: Number(profit),
             notes,
+            ...(scope ? { coverageScope: { ...scope, entries: scope.entries.filter(e =>
+              (quotation?.coverageInventory ?? quotation?.rooms ?? []).some(room =>
+                room.elements.some(el => el.id === e.elementId))) } } : {}),
           },
-        ),
-      );
+        );
+      setQuotation(saved);
+      setScope(saved.coverageScope ?? null);
       setDirty(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al guardar");
@@ -165,7 +173,7 @@ export function QuotationsPage() {
               ["Mano de obra", labor, setLabor],
               ["Indirectos", indirect, setIndirect],
               ["Utilidad %", profit, setProfit],
-            ].map(([label, value, setter]) => (
+            ].filter(([label]) => !scope || label !== "Mano de obra").map(([label, value, setter]) => (
               <label key={String(label)}>
                 {String(label)}
                 <input
@@ -183,6 +191,8 @@ export function QuotationsPage() {
               </label>
             ))}
           </div>
+          {scope && <p className="text-sm">En esta cotización, mano de obra y equipo se calculan por partida. El importe global anterior no se suma.</p>}
+          {quotation && <QuotationCoveragePanel quotation={quotation} scope={scope} busy={busy} onChange={s => { setScope(s); setDirty(true); }} />}
           <label className="block">
             Notas
             <textarea
@@ -218,6 +228,7 @@ export function QuotationsPage() {
           </dl>
           <div className="flex flex-wrap gap-6">
             <p>Mano de obra: {money(quotation.laborCost)}</p>
+            {quotation.coverageScope && <p>Equipo: {money(quotation.equipmentCost ?? 0)}</p>}
             <p>Indirectos: {money(quotation.indirectCost)}</p>
             <p>Utilidad guardada ({quotation.profitMargin}%): {money(quotation.profitAmount)}</p>
           </div>
@@ -243,7 +254,7 @@ export function QuotationsPage() {
                       <tbody>{element.materials.map(line => <tr key={line.id} className="border-t border-slate-200">
                         <td className="p-2">{line.name}</td><td className="p-2">{line.unitMeasure}</td>
                         <td className="p-2">{line.requiredQuantity}</td><td className="p-2">{line.wastePercentage ?? 0}</td>
-                        <td className="p-2">{line.finalQuantity}</td><td className="p-2">{money(line.calculatedCost)}</td>
+                        <td className="p-2">{line.finalQuantity}</td><td className="p-2">{line.calculatedCost == null ? "Pendiente" : money(line.calculatedCost)}</td>
                       </tr>)}</tbody>
                     </table></div>
                   )}

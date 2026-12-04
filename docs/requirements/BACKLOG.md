@@ -46,7 +46,7 @@ Estado al 4 de diciembre de 2026: BP-004 a BP-011 están integrados en main; BP-
 | BP-015 | Diseño de estructuras mixtas | BP-013, BP-014 | Condicionado |
 | BP-016 | Generación y comparación de propuestas | BP-015 | Condicionado |
 | BP-017 | Cuantificación y cotización de la propuesta estructural | BP-007, BP-016 | Condicionado |
-| BP-018 | Cobertura y completitud del presupuesto | BP-003 | Implementable |
+| BP-018 | Cobertura y completitud del presupuesto | BP-003 | Implementación en revisión |
 | BP-019 | Recetas con materiales, mano de obra y equipo | BP-003 | Implementable |
 | BP-020 | Operaciones manuales y ajustes a propuestas | BP-005, BP-019 | Implementable |
 | BP-021 | Historial y versiones de cotizaciones | BP-018, BP-019 | Implementable |
@@ -268,6 +268,8 @@ La numeración identifica alcance, no obliga a terminar todo el motor estructura
 Las funciones que requieran autor identificado, acceso compartido o revisión profesional deben integrar BP-024 antes de habilitarse para varios usuarios. En ejecución local con un solo usuario se conserva la identidad explícita del propietario; no se simulan colaboradores ni revisores.
 
 ## BP-018 Cobertura y completitud del presupuesto
+
+Implementación y límites: [BP-018](../BP-018.md).
 
 **Resultado:** distinguir una cotización preliminar de una completa dentro del alcance elegido, sin confundir información faltante con costo cero.
 
