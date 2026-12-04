@@ -36,5 +36,8 @@ public class QuotationRequestDto {
     private BigDecimal profitMargin;
 
     private String notes;
+
+    @jakarta.validation.Valid
+    private QuotationCoverage.Scope coverageScope;
 }
 

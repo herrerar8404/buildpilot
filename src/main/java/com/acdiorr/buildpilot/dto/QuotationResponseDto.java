@@ -27,6 +27,12 @@ public class QuotationResponseDto {
     private BigDecimal totalCost;
     private String notes;
     private BigDecimal profitAmount;
+    private BigDecimal equipmentCost;
+    private BigDecimal legacyLaborCost;
+    private QuotationCoverage.Scope coverageScope;
+    private QuotationCoverage.Summary coverage;
+    @Builder.Default
+    private java.util.List<QuotationRoomDto> coverageInventory = java.util.List.of();
     @Builder.Default
     private java.util.List<QuotationRoomDto> rooms = java.util.List.of();
 

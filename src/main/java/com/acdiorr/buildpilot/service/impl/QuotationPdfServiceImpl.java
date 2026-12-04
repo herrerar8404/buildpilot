@@ -56,6 +56,7 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
             document.setMargins(36, 36, 36, 36);
             addHeader(document);
             addProjectSection(document, project);
+            addCoverage(document, quotation);
             addFinancialSection(document, quotation);
             addBreakdown(document, quotation);
 
@@ -119,6 +120,7 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
 
         addMoneyRow(table, "Material Cost", quotation.getMaterialCost());
         addMoneyRow(table, "Labor Cost", quotation.getLaborCost());
+        if (quotation.getCoverageScope() != null) addMoneyRow(table, "Equipo", quotation.getEquipmentCost());
         addMoneyRow(table, "Indirect Cost", quotation.getIndirectCost());
         addPercentRow(table, "Profit Margin", quotation.getProfitMargin());
         addMoneyRow(table, "Subtotal", quotation.getSubtotal());
@@ -138,6 +140,32 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
                     .setFontSize(10)
                     .setFontColor(new DeviceRgb(73, 80, 87));
             document.add(notes);
+        }
+    }
+
+    private void addCoverage(Document document, QuotationResponseDto quotation) {
+        var coverage = quotation.getCoverage();
+        if (coverage == null) return;
+        document.add(new Paragraph(coverage.complete() ? "COMPLETA DENTRO DEL ALCANCE" : "COTIZACIÓN PRELIMINAR")
+                .setBold().setFontSize(14));
+        var scope = quotation.getCoverageScope();
+        document.add(new Paragraph("Alcance: " + (scope == null || scope.description() == null || scope.description().isBlank()
+                ? "sin definir" : scope.description())).setFontSize(10));
+        document.add(new Paragraph("Este documento no acredita revisión estructural ni cobertura de toda la obra.").setFontSize(9));
+        coverage.pending().forEach(problem -> document.add(new Paragraph("Pendiente: " + problem).setFontSize(9)));
+        for (var item : coverage.items()) {
+            if (item.status() == com.acdiorr.buildpilot.dto.QuotationCoverage.Status.QUOTED) continue;
+            String label = switch (item.status()) {
+                case UNDEFINED -> "Pendiente de definir";
+                case PENDING -> "Pendiente de presupuestar";
+                case EXCLUDED -> "Excluido";
+                case NOT_APPLICABLE -> "No aplica";
+                case QUOTED -> "Presupuestado";
+            };
+            String line = item.location() + " / " + item.work() + " — " + label;
+            if (item.reason() != null && !item.reason().isBlank()) line += ": " + item.reason();
+            document.add(new Paragraph(line).setFontSize(9).setKeepWithNext(!item.pending().isEmpty()));
+            for (String problem : item.pending()) document.add(new Paragraph("• " + problem).setFontSize(9));
         }
     }
 
@@ -170,7 +198,7 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
                     table.addCell(createCell(number(line.requiredQuantity()), false));
                     table.addCell(createCell(number(line.wastePercentage()), false));
                     table.addCell(createCell(number(line.finalQuantity()), false));
-                    table.addCell(createCell(formatMoney(line.calculatedCost()), false));
+                    table.addCell(createCell(line.calculatedCost() == null ? "Pendiente" : formatMoney(line.calculatedCost()), false));
                 }
                 document.add(table.setMarginBottom(10));
             }

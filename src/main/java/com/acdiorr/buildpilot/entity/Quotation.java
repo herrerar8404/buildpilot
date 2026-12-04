@@ -75,6 +75,10 @@ public class Quotation {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "coverage_scope", columnDefinition = "jsonb")
+    private com.acdiorr.buildpilot.dto.QuotationCoverage.Scope coverageScope;
+
     // ── Audit fields ──────────────────────────────────────────────────────────
 
     @Column(name = "created_at", nullable = false, updatable = false)

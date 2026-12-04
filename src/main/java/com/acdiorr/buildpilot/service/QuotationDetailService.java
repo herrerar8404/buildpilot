@@ -30,7 +30,7 @@ public class QuotationDetailService {
                     .map(element -> {
                         var lines = byElement.getOrDefault(element.getId(), List.of()).stream()
                                 .map(this::toLine).toList();
-                        var total = lines.stream().map(QuotationRoomDto.MaterialLine::calculatedCost)
+                        var total = lines.stream().map(QuotationRoomDto.MaterialLine::calculatedCost).filter(java.util.Objects::nonNull)
                                 .reduce(new BigDecimal("0.00"), BigDecimal::add);
                         return new QuotationRoomDto.Element(element.getId(), element.getName(),
                                 element.getElementType().name(),
@@ -47,6 +47,6 @@ public class QuotationDetailService {
         return new QuotationRoomDto.MaterialLine(line.getId(), line.getMaterial().getId(),
                 line.getMaterial().getName(), line.getMaterial().getUnitMeasure().name(),
                 line.getRequiredQuantity(), line.getWastePercentage(), line.getFinalQuantity(),
-                line.getCalculatedCost() == null ? new BigDecimal("0.00") : line.getCalculatedCost());
+                line.getCalculatedCost());
     }
 }

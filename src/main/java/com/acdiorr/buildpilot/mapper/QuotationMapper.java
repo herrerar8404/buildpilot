@@ -18,21 +18,35 @@ public class QuotationMapper {
                 .indirectCost(dto.getIndirectCost())
                 .profitMargin(dto.getProfitMargin())
                 .notes(dto.getNotes())
+                .coverageScope(dto.getCoverageScope())
                 .build();
     }
 
     public QuotationResponseDto toResponseDto(Quotation quotation) {
+        var rooms = details.getRooms(quotation.getProject().getId());
+        var coverage = com.acdiorr.buildpilot.service.QuotationCoverageEvaluator.evaluate(quotation.getCoverageScope(), rooms);
+        return toResponseDto(quotation, rooms, coverage);
+    }
+
+    public QuotationResponseDto toResponseDto(Quotation quotation, java.util.List<com.acdiorr.buildpilot.dto.QuotationRoomDto> rooms,
+                                               com.acdiorr.buildpilot.dto.QuotationCoverage.Evaluation eval) {
+        boolean scoped = quotation.getCoverageScope() != null;
         return QuotationResponseDto.builder()
                 .id(quotation.getId())
                 .materialCost(quotation.getMaterialCost())
-                .laborCost(quotation.getLaborCost())
+                .laborCost(scoped ? eval.laborCost() : quotation.getLaborCost())
+                .legacyLaborCost(quotation.getLaborCost())
+                .equipmentCost(eval.equipmentCost())
+                .coverageScope(quotation.getCoverageScope())
+                .coverage(eval.summary())
+                .coverageInventory(rooms)
                 .indirectCost(quotation.getIndirectCost())
                 .profitMargin(quotation.getProfitMargin())
                 .subtotal(quotation.getSubtotal())
                 .totalCost(quotation.getTotalCost())
                 .notes(quotation.getNotes())
                 .profitAmount(quotation.getTotalCost().subtract(quotation.getSubtotal()))
-                .rooms(details.getRooms(quotation.getProject().getId()))
+                .rooms(eval.pricedRooms())
                 .createdAt(quotation.getCreatedAt())
                 .updatedAt(quotation.getUpdatedAt())
                 .projectId(quotation.getProject().getId())
@@ -45,6 +59,7 @@ public class QuotationMapper {
         existing.setIndirectCost(dto.getIndirectCost());
         existing.setProfitMargin(dto.getProfitMargin());
         existing.setNotes(dto.getNotes());
+        if (dto.getCoverageScope() != null) existing.setCoverageScope(dto.getCoverageScope());
     }
 }
 

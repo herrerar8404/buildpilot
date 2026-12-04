@@ -53,7 +53,43 @@ export interface Template {
   unitType: string;
   templateMaterialsCount: number;
 }
+export interface QuoteResource {
+  required: boolean | null;
+  quantity: number | null;
+  unit: string | null;
+  unitPrice: number | null;
+}
+export interface QuoteCoverageEntry {
+  elementId: number;
+  disposition: "INCLUDED" | "EXCLUDED" | "NOT_APPLICABLE";
+  reason?: string | null;
+  basisQuantity: number | null;
+  materialsRequired?: boolean | null;
+  labor?: QuoteResource | null;
+  equipment?: QuoteResource | null;
+}
+export interface QuoteCoverageScope {
+  description: string | null;
+  entries: QuoteCoverageEntry[];
+}
+export interface QuoteCoverageSummary {
+  complete: boolean;
+  pending: string[];
+  items: {
+    elementId: number;
+    location: string;
+    work: string;
+    status: "UNDEFINED" | "PENDING" | "QUOTED" | "EXCLUDED" | "NOT_APPLICABLE";
+    pending: string[];
+    reason: string | null;
+  }[];
+}
 export interface Quotation {
+  equipmentCost?: number;
+  legacyLaborCost?: number;
+  coverageScope?: QuoteCoverageScope | null;
+  coverage?: QuoteCoverageSummary;
+  coverageInventory?: QuotationRoom[];
   profitAmount: number;
   rooms: QuotationRoom[];
   id: number;
@@ -88,7 +124,7 @@ export interface QuotationRoom {
       requiredQuantity: number;
       wastePercentage: number | null;
       finalQuantity: number;
-      calculatedCost: number;
+      calculatedCost: number | null;
     }[];
   }[];
 }

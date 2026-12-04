@@ -34,6 +34,7 @@ public class QuotationServiceImpl implements QuotationService {
     private final ProjectRepository projectRepository;
     private final ElementMaterialRepository elementMaterialRepository;
     private final QuotationMapper quotationMapper;
+    private final com.acdiorr.buildpilot.service.QuotationDetailService details;
 
     @Override
     @Transactional
@@ -48,10 +49,7 @@ public class QuotationServiceImpl implements QuotationService {
         }
 
         Quotation quotation = quotationMapper.toEntity(request, project);
-        applyFinancialCalculations(quotation, projectId);
-
-        Quotation saved = quotationRepository.save(quotation);
-        return quotationMapper.toResponseDto(saved);
+        return calculateAndSave(quotation, projectId, true);
     }
 
     @Override
@@ -73,8 +71,7 @@ public class QuotationServiceImpl implements QuotationService {
         log.info("Fetching quotation id: {}", id);
         Quotation quotation = quotationRepository.findById(id)
                 .orElseThrow(() -> new QuotationNotFoundException(id));
-        applyFinancialCalculations(quotation, quotation.getProject().getId());
-        return quotationMapper.toResponseDto(quotationRepository.save(quotation));
+        return calculateAndSave(quotation, quotation.getProject().getId(), false);
     }
 
     @Override
@@ -85,10 +82,7 @@ public class QuotationServiceImpl implements QuotationService {
                 .orElseThrow(() -> new QuotationNotFoundException(id));
 
         quotationMapper.updateEntityFromDto(request, existing);
-        applyFinancialCalculations(existing, existing.getProject().getId());
-
-        Quotation saved = quotationRepository.save(existing);
-        return quotationMapper.toResponseDto(saved);
+        return calculateAndSave(existing, existing.getProject().getId(), request.getCoverageScope() != null);
     }
 
     @Override
@@ -97,11 +91,7 @@ public class QuotationServiceImpl implements QuotationService {
         log.info("Recalculating quotation for project id={} if it exists", projectId);
 
         return quotationRepository.findByProjectId(projectId)
-                .map(quotation -> {
-                    applyFinancialCalculations(quotation, projectId);
-                    Quotation saved = quotationRepository.save(quotation);
-                    return quotationMapper.toResponseDto(saved);
-                });
+                .map(quotation -> calculateAndSave(quotation, projectId, false));
     }
 
     @Override
@@ -114,14 +104,36 @@ public class QuotationServiceImpl implements QuotationService {
         quotationRepository.deleteById(id);
     }
 
-    private void applyFinancialCalculations(Quotation quotation, Long projectId) {
-        BigDecimal materialCost = elementMaterialRepository.sumCalculatedCostByProjectId(projectId);
+    private QuotationResponseDto calculateAndSave(Quotation quotation, Long projectId, boolean validateScope) {
+        if (quotation.getCoverageScope() == null) {
+            applyFinancialCalculations(quotation, elementMaterialRepository.sumCalculatedCostByProjectId(projectId),
+                    quotation.getLaborCost(), BigDecimal.ZERO);
+            return quotationMapper.toResponseDto(quotationRepository.save(quotation));
+        }
+        var rooms = details.getRooms(projectId);
+        if (validateScope) {
+            var available = rooms.stream().flatMap(room -> room.elements().stream())
+                    .map(com.acdiorr.buildpilot.dto.QuotationRoomDto.Element::id)
+                    .collect(java.util.stream.Collectors.toSet());
+            var seen = new java.util.HashSet<Long>();
+            for (var entry : quotation.getCoverageScope().entries()) {
+                if (!available.contains(entry.elementId()) || !seen.add(entry.elementId()))
+                    throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                            "Elemento de cobertura desconocido o duplicado: " + entry.elementId());
+            }
+        }
+        var eval = com.acdiorr.buildpilot.service.QuotationCoverageEvaluator.evaluate(quotation.getCoverageScope(), rooms);
+        applyFinancialCalculations(quotation, eval.materialCost(), eval.laborCost(), eval.equipmentCost());
+        return quotationMapper.toResponseDto(quotationRepository.save(quotation), rooms, eval);
+    }
+
+    private void applyFinancialCalculations(Quotation quotation, BigDecimal materialCost, BigDecimal scopedLabor, BigDecimal equipmentCost) {
         if (materialCost == null) {
             materialCost = BigDecimal.ZERO;
         }
         materialCost = materialCost.setScale(MONEY_SCALE, ROUNDING);
 
-        BigDecimal laborCost = normalizeMoney(quotation.getLaborCost());
+        BigDecimal laborCost = normalizeMoney(scopedLabor);
         BigDecimal indirectCost = normalizeMoney(quotation.getIndirectCost());
         BigDecimal profitMargin = quotation.getProfitMargin() == null
                 ? BigDecimal.ZERO
@@ -129,6 +141,7 @@ public class QuotationServiceImpl implements QuotationService {
 
         BigDecimal subtotal = materialCost
                 .add(laborCost)
+                .add(equipmentCost)
                 .add(indirectCost)
                 .setScale(MONEY_SCALE, ROUNDING);
 
@@ -141,8 +154,12 @@ public class QuotationServiceImpl implements QuotationService {
                 .add(profitAmount)
                 .setScale(MONEY_SCALE, ROUNDING);
 
+        if (quotation.getCoverageScope() != null && totalCost.compareTo(new BigDecimal("999999999999.99")) > 0)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "El total de la cotización excede el límite monetario permitido.");
+
         quotation.setMaterialCost(materialCost);
-        quotation.setLaborCost(laborCost);
+        quotation.setLaborCost(normalizeMoney(quotation.getLaborCost()));
         quotation.setIndirectCost(indirectCost);
         quotation.setProfitMargin(profitMargin.setScale(2, ROUNDING));
         quotation.setSubtotal(subtotal);
