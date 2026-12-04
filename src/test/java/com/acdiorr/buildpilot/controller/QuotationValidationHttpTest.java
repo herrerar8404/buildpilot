@@ -48,7 +48,7 @@ class QuotationValidationHttpTest {
         var quotation = Quotation.builder().id(2L).project(project)
                 .laborCost(BigDecimal.ZERO).indirectCost(BigDecimal.ZERO).profitMargin(BigDecimal.ZERO).build();
         when(projects.findById(1L)).thenReturn(Optional.of(project));
-        when(quotations.findById(2L)).thenReturn(Optional.of(quotation));
+        when(quotations.findLockedById(2L)).thenReturn(Optional.of(quotation));
         when(mapper.toEntity(any(), any())).thenAnswer(invocation -> {
             QuotationRequestDto request = invocation.getArgument(0);
             quotation.setCoverageScope(request.getCoverageScope());
@@ -98,7 +98,7 @@ class QuotationValidationHttpTest {
 
     @Test
     void unexpectedFailuresStillReturnGenericInternalServerError() throws Exception {
-        when(quotations.findById(2L)).thenThrow(new IllegalStateException("private database detail"));
+        when(quotations.findLockedById(2L)).thenThrow(new IllegalStateException("private database detail"));
         mvc.perform(get("/api/v1/quotations/2"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message").value("An unexpected error occurred"));

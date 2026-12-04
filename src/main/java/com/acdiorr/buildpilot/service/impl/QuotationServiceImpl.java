@@ -70,7 +70,7 @@ public class QuotationServiceImpl implements QuotationService {
     @Transactional
     public QuotationResponseDto getById(Long id) {
         log.info("Fetching quotation id: {}", id);
-        Quotation quotation = quotationRepository.findById(id)
+        Quotation quotation = quotationRepository.findLockedById(id)
                 .orElseThrow(() -> new QuotationNotFoundException(id));
         return calculateAndSave(quotation, quotation.getProject().getId(), false);
     }
@@ -79,7 +79,7 @@ public class QuotationServiceImpl implements QuotationService {
     @Transactional
     public QuotationResponseDto updateQuotation(Long id, QuotationRequestDto request) {
         log.info("Updating quotation id: {}", id);
-        Quotation existing = quotationRepository.findById(id)
+        Quotation existing = quotationRepository.findLockedById(id)
                 .orElseThrow(() -> new QuotationNotFoundException(id));
 
         quotationMapper.updateEntityFromDto(request, existing);
@@ -91,7 +91,7 @@ public class QuotationServiceImpl implements QuotationService {
     public Optional<QuotationResponseDto> recalculateProjectQuotationIfExists(Long projectId) {
         log.info("Recalculating quotation for project id={} if it exists", projectId);
 
-        return quotationRepository.findByProjectId(projectId)
+        return quotationRepository.findLockedByProjectId(projectId)
                 .map(quotation -> calculateAndSave(quotation, projectId, false));
     }
 
@@ -99,7 +99,7 @@ public class QuotationServiceImpl implements QuotationService {
     @Transactional
     public void deleteQuotation(Long id) {
         log.info("Deleting quotation id: {}", id);
-        if (!quotationRepository.existsById(id)) {
+        if (quotationRepository.findLockedById(id).isEmpty()) {
             throw new QuotationNotFoundException(id);
         }
         quotationRepository.deleteById(id);

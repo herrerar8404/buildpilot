@@ -80,6 +80,7 @@ public class ProjectServiceImpl implements ProjectService {
     public void deleteProject(Long id) {
         log.info("Deleting project with id: {}", id);
         Project project = levels.lockProject(id);
+        if(projectRepository.hasCommercialVersions(id)) throw new com.acdiorr.buildpilot.exception.QuotationValidationException("El proyecto conserva versiones comerciales inmutables; no puede eliminarse con su historial.");
         horizontalSurfaces.prepareRoomDeletion(id,rooms.findByProjectId(id).stream().map(com.acdiorr.buildpilot.entity.Room::getId).collect(java.util.stream.Collectors.toSet()));
         physicalWalls.prepareRoomDeletion(rooms.findByProjectId(id).stream().map(com.acdiorr.buildpilot.entity.Room::getId)
                 .collect(java.util.stream.Collectors.toSet()));
