@@ -108,7 +108,7 @@ public class PhysicalWallService {
         if (wall.getSharedRoom() != null)
             throw new PhysicalWallConflictException("Desvincula primero el muro compartido; eliminarlo afectaría a otra habitación.");
         var components = elements.findByPhysicalWallIdOrderById(wallId);
-        if (!deleteMaterials && components.stream().anyMatch(e -> materials.existsByConstructionElementId(e.getId())))
+        if (!deleteMaterials && components.stream().anyMatch(e -> materials.existsByConstructionElementId(e.getId())||elements.existsRecipeUse(e.getId())))
             throw new PhysicalWallConflictException("El muro tiene materiales. Confirma deleteMaterials=true para eliminar el muro y sus materiales.");
         elements.deleteAll(components); elements.flush();
         walls.delete(wall); walls.flush();
@@ -145,6 +145,7 @@ public class PhysicalWallService {
                 elements.save(target);
                 if (areaChanged || reprice) {
                     for (ElementMaterial material : materials.findByConstructionElementId(target.getId())) {
+                        if(material.isManualQuantity()) continue;
                         materialService.updateElementMaterial(material.getId(), ElementMaterialRequestDto.builder()
                                 .requiredQuantity(area.multiply(material.getPerformancePerM2()).setScale(4, RoundingMode.HALF_UP))
                                 .performancePerM2(material.getPerformancePerM2()).wastePercentage(material.getWastePercentage())
@@ -170,6 +171,13 @@ public class PhysicalWallService {
         room.setWallCount(all.size());
         room.setDoorCount((int) all.stream().flatMap(w -> w.getOpenings().stream()).filter(o -> o.getType() == RoomOpening.OpeningType.DOOR).count());
         room.setWindowCount((int) all.stream().flatMap(w -> w.getOpenings().stream()).filter(o -> o.getType() == RoomOpening.OpeningType.WINDOW).count());
+    }
+
+    private void requireResolvedAdjustments(PhysicalWall wall) {
+        for(var e:elements.findByPhysicalWallIdOrderById(wall.getId())) {
+            if(elements.existsRecipeUse(e.getId()) || materials.findByConstructionElementId(e.getId()).stream().anyMatch(m->m.isManualQuantity()||m.getUnitPriceOverride()!=null))
+                throw new PhysicalWallConflictException("El muro tiene ajustes manuales o recetas aplicadas. Revisa sus efectos y resuelve esos vínculos antes de dividir o fusionar el componente; no se reemplazan automáticamente.");
+        }
     }
 
     /** Manual, transactional linking. The source body is authoritative; conflicting recipes are never summed. */
@@ -212,6 +220,8 @@ public class PhysicalWallService {
             if (hasMaterials(component(receiver, PhysicalWall.Component.BODY)) || hasMaterials(component(receiver, PhysicalWall.Component.FACE_B)))
                 throw new PhysicalWallConflictException("El destino tiene materiales comunes o de su cara opuesta. Concilia esas recetas antes de conservar un único cuerpo.");
         }
+        requireResolvedAdjustments(wall);
+        if(receiver!=null) requireResolvedAdjustments(receiver);
         split(wall, request.from(), request.length());
         if (receiver != null) {
             split(receiver, request.targetOffset().subtract(receiver.getOffset()), request.length());

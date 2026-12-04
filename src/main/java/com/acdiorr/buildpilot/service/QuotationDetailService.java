@@ -50,6 +50,6 @@ public class QuotationDetailService {
         return new QuotationRoomDto.MaterialLine(line.getId(), line.getMaterial().getId(),
                 line.getMaterial().getName(), line.getMaterial().getUnitMeasure().name(),
                 line.getRequiredQuantity(), line.getWastePercentage(), line.getFinalQuantity(),
-                line.getCalculatedCost());
+                line.getCalculatedCost(),line.getQuantityMode()==null?null:line.getQuantityMode().name(),line.getQuantityProvenance(),line.getUnitPriceOverride());
     }
 }

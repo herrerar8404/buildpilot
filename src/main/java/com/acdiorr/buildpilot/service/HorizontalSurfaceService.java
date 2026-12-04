@@ -97,7 +97,7 @@ public class HorizontalSurfaceService {
     }
     private void remove(HorizontalSurface surface,boolean confirmed) {
         var current=elements.findByHorizontalSurfaceIdOrderById(surface.getId());
-        if(!confirmed && current.stream().anyMatch(e -> materials.existsByConstructionElementId(e.getId())))
+        if(!confirmed && current.stream().anyMatch(e -> (materials.existsByConstructionElementId(e.getId())||elements.existsRecipeUse(e.getId()))))
             throw conflict("La superficie tiene materiales. Confirma deleteMaterials=true para eliminarla con sus acabados.");
         elements.deleteAll(current); elements.flush(); surfaces.delete(surface); surfaces.flush();
     }
@@ -106,7 +106,7 @@ public class HorizontalSurfaceService {
         Set<Long> ids=removed.stream().map(SurfaceAttachment::getId).collect(java.util.stream.Collectors.toSet());
         var finish=elements.findByHorizontalSurfaceIdOrderById(surface.getId()).stream()
                 .filter(e -> e.getSurfaceAttachment()!=null && ids.contains(e.getSurfaceAttachment().getId())).toList();
-        if(!confirmed && finish.stream().anyMatch(e -> materials.existsByConstructionElementId(e.getId())))
+        if(!confirmed && finish.stream().anyMatch(e -> (materials.existsByConstructionElementId(e.getId())||elements.existsRecipeUse(e.getId()))))
             throw conflict("La relación tiene acabados presupuestados. Confirma deleteMaterials=true para quitarlos.");
         elements.deleteAll(finish); elements.flush(); surface.getAttachments().removeAll(removed);
     }
@@ -161,7 +161,7 @@ public class HorizontalSurfaceService {
     private void synchronizeElement(ConstructionElement target,Room room,String name,ElementType type,BigDecimal area,boolean reprice) {
         boolean changed=target.getCalculatedArea()==null || target.getCalculatedArea().compareTo(area)!=0;
         target.setRoom(room);target.setName(name);target.setElementType(type);target.setUnitMeasure(UnitMeasure.M2);target.setQuantity(area);target.setCalculatedArea(area);elements.save(target);
-        if(changed || reprice) for(ElementMaterial line:materials.findByConstructionElementId(target.getId()))
+        if(changed || reprice) for(ElementMaterial line:materials.findByConstructionElementId(target.getId())) if(!line.isManualQuantity())
             materialService.updateElementMaterial(line.getId(),ElementMaterialRequestDto.builder().requiredQuantity(area.multiply(line.getPerformancePerM2()).setScale(4,RoundingMode.HALF_UP))
                     .performancePerM2(line.getPerformancePerM2()).wastePercentage(line.getWastePercentage()).notes(line.getNotes()).build());
     }

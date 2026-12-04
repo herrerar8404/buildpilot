@@ -1,3 +1,4 @@
+import { OperationsPage } from "./pages/OperationsPage";
 import { RecipesPage } from "./pages/RecipesPage";
 import { NormativePage } from "./pages/NormativePage";
 import { StructurePage } from "./pages/StructurePage";
@@ -18,6 +19,7 @@ export default function App() {
         <Route path="/structure" element={<StructurePage />} />
         <Route path="/structure/:projectId" element={<StructurePage />} />
         <Route path="/normative" element={<NormativePage />} />
+        <Route path="/operations" element={<OperationsPage />} />
         <Route path="/recipes" element={<RecipesPage />} />
         <Route path="/materials" element={<MaterialsPage />} />
         <Route path="/quotations" element={<QuotationsPage />} />
