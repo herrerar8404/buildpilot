@@ -28,7 +28,7 @@ BP-001 a BP-003 conservan sus identificadores y alcance. Este documento no afirm
 
 ## Índice y secuencia
 
-Estado al actualizar este documento: BP-004 a BP-009 están integrados en main, con CI aprobado después del merge de BP-009. BP-010 entrega estudio técnico y experimento reproducible en una rama de revisión; su cierre permanece condicionado a jurisdicción/perfil normativo y revisión especializada; una eventual distribución comercial requiere resolver además su licencia, sin habilitar cálculo estructural; ver `docs/BP-010.md`. BP-011 entrega captura e historial inmutable en una rama de revisión; sus capacidades de método siguen condicionadas a BP-010. BP-012 entrega preparación de cargas en borrador y continúa abierto; BP-013 entrega expediente de mampostería en borrador y continúa abierto; BP-014 a BP-027 permanecen pendientes. «Implementable» significa que ya hay alcance funcional suficiente, sujeto a completar sus dependencias. «Investigación» produce una especificación técnica verificable. «Condicionado» requiere primero los resultados de esa investigación y la validación del motor correspondiente.
+Estado al 4 de diciembre de 2026: BP-004 a BP-011 están integrados en main; BP-010 conserva pendientes de perfil normativo y validación especializada. Los avances parciales de BP-012 (inventario de cargas) y BP-013 (expediente de mampostería) también están integrados, sin análisis global ni diseño habilitados. Sombrerete, Zacatecas, es la jurisdicción inicial confirmada por el propietario; ver [decisión y perfil pendiente](../structural/SOMBRERETE_PROFILE.md). BP-012/BP-013 siguen abiertos y BP-014 a BP-027 pendientes. Una eventual distribución comercial requiere resolver las licencias correspondientes. «Implementable» indica alcance funcional suficiente sujeto a dependencias; «Investigación» produce especificación verificable; «Condicionado» requiere investigación y validación del método.
 
 | Código | Entrega | Depende de | Preparación |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ Estado al actualizar este documento: BP-004 a BP-009 están integrados en main, 
 | BP-008 | Contornos irregulares y espacios abiertos | BP-005 | Implementable |
 | BP-009 | Validación geométrica integral del plano | BP-006, BP-007, BP-008 | Implementable |
 | BP-010 | Especificación y selección del motor estructural | Ninguna; puede adelantarse | Investigación |
-| BP-011 | Datos estructurales y versiones de cálculo | BP-009, BP-010 | Captura/versiones en revisión; método condicionado |
+| BP-011 | Datos estructurales y versiones de cálculo | BP-009, BP-010 | Captura/versiones integrada; método condicionado |
 | BP-012 | Análisis global y cargas del edificio | BP-011 | Condicionado |
 | BP-013 | Diseño de mampostería confinada | BP-012 | Condicionado |
 | BP-014 | Diseño de marcos de concreto armado | BP-012 | Condicionado |
