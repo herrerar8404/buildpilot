@@ -7,6 +7,7 @@ import com.acdiorr.buildpilot.entity.Quotation;
 import com.acdiorr.buildpilot.exception.DuplicateQuotationException;
 import com.acdiorr.buildpilot.exception.ProjectNotFoundException;
 import com.acdiorr.buildpilot.exception.QuotationNotFoundException;
+import com.acdiorr.buildpilot.exception.QuotationValidationException;
 import com.acdiorr.buildpilot.mapper.QuotationMapper;
 import com.acdiorr.buildpilot.repository.ElementMaterialRepository;
 import com.acdiorr.buildpilot.repository.ProjectRepository;
@@ -118,7 +119,7 @@ public class QuotationServiceImpl implements QuotationService {
             var seen = new java.util.HashSet<Long>();
             for (var entry : quotation.getCoverageScope().entries()) {
                 if (!available.contains(entry.elementId()) || !seen.add(entry.elementId()))
-                    throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                    throw new QuotationValidationException(
                             "Elemento de cobertura desconocido o duplicado: " + entry.elementId());
             }
         }
@@ -155,7 +156,7 @@ public class QuotationServiceImpl implements QuotationService {
                 .setScale(MONEY_SCALE, ROUNDING);
 
         if (quotation.getCoverageScope() != null && totalCost.compareTo(new BigDecimal("999999999999.99")) > 0)
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
+            throw new QuotationValidationException(
                     "El total de la cotización excede el límite monetario permitido.");
 
         quotation.setMaterialCost(materialCost);

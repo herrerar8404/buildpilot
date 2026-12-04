@@ -19,6 +19,12 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(QuotationValidationException.class)
+    public ResponseEntity<ApiError> handleQuotationValidation(
+            QuotationValidationException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
+    }
+
     @ExceptionHandler(NormativeAccessException.class)
     public ResponseEntity<ApiError> normativeForbidden(NormativeAccessException ex,HttpServletRequest request){return buildResponse(HttpStatus.FORBIDDEN,ex.getMessage(),request,null);}
 
