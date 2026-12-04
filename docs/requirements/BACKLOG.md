@@ -329,6 +329,8 @@ Criterios de aceptación:
 
 ## BP-021 Historial y versiones comerciales
 
+Implementación: [guía funcional BP-021](../BP-021.md).
+
 **Resultado:** conservar lo cotizado aunque cambien después el proyecto, las recetas o el catálogo.
 
 Criterios de aceptación:

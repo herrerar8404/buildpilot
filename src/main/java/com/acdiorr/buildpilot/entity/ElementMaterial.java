@@ -62,6 +62,8 @@ public class ElementMaterial {
     private QuantityMode quantityMode;
     @Column(name="quantity_provenance",length=500) private String quantityProvenance;
     @Column(name="unit_price_override",precision=12,scale=2) private BigDecimal unitPriceOverride;
+    @Column(name="estimated_unit_price",precision=12,scale=2) private BigDecimal estimatedUnitPrice;
+    @Column(name="basis_area",precision=14,scale=4) private BigDecimal basisArea;
     public boolean isManualQuantity() { return quantityMode==QuantityMode.MANUAL; }
 
 
