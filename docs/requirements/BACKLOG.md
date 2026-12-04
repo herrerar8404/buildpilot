@@ -56,6 +56,7 @@ Estado al actualizar este documento: BP-004 a BP-009 están integrados en main, 
 | BP-025 | Cornisas de fachada y molduras decorativas | BP-005, BP-007, BP-019; integración gráfica con BP-023 | Implementable |
 | BP-026 | Banquetas y guarniciones | BP-007, BP-019; validación con BP-009 | Implementable |
 | BP-027 | Escaleras entre niveles | BP-004, BP-007, BP-019; validación con BP-009 | Implementable |
+| BP-028 | Ubicación configurable, documentos y perfiles normativos versionados | Captura/versiones BP-011; criterios de BP-010; consumo en BP-012 a BP-015; permisos con BP-024 | Gestión implementable; habilitación de cálculo condicionada |
 
 BP-013 y BP-014 pueden desarrollarse en cualquier orden después de BP-012. La propuesta completa de la primera versión requiere ambos y BP-015. No se ofrecen sistemas mixtos mediante una simple combinación de resultados independientes.
 
@@ -480,6 +481,46 @@ Criterios de aceptación:
 - Cambiar una elevación de nivel o geometría relacionada exige conservar una conexión válida o explicar el conflicto. Se recalculan cantidades derivadas y se invalidan los resultados estructurales afectados; se conservan ajustes manuales, historial y versiones comerciales según BP-011 y BP-020 a BP-022. No se eliminan vínculos presupuestados sin informar sus efectos.
 - Geometría y presupuesto pueden capturarse antes del cálculo estructural. El dimensionamiento de la escalera y sus apoyos solo se ofrece si BP-010 a BP-017 incorporan y validan esa capacidad expresamente; los casos no soportados permanecen pendientes de revisión, sin anunciar una estructura comprobada. La revisión identificada se integra con BP-024.
 - Se preservan proyectos anteriores y los huecos de BP-007; no se generan escaleras automáticamente a partir de un hueco existente.
+
+## BP-028 Ubicación configurable y gestión de perfiles normativos
+
+**Resultado:** permitir proyectos en ubicaciones distintas y administrar sus documentos y perfiles de cálculo sin confundir disponibilidad de una norma con una capacidad implementada y validada.
+
+Configuración inicial acordada: **Sombrerete, Zacatecas, México**. Es la ubicación sugerida para comenzar, no una restricción global ni la asignación automática de normativa a todos los proyectos. Este ticket registra un requerimiento; no habilita el motor de cálculo.
+
+Alcance: ubicación por proyecto; catálogo de documentos descargables o adjuntos con procedencia; perfiles normativos versionados y selección de un perfil compatible por capacidad. Se conservan tres entidades distintas: ubicación, documento de referencia y reglas de cálculo implementadas.
+
+Criterios de aceptación:
+
+1. **Ubicación por proyecto.** Capturar país, estado/provincia, municipio/localidad y dirección o referencia del sitio; coordenadas geográficas opcionales mientras no las exija el método. Se permiten ubicaciones sin perfil soportado. Los campos desconocidos permanecen pendientes; no se infieren coordenadas, suelo, sismicidad o viento a partir del nombre municipal. Validar coherencia de campos y rangos de coordenadas; no exigir un servicio de geocodificación para la captura manual.
+2. **Configuración inicial y proyectos existentes.** Sombrerete se ofrece como sugerencia visible para proyectos nuevos y puede cambiarse. Los proyectos existentes no se reubican automáticamente. La dirección libre actual se preserva y puede completarse con datos estructurados sin inventar valores ni perder historial.
+3. **Documentos de referencia.** Permitir descarga desde una fuente autorizada y carga manual de archivos, con título, organismo emisor, jurisdicción declarada, identificador, edición, publicación, reformas y vigencia cuando estén comprobadas. Registrar URL/origen, fecha de obtención, responsable y SHA-256 de los bytes almacenados. Distinguir metadatos declarados de verificados; publicación, fecha de descarga y vigencia no se tratan como equivalentes.
+4. **Disponibilidad y condiciones de uso.** Conservar referencia o enlace cuando no esté permitido almacenar o redistribuir el documento. Descargar/adjuntar un archivo no concede derechos adicionales. Si falla la descarga, cambia el contenido o no se puede verificar la fuente, registrar el motivo y conservar la referencia; no sustituir el archivo ni su huella silenciosamente. No se incluye compra automática de normas o acceso a servicios de pago.
+5. **Biblioteca e historial documental.** Consultar, filtrar y descargar los documentos disponibles con su edición, fuente y estado. Una revisión nueva conserva la anterior y su huella; dos documentos con el mismo nombre no se consideran automáticamente equivalentes. Archivos referenciados por un cálculo deben conservarse conforme a sus derechos de uso; si solo se permite enlace, mantener metadatos y huella cuando haya sido posible obtenerla y señalar los límites de reproducción, sin prometer disponibilidad externa permanente.
+6. **Perfil de cálculo explícito.** Cada versión identifica jurisdicción y ámbito territorial, documentos/ediciones exactos, cláusulas implementadas y excluidas, capacidades CM1/RC1/MX1 u otras expresamente habilitadas, límites de niveles/geometría/uso, entradas y unidades, método y versiones de motor/código, referencias de validación y responsable de revisión. No basta un nombre como «norma mexicana» o «última versión».
+7. **Estados y aprobación.** Distinguir BORRADOR, EN_REVISION, APROBADO y RETIRADO por versión y capacidad. La aprobación exige evidencia y revisión identificada según BP-010/BP-024; descargar un PDF, capturar un nombre de responsable o aprobar CI no la produce. Conservar el contenido de cada versión y una bitácora de transiciones, responsables y motivos. No ofrecer aprobación profesional anónima antes de disponer de identidad y permisos adecuados.
+8. **Compatibilidad territorial y técnica.** Al elegir ubicación, mostrar perfiles candidatos y por qué son o no compatibles. La selección requiere confirmar el perfil y edición; no aplicar automáticamente CDMX a Sombrerete ni otro municipio por cercanía o similitud. Si una localidad requiere varias disposiciones, el perfil registra el conjunto y resuelve expresamente superposiciones, remisiones y excepciones; las ambigüedades quedan pendientes, sin elegir la regla menos exigente por defecto.
+9. **Bloqueo por capacidad.** Autorizar una ejecución estructural solo si el perfil, su capacidad y método están aprobados y disponibles para la ubicación y datos del proyecto. Perfil inexistente, retirado, incompleto o fuera de dominio produce un pendiente o motivo de bloqueo; nunca resultados de cumplimiento simulados. Aprobar marcos no habilita mampostería o un sistema mixto automáticamente. Una capacidad aprobada pero aún no implementada en el producto tampoco permite ejecutar.
+10. **Plano y presupuesto independientes.** La falta de perfil estructural no impide dibujar, capturar materiales ni cotizar las capacidades comerciales disponibles. El producto explica qué funciones están disponibles y qué comprobaciones faltan. La estimación y un documento descargado no se presentan como revisión normativa o autorización para construir.
+11. **Trazabilidad de cada cálculo.** Conservar en la instantánea BP-011 ubicación y coordenadas utilizadas, perfil y revisión exactos, documentos/huellas disponibles, método/motor, parámetros, supuestos, resultados y revisión. Exportaciones y memoria identifican ese alcance. Una cotización que incluya resultados estructurales señala su versión/estado; no se reescribe un PDF o cotización histórica al actualizar la biblioteca.
+12. **Cambios e invalidación.** Cambiar ubicación, coordenadas utilizadas, perfil, edición, reglas o parámetros crea una nueva versión e invalida resultados y revisiones dependientes para el proyecto actual, sin alterar la instantánea anterior. Actualizar el catálogo no reasigna proyectos silenciosamente: se informa la versión nueva y se permite revisar sus efectos. Una retirada o pérdida de elegibilidad bloquea ejecuciones nuevas afectadas y muestra el aviso de vigencia correspondiente al consultar el historial, conservando íntegros los resultados originales. Cambios comerciales de precios no cambian el perfil estructural.
+13. **Importación controlada.** Un archivo descargado o adjunto se conserva como referencia. No se ejecuta código contenido en él ni se convierten su texto, un OCR o una interpretación de IA en reglas activas automáticamente. Incorporar reglas calculables exige una versión de implementación, pruebas de referencia, revisión y activación por capacidad.
+14. **Permisos y auditoría.** Separar editar ubicación/elegir un perfil permitido de administrar fuentes, publicar reglas y aprobar/retirar perfiles. Integrar permisos por proyecto y administración con BP-024 cuando estén disponibles. Registrar cambios y acciones; el permiso de editar o cotizar no concede competencia para revisión estructural.
+15. **Casos verificables.** Antes de cerrar la implementación, demostrar: proyecto de Sombrerete con perfil candidato sin aprobación; localidad sin perfil que conserva plano/presupuesto; descarga fallida y archivo con huella distinta; documento obtenido sin método implementado; perfil aprobado incompatible o retirado que bloquea ejecución; cambio de ubicación/edición que vuelve obsoleta una revisión sin modificar su historial; catálogo actualizado sin reasignación automática; y rechazo de aprobación por un usuario sin permiso. Los fixtures de perfiles para pruebas no se publican como capacidades profesionales aprobadas.
+
+Relación con el trabajo existente:
+
+| Requerimiento | Responsabilidad conservada |
+| --- | --- |
+| BP-010 | Investigar/seleccionar y validar normativa, métodos, alcance, motor y evidencia de la primera capacidad. BP-028 administra esas decisiones; no las reemplaza. |
+| BP-011 | Captura e instantáneas inmutables; integra ubicación estructurada y referencias exactas de perfil/documentos. |
+| BP-012 a BP-015 | Implementar análisis y diseño; consumir únicamente perfiles/métodos elegibles para la capacidad solicitada. |
+| BP-021/BP-022 | Preservar versiones comerciales e importes; una actualización normativa no modifica cobros o cotizaciones históricas. |
+| BP-024 | Identidad, permisos y auditoría para edición, administración y revisión. |
+
+La gestión de ubicaciones y documentos puede implementarse antes de terminar el motor. La activación de cálculo depende de BP-010 y de la implementación/validación de cada capacidad BP-012 a BP-015; no se establece una dependencia circular que exija tener todas las jurisdicciones implementadas para comenzar con Sombrerete.
+
+No incluye soportar automáticamente todos los municipios/países, traducir cualquier norma a código, verificar requisitos de licencias/trámites completos ni certificar una obra para construcción. Nuevas jurisdicciones se incorporan mediante perfiles explícitos, verificables y revisados.
 
 ## Qué información falta y cuándo
 
