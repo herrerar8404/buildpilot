@@ -1,3 +1,4 @@
+import { StructurePage } from "./pages/StructurePage";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./layouts/AppLayout";
 import { FloorPlanPage } from "./pages/FloorPlanPage";
@@ -12,6 +13,8 @@ export default function App() {
         <Route path="/dashboard" element={<ProjectsDashboardPage />} />
         <Route path="/floor-plan" element={<FloorPlanPage />} />
         <Route path="/floor-plan/:projectId" element={<FloorPlanPage />} />
+        <Route path="/structure" element={<StructurePage />} />
+        <Route path="/structure/:projectId" element={<StructurePage />} />
         <Route path="/materials" element={<MaterialsPage />} />
         <Route path="/quotations" element={<QuotationsPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

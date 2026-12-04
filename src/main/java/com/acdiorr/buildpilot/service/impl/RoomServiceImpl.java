@@ -30,12 +30,14 @@ public class RoomServiceImpl implements RoomService {
     private final com.acdiorr.buildpilot.service.PhysicalWallService physicalWalls;
     private final com.acdiorr.buildpilot.service.HorizontalSurfaceService horizontalSurfaces;
     private final com.acdiorr.buildpilot.service.PlanValidationService planValidation;
+    private final com.acdiorr.buildpilot.service.StructuralChangeTracker structuralChanges;
 
     @Override
     @Transactional
     public RoomResponseDto createRoom(Long projectId, RoomRequestDto request) {
         log.info("Creating room in project id: {}", projectId);
         Project project = levels.lockProject(projectId);
+        structuralChanges.changed(project);
 
         Room room = roomMapper.toEntity(request, project);
         room.setLevel(levels.resolve(project, request.getLevelId()));
@@ -74,7 +76,7 @@ public class RoomServiceImpl implements RoomService {
     public RoomResponseDto updateRoom(Long id, RoomRequestDto request) {
         log.info("Updating room id: {}", id);
         Long projectId = roomRepository.findProjectIdById(id).orElseThrow(() -> new RoomNotFoundException(id));
-        levels.lockProject(projectId);
+        structuralChanges.changed(levels.lockProject(projectId));
         Room existing = roomRepository.findLockedById(id).orElseThrow(() -> new RoomNotFoundException(id));
         if (request.getGeometryMode() != null && request.getGeometryMode() != existing.getGeometryMode())
             throw new com.acdiorr.buildpilot.exception.PhysicalWallConflictException("Usa la adopción explícita del modelo físico; no se convierte la estimación existente mediante CRUD");
@@ -120,7 +122,7 @@ public class RoomServiceImpl implements RoomService {
     public void deleteRoom(Long id) {
         log.info("Deleting room id: {}", id);
         Long projectId = roomRepository.findProjectIdById(id).orElseThrow(() -> new RoomNotFoundException(id));
-        levels.lockProject(projectId);
+        structuralChanges.changed(levels.lockProject(projectId));
         Room existing = roomRepository.findLockedById(id).orElseThrow(() -> new RoomNotFoundException(id));
         horizontalSurfaces.prepareRoomDeletion(projectId,java.util.Set.of(id));
         physicalWalls.prepareRoomDeletion(java.util.Set.of(id));

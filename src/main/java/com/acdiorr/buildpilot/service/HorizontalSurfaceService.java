@@ -22,6 +22,7 @@ public class HorizontalSurfaceService {
     private final ElementMaterialService materialService;
     private final ConstructionElementMapper mapper;
     private final QuotationService quotations;
+    private final StructuralChangeTracker structuralChanges;
 
     private void lock(Long projectId) { projects.findLockedById(projectId).orElseThrow(() -> new ProjectNotFoundException(projectId)); }
     private HorizontalSurface find(Long projectId,Long id) {
@@ -36,7 +37,7 @@ public class HorizontalSurfaceService {
     public HorizontalSurfaceResponseDto get(Long projectId,Long id) { return response(find(projectId,id)); }
     @Transactional
     public HorizontalSurfaceResponseDto create(Long projectId,HorizontalSurfaceRequestDto request) {
-        lock(projectId);
+        lock(projectId); structuralChanges.changed(projectId);
         if(request.holes().stream().anyMatch(h -> h.id()!=null) || request.attachments().stream().anyMatch(a -> a.id()!=null))
             throw conflict("Los huecos y relaciones nuevos no deben usar IDs existentes.");
         HorizontalSurface surface=HorizontalSurface.builder().project(projects.getReferenceById(projectId)).build();
@@ -47,7 +48,7 @@ public class HorizontalSurfaceService {
     }
     @Transactional
     public HorizontalSurfaceResponseDto update(Long projectId,Long id,HorizontalSurfaceRequestDto request,boolean deleteMaterials) {
-        lock(projectId); HorizontalSurface surface=find(projectId,id);
+        lock(projectId); structuralChanges.changed(projectId); HorizontalSurface surface=find(projectId,id);
         apply(surface,request,deleteMaterials);
         validate(surface,surfaces.findByProjectIdOrderById(projectId));
         surfaces.flush(); synchronize(surface,false); surfaces.flush();
@@ -55,11 +56,11 @@ public class HorizontalSurfaceService {
     }
     @Transactional
     public void delete(Long projectId,Long id,boolean deleteMaterials) {
-        lock(projectId); remove(find(projectId,id),deleteMaterials); quotations.recalculateProjectQuotationIfExists(projectId);
+        lock(projectId); structuralChanges.changed(projectId); remove(find(projectId,id),deleteMaterials); quotations.recalculateProjectQuotationIfExists(projectId);
     }
     @Transactional
     public void unlink(Long projectId,Long id,Long attachmentId,boolean deleteMaterials) {
-        lock(projectId); HorizontalSurface surface=find(projectId,id);
+        lock(projectId); structuralChanges.changed(projectId); HorizontalSurface surface=find(projectId,id);
         SurfaceAttachment attachment=surface.getAttachments().stream().filter(a -> a.getId().equals(attachmentId)).findFirst()
                 .orElseThrow(() -> conflict("La relación no pertenece a esta superficie."));
         if(surface.getAttachments().size()==1) remove(surface,deleteMaterials);

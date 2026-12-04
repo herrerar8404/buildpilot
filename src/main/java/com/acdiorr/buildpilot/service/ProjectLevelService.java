@@ -18,6 +18,7 @@ public class ProjectLevelService {
     private final RoomRepository rooms;
     private final PhysicalWallService physicalWalls;
     private final HorizontalSurfaceService horizontalSurfaces;
+    private final StructuralChangeTracker structuralChanges;
 
     public Project lockProject(Long projectId) {
         return projects.findLockedById(projectId).orElseThrow(() -> new ProjectNotFoundException(projectId));
@@ -51,6 +52,7 @@ public class ProjectLevelService {
     @Transactional
     public ProjectLevelResponseDto create(Long projectId, ProjectLevelRequestDto request) {
         Project project = lockProject(projectId);
+        structuralChanges.changed(project);
         var existing = levels.findByProjectIdOrderByLevelIndexAsc(projectId);
         if (existing.size() >= 2) throw new ProjectLevelConflictException("A project supports at most two levels");
         int index = existing.stream().anyMatch(level -> level.getLevelIndex() == 0) ? 1 : 0;
@@ -63,7 +65,7 @@ public class ProjectLevelService {
 
     @Transactional
     public ProjectLevelResponseDto update(Long projectId, Long levelId, ProjectLevelRequestDto request) {
-        lockProject(projectId);
+        structuralChanges.changed(lockProject(projectId));
         ProjectLevel level = resolveExisting(projectId, levelId);
         apply(level, request);
         validateOrder(levels.findByProjectIdOrderByLevelIndexAsc(projectId), level);
@@ -73,7 +75,7 @@ public class ProjectLevelService {
 
     @Transactional
     public void delete(Long projectId, Long levelId, boolean deleteRooms) {
-        lockProject(projectId);
+        structuralChanges.changed(lockProject(projectId));
         ProjectLevel level = resolveExisting(projectId, levelId);
         if (levels.findByProjectIdOrderByLevelIndexAsc(projectId).size() <= 1)
             throw new ProjectLevelConflictException("Keep at least one level in the project");
