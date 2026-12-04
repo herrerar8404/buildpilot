@@ -1,3 +1,4 @@
+import { RecipeReport } from "./RecipeReport";
 import type { Quotation, QuoteCoverageScope, QuoteCoverageEntry, QuoteResource } from "../services/estimationService";
 
 const label = {
@@ -66,10 +67,11 @@ export function QuotationCoveragePanel({ quotation, scope, onChange, busy }: {
             {entry?.disposition === "INCLUDED" && <>
               <p className="text-sm">Cantidad actual: {element.quantity ?? "pendiente"} {element.unitMeasure ?? ""}. {element.materials.length} materiales asignados.</p>
               {entry.basisQuantity !== element.quantity && <button type="button" className="rounded border px-2 py-1" onClick={() => patch({basisQuantity:element.quantity})}>Confirmar la cantidad actual</button>}
-              <Applicability name="Materiales" selected={entry.materialsRequired} onChange={materialsRequired => patch({materialsRequired})} />
+              {element.recipe && <><p>Receta: {element.recipe.snapshot.definition.name} · versión #{element.recipe.snapshot.versionId}. Sus recursos ya están contabilizados.</p><RecipeReport report={element.recipe.snapshot.report}/></>}
+              {!element.recipe && <Applicability name="Materiales" selected={entry.materialsRequired} onChange={materialsRequired => patch({materialsRequired})} />}
               <div className="grid gap-2 sm:grid-cols-2">
-                <ResourceFields name="Mano de obra" value={entry.labor} update={labor => patch({labor})} />
-                <ResourceFields name="Equipo" value={entry.equipment} update={equipment => patch({equipment})} />
+                <ResourceFields name={element.recipe ? "Mano de obra adicional a la receta" : "Mano de obra"} value={entry.labor} update={labor => patch({labor})} />
+                <ResourceFields name={element.recipe ? "Equipo adicional a la receta" : "Equipo"} value={entry.equipment} update={equipment => patch({equipment})} />
               </div>
             </>}
             {entry && entry.disposition !== "INCLUDED" && <label>Motivo<input className={field} maxLength={500} value={entry.reason ?? ""} onChange={e => patch({reason:e.target.value})} /></label>}

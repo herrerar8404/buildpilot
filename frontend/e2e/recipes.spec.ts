@@ -1,0 +1,27 @@
+import {test,expect} from './fixtures';
+test('applies a versioned recipe through preview and includes its resources exactly once',async({page,request,project})=>{
+ const base=(process.env.E2E_API_URL??'http://127.0.0.1:8080')+'/api/v1';
+ const post=async(path:string,data:unknown)=>{const r=await request.post(base+path,{data});expect(r.ok(),await r.text()).toBeTruthy();return r.json();};
+ const room=await post(`/projects/${project.id}/rooms`,{name:'Sala recetas',width:4,length:5,height:3,positionX:0,positionY:0});
+ const wall=await post(`/rooms/${room.id}/walls`,{name:'Muro receta',sideNumber:1,offset:0,length:4,height:3,thickness:.15,structuralRole:'UNDETERMINED',openings:[]});
+ const body=wall.components.find((e:{wallComponent:string})=>e.wallComponent==='BODY');
+ const entries=wall.components.map((e:{id:number;wallComponent:string;calculatedArea:number})=>({elementId:e.id,disposition:e.wallComponent==='BODY'?'INCLUDED':'EXCLUDED',reason:'Solo cuerpo del muro',basisQuantity:e.calculatedArea,materialsRequired:null,labor:null,equipment:null}));
+ await post(`/projects/${project.id}/quotation`,{laborCost:500,indirectCost:0,profitMargin:0,coverageScope:{description:'Solo muro con receta',entries}});
+ const labor=await post('/recipe-resources',{kind:'LABOR',name:`Colocación ${project.name}`,unit:'M2',price:30,active:true,expectedRevision:0});
+ const resource=(key:string,kind:string,catalogId:number,mode:string,consumption:number)=>({key,kind,catalogId,mode,consumption,waste:0,price:null,productivityUnit:null,hoursPerDay:null,covers:[]});
+ const recipe=await post('/recipes',{expectedRevision:0,definition:{name:`Receta ${project.name}`,description:'Consumos de prueba, no constructivos universales',unit:'M2',works:[{key:'wall',name:'Colocación',unit:'M2',source:'AREA',component:'COMMON',resources:[resource('material','MATERIAL',project.materialId,'CONSUMPTION',2),resource('labor','LABOR',labor.id,'PIECEWORK',1)]}]}});
+ await page.goto('/recipes');
+ await page.getByLabel('Proyecto ID',{exact:true}).fill(String(project.id));
+ await page.getByRole('button',{name:'Cargar elementos',exact:true}).click();
+ await page.getByRole('combobox',{name:'Elemento a presupuestar',exact:true}).selectOption(String(body.id));
+ await page.getByRole('combobox',{name:'Versión a aplicar',exact:true}).selectOption(String(recipe.versions[0].id));
+ await page.getByRole('button',{name:'Previsualizar diferencias',exact:true}).click();
+ await expect(page.getByText('Propuesto: $600.00',{exact:false})).toBeVisible();
+ await page.getByRole('button',{name:'Confirmar esta aplicación',exact:true}).click();
+ await expect(page.getByRole('status')).toContainText('Aplicación guardada');
+ await page.goto(`/quotations?projectId=${project.id}`);
+ await expect(page.getByText('Completa dentro del alcance guardado',{exact:true})).toBeVisible();
+ const quote=await (await request.get(base+`/projects/${project.id}/quotation`)).json();
+ expect(quote.materialCost).toBe(240);expect(quote.laborCost).toBe(360);expect(quote.totalCost).toBe(600);expect(quote.legacyLaborCost).toBe(500);
+ const pdf=await request.get(base+`/projects/${project.id}/quotation/pdf`);expect(pdf.ok()).toBeTruthy();expect((await pdf.body()).subarray(0,4).toString()).toBe('%PDF');
+});

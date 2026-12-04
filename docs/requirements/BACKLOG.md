@@ -269,6 +269,8 @@ Las funciones que requieran autor identificado, acceso compartido o revisión pr
 
 ## BP-018 Cobertura y completitud del presupuesto
 
+Implementado en PR #22; conserva su independencia de revisión estructural.
+
 Implementación y límites: [BP-018](../BP-018.md).
 
 **Resultado:** distinguir una cotización preliminar de una completa dentro del alcance elegido, sin confundir información faltante con costo cero.
@@ -285,6 +287,8 @@ Criterios de aceptación:
 - En BP-022, un material del cliente conserva sus requisitos de especificación y cantidad; no tener precio de venta al contratista no lo convierte en faltante de cobro. Su valor referencial desconocido se señala separadamente, sin inventarlo.
 
 ## BP-019 Recetas de obra y recursos
+
+Implementación: [guía funcional BP-019](../BP-019.md).
 
 **Resultado:** administrar recetas reutilizables con materiales, conceptos de mano de obra y uso de equipo, cada uno con su unidad y regla de cuantificación.
 
