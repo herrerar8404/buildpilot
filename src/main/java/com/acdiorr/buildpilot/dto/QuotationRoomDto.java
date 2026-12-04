@@ -16,5 +16,11 @@ public record QuotationRoomDto(Long id, String name, Long levelId, String levelN
     }
     public record MaterialLine(Long id, Long materialId, String name, String unitMeasure,
                                BigDecimal requiredQuantity, BigDecimal wastePercentage,
-                               BigDecimal finalQuantity, BigDecimal calculatedCost) {}
+                               BigDecimal finalQuantity, BigDecimal calculatedCost,
+                               String quantityMode,String provenance,BigDecimal priceOverride) {
+        public MaterialLine(Long id,Long materialId,String name,String unitMeasure,BigDecimal requiredQuantity,
+                BigDecimal wastePercentage,BigDecimal finalQuantity,BigDecimal calculatedCost) {
+            this(id,materialId,name,unitMeasure,requiredQuantity,wastePercentage,finalQuantity,calculatedCost,null,null,null);
+        }
+    }
 }

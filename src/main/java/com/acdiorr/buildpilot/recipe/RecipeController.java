@@ -25,5 +25,5 @@ public class RecipeController {
     }
     @PostMapping("/construction-elements/{id}/recipe/preview") public Preview preview(@PathVariable Long id,@Valid @RequestBody Apply r){return service.preview(id,r);}
     @PutMapping("/construction-elements/{id}/recipe") public Application apply(@PathVariable Long id,@Valid @RequestBody Apply r){return service.apply(id,r);}
-    @DeleteMapping("/construction-elements/{id}/recipe") public void remove(@PathVariable Long id,@RequestParam long expectedRevision){service.remove(id,expectedRevision);}
+    @DeleteMapping("/construction-elements/{id}/recipe") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT) public void remove(@PathVariable Long id,@RequestParam long expectedRevision){service.remove(id,expectedRevision);}
 }

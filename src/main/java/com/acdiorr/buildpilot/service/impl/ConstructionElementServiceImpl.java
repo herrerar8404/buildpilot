@@ -42,12 +42,14 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
     private final ElementMaterialRepository elementMaterialRepository;
     private final ElementMaterialService elementMaterialService;
     private final QuotationService quotationService;
+    private final com.acdiorr.buildpilot.service.StructuralChangeTracker structuralChanges;
     private final ConstructionElementMapper constructionElementMapper;
 
     @Override
     @Transactional
     public ConstructionElementResponseDto createConstructionElement(Long roomId, ConstructionElementRequestDto request) {
         log.info("Creating construction element in room id: {}", roomId);
+        mutationLock.lockProjectForRoom(roomId);
         Room room = roomRepository.findLockedById(roomId)
                 .orElseThrow(() -> new RoomNotFoundException(roomId));
 
@@ -57,6 +59,7 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
             throw new InvalidTemplateApplicationException("Estimated rooms manage their six surfaces automatically");
         if (room.getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS && java.util.EnumSet.of(com.acdiorr.buildpilot.entity.enums.ElementType.WALL, com.acdiorr.buildpilot.entity.enums.ElementType.FLOOR, com.acdiorr.buildpilot.entity.enums.ElementType.CEILING, com.acdiorr.buildpilot.entity.enums.ElementType.ROOF, com.acdiorr.buildpilot.entity.enums.ElementType.SLAB).contains(request.getElementType()))
             throw new PhysicalWallConflictException("Usa los muros o superficies físicas para administrar estos elementos");
+        structuralChanges.changed(room.getProject());
         ConstructionElement element = constructionElementMapper.toEntity(request, room, template);
         return constructionElementMapper.toResponseDto(constructionElementRepository.save(element));
     }
@@ -88,6 +91,7 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
     @Transactional
     public ConstructionElementResponseDto updateConstructionElement(Long id, ConstructionElementRequestDto request) {
         log.info("Updating construction element id: {}", id);
+        mutationLock.lockProjectForRoom(constructionElementRepository.findRoomIdById(id).orElseThrow(()->new ConstructionElementNotFoundException(id)));
         ConstructionElement existing = constructionElementRepository.findById(id)
                 .orElseThrow(() -> new ConstructionElementNotFoundException(id));
 
@@ -97,6 +101,8 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
             throw new InvalidTemplateApplicationException("Edit room dimensions/openings to change generated surfaces");
         if (existing.getRoom().getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS && java.util.EnumSet.of(com.acdiorr.buildpilot.entity.enums.ElementType.WALL, com.acdiorr.buildpilot.entity.enums.ElementType.FLOOR, com.acdiorr.buildpilot.entity.enums.ElementType.CEILING, com.acdiorr.buildpilot.entity.enums.ElementType.ROOF, com.acdiorr.buildpilot.entity.enums.ElementType.SLAB).contains(request.getElementType()))
             throw new PhysicalWallConflictException("Usa los muros o superficies físicas para administrar estos elementos");
+        if(!java.util.Objects.equals(existing.getQuantity(),request.getQuantity()) || !java.util.Objects.equals(existing.getCalculatedArea(),request.getCalculatedArea()) || existing.getElementType()!=request.getElementType())
+            structuralChanges.changed(existing.getRoom().getProject());
         constructionElementMapper.updateEntityFromDto(request, existing, template);
         return constructionElementMapper.toResponseDto(constructionElementRepository.save(existing));
     }
@@ -172,12 +178,14 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
     @Transactional
     public void deleteConstructionElement(Long id) {
         log.info("Deleting construction element id: {}", id);
+        mutationLock.lockProjectForRoom(constructionElementRepository.findRoomIdById(id).orElseThrow(()->new ConstructionElementNotFoundException(id)));
         if (!constructionElementRepository.existsById(id)) {
             throw new ConstructionElementNotFoundException(id);
         }
         ConstructionElement existing = constructionElementRepository.findById(id).orElseThrow(() -> new ConstructionElementNotFoundException(id));
         if (existing.getGenerationKey() != null || existing.getPhysicalWall() != null || existing.getHorizontalSurface() != null)
             throw new InvalidTemplateApplicationException("Delete the room to remove generated surfaces");
+        structuralChanges.changed(existing.getRoom().getProject());
         constructionElementRepository.deleteById(id);
     }
 

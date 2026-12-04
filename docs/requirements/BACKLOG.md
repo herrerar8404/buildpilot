@@ -313,6 +313,8 @@ Criterios de aceptación:
 
 ## BP-020 Operaciones manuales y ajustes
 
+Implementación: [guía funcional BP-020](../BP-020.md).
+
 **Resultado:** editar elementos y partidas desde la interfaz, incluidas las aplicaciones de recetas y las propuestas automáticas existentes.
 
 Criterios de aceptación:
