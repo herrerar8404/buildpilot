@@ -8,6 +8,9 @@ from pathlib import Path
 def opensees_case(case):
     import openseespy.opensees as ops
     ops.wipe()
+    if case.get("family") == "spatial_two_storey":
+        from spatial_worker import run_spatial
+        return run_spatial(case["inputs"])
     c, p = case["id"], case["inputs"]
     if c in ("two_storey_static", "two_storey_modal"):
         ops.model("basic", "-ndm", 1, "-ndf", 1)

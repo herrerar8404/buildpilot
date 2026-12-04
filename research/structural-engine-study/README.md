@@ -21,15 +21,21 @@ El runner inicia un proceso por combinación motor/caso y da 30 s por proceso. U
 
 `cases.json` fija datos, unidades y respuestas de referencia. `worker.py` construye los modelos con APIs de cada motor; nunca calcula la respuesta analítica para devolverla como resultado del motor. `test_study.py` contrasta la referencia con relaciones mecánicas independientes y verifica que resultados ausentes, no finitos, incorrectos o falsas marcas de inestabilidad no sean aprobados.
 
-Las cuatro comprobaciones estáticas usan ambos motores. La modal usa OpenSees y el polinomio independiente de un sistema de dos grados de libertad. Ambos motores deben detectar el mecanismo inestable. La prueba de pisos es un modelo abstracto concentrado: las posiciones de los resortes no son un edificio ni se asignan a habitaciones.
+Las cuatro comprobaciones estáticas originales usan ambos motores. La modal usa OpenSees y el polinomio independiente de un sistema de dos grados de libertad. Ambos motores deben detectar el mecanismo inestable. La prueba de pisos es un modelo abstracto concentrado: las posiciones de los resortes no son un edificio ni se asignan a habitaciones.
 
 Un proceso fallido, timeout, JSON inválido, caso equivocado, medición fuera de tolerancia o ausencia de librería hace fallar el estudio. No se admite `skip` para fingir aprobación. El caso inestable solo aprueba si el motor registra el fallo esperado; no se cuenta como un análisis estructural válido.
 
 La comparación es `math.isclose` con tolerancia relativa 1e-7 y absoluta 1e-10 en la unidad de cada magnitud; no es un límite normativo ni el EPS geométrico de BP-009. Solo la magnitud del momento de centro de viga se compara sin signo, y su nombre lo hace explícito; desplazamientos y reacciones conservan signo.
 
+## Referencia espacial restringida
+
+Se agregan tres fixtures 3D elásticos de dos niveles: planta asimétrica, su reflejo en X y una planta simétrica. Cada uno compara 37 magnitudes con una solución independiente de aritmética racional: desplazamientos y giros de pisos, traslaciones de nodos, reacciones por columna y resultantes planas. OpenSees usa nodos/elementos 3D y restricciones de diafragma; el verificador no usa su respuesta para construir la referencia. Derivación, APIs y límites en [SPATIAL_REFERENCE.md](SPATIAL_REFERENCE.md).
+
+Los giros RX/RY y desplazamientos verticales de planta están impedidos expresamente en estos fixtures. No son una idealización automáticamente válida para una vivienda ni verifican equilibrio global 3D, comportamiento vertical, gravedad, segundo orden o sistemas constructivos. Son un paso hacia GLOB-01, no su cierre ni aprobación del motor del producto. PyNite no ejecuta estos tres fixtures; falta un segundo modelo/motor compatible para cerrar la referencia global.
+
 ## Evidencia y CI
 
-`evidence/local-baseline.json` registra **11 corridas, 28 comprobaciones y resultado aprobado**, versiones, sistema/Python, hashes de casos/código/lock y licencias, stdout/stderr por corrida. Ocho pruebas de referencias/verificador aprobaron. Los campos `professionally_reviewed=false` y `production_capabilities_enabled=[]` son explícitos; un resultado aprobado del estudio no cambia esos estados.
+`evidence/local-baseline.json` conserva la evidencia histórica inicial: **11 corridas y 28 comprobaciones**, con ocho pruebas de referencias/verificador. Sus hashes corresponden a aquella revisión. `evidence/spatial-baseline.json` registra la ampliación completa: **14 corridas, 139 comprobaciones y 14 pruebas de referencias/verificador aprobadas**. Incluye versiones, hashes de casos/código/referencia/lock, licencias y stdout/stderr por corrida. Los campos `professionally_reviewed=false` y `production_capabilities_enabled=[]` son explícitos; un resultado aprobado del estudio no cambia esos estados.
 
 El job `structural-research` de GitHub Actions instala desde el lock con hashes en Ubuntu 24.04/Python 3.12, ejecuta pruebas y estudio y conserva el JSON de esa ejecución como artefacto. La construcción de contenedores depende también de ese job. Los resultados CI se generan en `results/`, que no se versiona; el baseline local no se sobrescribe por cada CI. No se necesitan credenciales, base de datos ni endpoint del producto para ejecutar el experimento.
 

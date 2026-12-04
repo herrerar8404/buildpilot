@@ -60,7 +60,7 @@ def run(output):
                 records.append(record)
     report = {"generated_at": datetime.now(timezone.utc).isoformat(), "python": platform.python_version(), "platform": platform.platform(),
         "scope": specification["scope"], "professionally_reviewed": False, "production_capabilities_enabled": [],
-        "source_sha256": {f: hashlib.sha256((ROOT/f).read_bytes()).hexdigest() for f in ("cases.json", "worker.py", "run_study.py", "test_study.py", "requirements.lock")},
+        "source_sha256": {f: hashlib.sha256((ROOT/f).read_bytes()).hexdigest() for f in ("cases.json", "worker.py", "run_study.py", "test_study.py", "requirements.lock", "spatial_worker.py", "spatial_reference.py", "test_spatial.py", "SPATIAL_REFERENCE.md")},
         "dependencies": license_inventory(), "relative_tolerance": specification["relative_tolerance"], "absolute_tolerance": specification["absolute_tolerance"],
         "runs": records, "passed": bool(records) and all(r["passed"] for r in records)}
     output.parent.mkdir(parents=True, exist_ok=True)

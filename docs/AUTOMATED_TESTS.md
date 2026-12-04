@@ -110,3 +110,7 @@ Los resultados son de barras/vigas elásticas, un modelo concentrado de dos grad
 ## Preparación BP-013
 
 130 pruebas backend y 53 frontend aprobadas localmente, TypeScript y build correctos. Noveno recorrido: expediente de un muro y castillo con dimensiones desconocidas, recarga y persistencia sin estados de cumplimiento. Los resultados verifican captura y trazabilidad; las referencias CM1 y el análisis global aún están pendientes.
+
+## Referencia espacial de investigación BP-010/BP-012
+
+14 pruebas de referencias/verificador y 14 corridas de solucionadores con 139 comprobaciones aprobadas localmente. Los tres fixtures espaciales nuevos comparan 37 magnitudes cada uno contra referencia racional independiente; simetría, reflexión, equilibrio plano y torsión incorrecta se comprueban explícitamente. Evidencia: `research/structural-engine-study/evidence/spatial-baseline.json`. El workflow existente de investigación descubre las pruebas nuevas y ejecuta todos los casos; no hay cambios en la aplicación. No acredita GLOB-01 completo ni capacidad normativa.
