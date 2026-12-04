@@ -7,7 +7,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
-@SpringBootTest
+@SpringBootTest(properties="spring.datasource.hikari.schema=public")
 class PlanValidationMigrationTest {
     @Autowired DataSource dataSource;
     Map<String,String> snapshot(Connection connection) throws Exception {

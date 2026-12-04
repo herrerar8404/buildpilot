@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { StructuralLoads } from "./StructuralLoads";
 import { Link } from "react-router-dom";
 import { api } from "../services/estimationService";
 import type { StructuralField, StructuralInput, StructuralMeasurement, StructuralRevision, StructuralSource, StructuralSystem } from "../types/structure";
@@ -95,5 +96,6 @@ export function StructuralDossier({ projectId }: { projectId: number }) {
         <button className={buttonClass} onClick={() => download(selected)}>Descargar instantánea JSON</button>
       </div>}
     </section>
+    {selected && <StructuralLoads key={selected.id} projectId={projectId} revision={selected} />}
   </section>;
 }
