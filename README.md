@@ -157,3 +157,9 @@ The floor plan shows diagnostics, links to affected rooms and a numeric editor f
 The research compares OpenSeesPy, PyNite and Code_Aster, proposes a conditional engine route, specifies inputs/execution/reference cases for BP-011 onward, and includes a reproducible academic solver experiment with pinned wheel hashes. No production structural calculation is enabled. Jurisdiction/code adoption and specialist validation remain explicit blockers. The initial internal-use route follows the published permission; commercial redistribution or a paid service requires separate license clearance.
 
 See [BP-010 decision and blockers](docs/BP-010.md), [data contract](docs/structural/DATA_AND_EXECUTION.md), [validation plan](docs/structural/VALIDATION_PLAN.md), [primary sources](docs/structural/SOURCES.md), and [research reproduction](research/structural-engine-study/README.md).
+
+## Ubicación y normativa (BP-028)
+
+En **Estructura** se configura la ubicación y versión de perfil de cada proyecto. **Normativa** administra documentos, archivos y borradores versionados. Sombrerete es una sugerencia inicial explícita, no una reasignación de proyectos existentes.
+
+Para gestionar el catálogo en uso local, configura `BP_NORMATIVE_ADMIN_ID` y un `BP_NORMATIVE_ADMIN_TOKEN` propio de al menos 24 caracteres en el backend/Compose; la pantalla permite introducirlo sin persistirlo en el navegador. Sin configuración, la administración queda deshabilitada y la consulta permanece disponible. La clave no concede revisión profesional. Política de hosts, formatos, rutas y límites en [BP-028](docs/BP-028.md). Descargar normas o registrar perfiles no habilita cálculo estructural.

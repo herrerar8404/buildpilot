@@ -77,7 +77,7 @@ Cada PR y cada push a main ejecuta:
 
 - Backend: pruebas y empaquetado, conservando informes y JAR como artefactos.
 - Frontend: instalación desde lockfile, comprobación de tipos de pruebas, suite de componentes y build; conserva el informe JUnit.
-- E2E: tras backend/frontend, un servicio PostgreSQL independiente con base `buildpilot_e2e`, el mismo JAR empaquetado, Vite y Chromium. Espera la disponibilidad real de la API y ejecuta los nueve recorridos. Un fallo de preparación también hace fallar el job.
+- E2E: tras backend/frontend, un servicio PostgreSQL independiente con base `buildpilot_e2e`, el mismo JAR empaquetado, Vite y Chromium. Espera la disponibilidad real de la API y ejecuta los diez recorridos. Un fallo de preparación también hace fallar el job.
 - Investigación estructural: Ubuntu 24.04/Python 3.12; dependencias aisladas desde lock con hashes, referencias y estudio académico BP-010. Publica JSON de evidencia con versiones, hashes, licencias y logs.
 - Contenedores: configuración y construcción tras aprobar backend, frontend, E2E e investigación estructural.
 
@@ -110,3 +110,7 @@ Los resultados son de barras/vigas elásticas, un modelo concentrado de dos grad
 ## Preparación BP-013
 
 130 pruebas backend y 53 frontend aprobadas localmente, TypeScript y build correctos. Noveno recorrido: expediente de un muro y castillo con dimensiones desconocidas, recarga y persistencia sin estados de cumplimiento. Los resultados verifican captura y trazabilidad; las referencias CM1 y el análisis global aún están pendientes.
+
+## Gestión normativa BP-028
+
+151 pruebas backend y 61 frontend aprobadas localmente; TypeScript y build correctos. Las 21 pruebas nuevas backend cubren historial de ubicación, compatibilidad, bytes/huellas, fallos de descarga, condiciones de uso, versiones documentales fijadas, retiro/inmutabilidad, concurrencia y permisos, junto con política de hosts. Ocho pruebas nuevas de componentes cubren captura, adjuntos, conflictos, estados y permisos. El décimo recorrido Playwright verifica documento/perfil/ubicación/instantánea y retiro sin reescritura histórica; su ejecución real corresponde al CI del PR. El token de administración del job E2E es un fixture de esa base aislada y no se configura en producción. No se habilita cálculo profesional.

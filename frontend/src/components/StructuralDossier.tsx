@@ -8,7 +8,7 @@ const inputClass = "block w-full rounded border border-slate-300 p-2 text-sm";
 const buttonClass = "rounded border border-slate-300 px-3 py-2 text-sm disabled:opacity-50";
 type Draft = Omit<StructuralInput, "expectedRevision" | "measurements"> & { measurements: (Omit<StructuralMeasurement, "value"> & { value: string })[] };
 const empty: Draft = { ownerIdentity: "", system: "CM1", declaredLevels: 1, occupancy: "", location: "", jurisdiction: null, preferences: null, sources: [], measurements: [] };
-export function StructuralDossier({ projectId }: { projectId: number }) {
+export function StructuralDossier({ projectId, contextRevision = 0 }: { projectId: number; contextRevision?: number }) {
   const [history, setHistory] = useState<StructuralRevision[]>([]), [fields, setFields] = useState<StructuralField[]>([]);
   const [draft, setDraft] = useState<Draft>(empty), [selected, setSelected] = useState<StructuralRevision | null>(null);
   const [busy, setBusy] = useState(true), [error, setError] = useState(""), [message, setMessage] = useState("");
@@ -21,6 +21,7 @@ export function StructuralDossier({ projectId }: { projectId: number }) {
     return () => { active = false; };
   }, [projectId]);
   async function refresh() { setBusy(true); setError(""); try { const revisions = await api<StructuralRevision[]>(`/projects/${projectId}/structural-revisions`); setHistory(revisions); setSelected(previous => revisions.find(r => r.id === previous?.id) ?? null); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo cargar el historial."); } finally { setBusy(false); } }
+  useEffect(() => { if (contextRevision > 0) void refresh(); }, [contextRevision]);
   async function save() {
     setBusy(true); setError(""); setMessage("");
     try {

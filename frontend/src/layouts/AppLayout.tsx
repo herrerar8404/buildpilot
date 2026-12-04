@@ -26,6 +26,9 @@ export function AppLayout() {
             <NavLink to="/structure" className={({ isActive }) => buildLinkClass(isActive)}>
               Estructura
             </NavLink>
+            <NavLink to="/normative" className={({ isActive }) => buildLinkClass(isActive)}>
+              Normativa
+            </NavLink>
             <NavLink to="/materials" className={({ isActive }) => buildLinkClass(isActive)}>
               Materiales
             </NavLink>

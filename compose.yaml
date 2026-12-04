@@ -25,6 +25,9 @@ services:
       DB_USERNAME: ${POSTGRES_USER:-buildpilot}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-buildpilot}
       JPA_SHOW_SQL: ${JPA_SHOW_SQL:-false}
+      BP_NORMATIVE_ADMIN_TOKEN: ${BP_NORMATIVE_ADMIN_TOKEN:-}
+      BP_NORMATIVE_ADMIN_ID: ${BP_NORMATIVE_ADMIN_ID:-}
+      BP_NORMATIVE_DOWNLOAD_HOSTS: ${BP_NORMATIVE_DOWNLOAD_HOSTS:-monumentos.zacatecas.gob.mx,www.congresozac.gob.mx,www.sombrerete.gob.mx}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:

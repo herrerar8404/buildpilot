@@ -19,6 +19,9 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(NormativeAccessException.class)
+    public ResponseEntity<ApiError> normativeForbidden(NormativeAccessException ex,HttpServletRequest request){return buildResponse(HttpStatus.FORBIDDEN,ex.getMessage(),request,null);}
+
     @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiError> methodNotAllowed(Exception ex,HttpServletRequest request){return buildResponse(HttpStatus.METHOD_NOT_ALLOWED,"Método HTTP no admitido para este recurso.",request,null);}
 

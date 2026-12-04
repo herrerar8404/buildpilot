@@ -202,3 +202,7 @@ La verificación local de backend completó 23 pruebas sin fallos, errores ni om
 ## Avances estructurales BP-011 a BP-013 (ramas de revisión)
 
 [BP-011](BP-011.md) agrega captura e historial inmutable con fuentes, supuestos, contexto candidato e invalidación por cambios arquitectónicos. [BP-012](BP-012.md) prepara inventarios de cargas y combinaciones explícitas; no ejecuta análisis global. [BP-013](BP-013.md) prepara expedientes de mampostería, castillos/cadenas y conexiones; no dimensiona ni comprueba. BP-012/BP-013 permanecen abiertos y sus PR son borradores dependientes. Ninguna entrega habilita un estado de revisión profesional o cumplimiento estructural; perfil normativo, métodos y validación especializada siguen pendientes.
+
+## Gestión BP-028 (rama de revisión)
+
+Ubicación estructurada por proyecto con historial y sugerencia explícita de Sombrerete; biblioteca de referencias/archivos con derechos declarados y huellas; borradores de perfiles, versiones exactas de documentos, auditoría y retiro con invalidación. La gestión del catálogo requiere permiso o credencial local configurada. La revisión profesional y el cálculo siguen bloqueados; [contrato y configuración](BP-028.md).
