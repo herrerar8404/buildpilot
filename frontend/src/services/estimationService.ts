@@ -1,3 +1,4 @@
+import type { Application } from "./recipeService";
 export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 
 export async function api<T>(
@@ -116,6 +117,7 @@ export interface QuotationRoom {
     quantity: number | null;
     unitMeasure: string | null;
     materialCost: number;
+    recipe?: Application | null;
     materials: {
       id: number;
       materialId: number;

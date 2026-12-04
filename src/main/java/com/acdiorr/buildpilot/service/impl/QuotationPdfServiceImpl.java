@@ -185,8 +185,19 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
                         (element.quantity() == null ? "-" : element.quantity().toPlainString()) + " " +
                         (element.unitMeasure() == null ? "" : element.unitMeasure()) +
                         " | " + formatMoney(element.materialCost())).setFontSize(10).setKeepWithNext(true));
+                if(element.recipe()!=null) {
+                    var app=element.recipe(); var report=app.snapshot().report();
+                    document.add(new Paragraph("Receta: "+app.snapshot().definition().name()+" | versión #"+app.snapshot().versionId()
+                            +(app.snapshot().adjusted()?" | ajuste de aplicación":"")).setBold().setFontSize(10));
+                    for(var line:report.lines()) document.add(new Paragraph(line.work()+" / "+line.name()+" ("+line.kind()+") | "
+                            +number(line.quantity())+" "+line.unit()+" x "+formatMoney(line.price())+" = "
+                            +(line.cost()==null?"Pendiente":formatMoney(line.cost()))+" | "+line.origin()
+                            +" | merma: "+number(line.waste())+"%").setFontSize(9));
+                    document.add(new Paragraph("Receta - materiales: "+formatMoney(report.materials())+"; mano de obra: "+formatMoney(report.labor())
+                            +"; equipo: "+formatMoney(report.equipment())+"; total: "+formatMoney(report.total())).setFontSize(9));
+                }
                 if (element.materials().isEmpty()) {
-                    document.add(new Paragraph("No materials assigned.").setFontSize(9));
+                    if(element.recipe()==null) document.add(new Paragraph("No materials assigned.").setFontSize(9));
                     continue;
                 }
                 Table table = new Table(UnitValue.createPercentArray(new float[]{3, 1, 1, 1, 2})).useAllAvailableWidth();

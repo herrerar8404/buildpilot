@@ -191,7 +191,7 @@ export function QuotationsPage() {
               </label>
             ))}
           </div>
-          {scope && <p className="text-sm">En esta cotización, mano de obra y equipo se calculan por partida. El importe global anterior no se suma.</p>}
+          {scope && <p className="text-sm">En esta cotización, mano de obra y equipo se calculan por partida. El importe global anterior ({money(quotation?.legacyLaborCost ?? Number(labor))}) queda conservado y no se suma.</p>}
           {quotation && <QuotationCoveragePanel quotation={quotation} scope={scope} busy={busy} onChange={s => { setScope(s); setDirty(true); }} />}
           <label className="block">
             Notas

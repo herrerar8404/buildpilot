@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 public class QuotationDetailService {
     private final RoomRepository roomRepository;
     private final ElementMaterialRepository materialRepository;
+    private final com.acdiorr.buildpilot.recipe.RecipeService recipes;
 
     @Transactional(readOnly = true)
     public List<QuotationRoomDto> getRooms(Long projectId) {
@@ -32,10 +33,12 @@ public class QuotationDetailService {
                                 .map(this::toLine).toList();
                         var total = lines.stream().map(QuotationRoomDto.MaterialLine::calculatedCost).filter(java.util.Objects::nonNull)
                                 .reduce(new BigDecimal("0.00"), BigDecimal::add);
+                        var recipe=recipes.application(element.getId());
+                        if(recipe!=null) total=total.add(recipe.snapshot().report().materials());
                         return new QuotationRoomDto.Element(element.getId(), element.getName(),
                                 element.getElementType().name(),
                                 element.getCalculatedArea() != null ? element.getCalculatedArea() : element.getQuantity(),
-                                element.getUnitMeasure() == null ? null : element.getUnitMeasure().name(), total, lines);
+                                element.getUnitMeasure() == null ? null : element.getUnitMeasure().name(), total, lines, recipe);
                     }).toList();
             var total = elements.stream().map(QuotationRoomDto.Element::materialCost)
                     .reduce(new BigDecimal("0.00"), BigDecimal::add);

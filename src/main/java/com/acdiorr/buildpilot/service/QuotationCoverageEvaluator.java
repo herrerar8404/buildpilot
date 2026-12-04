@@ -41,17 +41,29 @@ public final class QuotationCoverageEvaluator {
                     if (element.quantity() != null && (e.basisQuantity() == null
                             || element.quantity().compareTo(e.basisQuantity()) != 0))
                         issues.add("Confirma las cantidades y tarifas con la medida actual.");
-                    if (e.materialsRequired() == null) issues.add("Define si requiere materiales.");
-                    if (Boolean.TRUE.equals(e.materialsRequired()) && element.materials().isEmpty())
-                        issues.add("Faltan materiales asignados.");
-                    if (Boolean.FALSE.equals(e.materialsRequired()) && !element.materials().isEmpty())
-                        issues.add("Hay materiales asignados; revísalos o declara que se requieren.");
-                    if (Boolean.TRUE.equals(e.materialsRequired())) for (var line : element.materials()) {
-                        if (!positive(line.finalQuantity())) issues.add("Falta cantidad válida para " + line.name() + ".");
-                        if (line.calculatedCost() == null) issues.add("Falta precio estimado de " + line.name() + ".");
+                    if(element.recipe()!=null) {
+                        var app=element.recipe();
+                        issues.addAll(app.pending());
+                        labor=labor.add(app.snapshot().report().labor());
+                        equipment=equipment.add(app.snapshot().report().equipment());
+                        // Recipe resources already declare their applicability. Extra concepts remain explicit.
+                        if(e.labor()!=null && Boolean.TRUE.equals(e.labor().required()))
+                            labor=labor.add(resource(e.labor(), "mano de obra adicional", issues));
+                        if(e.equipment()!=null && Boolean.TRUE.equals(e.equipment().required()))
+                            equipment=equipment.add(resource(e.equipment(), "equipo adicional", issues));
+                    } else {
+                        if (e.materialsRequired() == null) issues.add("Define si requiere materiales.");
+                        if (Boolean.TRUE.equals(e.materialsRequired()) && element.materials().isEmpty())
+                            issues.add("Faltan materiales asignados.");
+                        if (Boolean.FALSE.equals(e.materialsRequired()) && !element.materials().isEmpty())
+                            issues.add("Hay materiales asignados; revísalos o declara que se requieren.");
+                        if (Boolean.TRUE.equals(e.materialsRequired())) for (var line : element.materials()) {
+                            if (!positive(line.finalQuantity())) issues.add("Falta cantidad válida para " + line.name() + ".");
+                            if (line.calculatedCost() == null) issues.add("Falta precio estimado de " + line.name() + ".");
+                        }
+                        labor = labor.add(resource(e.labor(), "mano de obra", issues));
+                        equipment = equipment.add(resource(e.equipment(), "equipo", issues));
                     }
-                    labor = labor.add(resource(e.labor(), "mano de obra", issues));
-                    equipment = equipment.add(resource(e.equipment(), "equipo", issues));
                     status = issues.isEmpty() ? Status.QUOTED : Status.PENDING;
                 }
                 // Legacy estimates keep their amounts. Scoped estimates only charge explicitly included work.
