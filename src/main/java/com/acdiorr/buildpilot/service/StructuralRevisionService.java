@@ -103,8 +103,12 @@ public class StructuralRevisionService {
   var input=json.readValue(r.getInputJson(),StructuralRevisionRequest.class);
   var arch=json.readValue(r.getArchitectureJson(),new TypeReference<Map<String,Object>>(){});
   boolean stale=!r.getId().equals(latestId) || !r.getArchitectureEpoch().equals(p.getStructuralEpoch()) || (current!=null && !r.getArchitectureHash().equals(hash(canonical(current))));
+  var savedContext=json.readValue(r.getContextJson(),new TypeReference<Map<String,Object>>(){});
+  boolean structuredJurisdiction=savedContext.get("projectNormativeContext") instanceof Map<?,?> ctx
+   && ctx.get("location") instanceof Map<?,?> location
+   && location.get("municipality") instanceof String municipality && !municipality.isBlank();
   List<String> pending=new ArrayList<>();
-  if(input.jurisdiction()==null || input.jurisdiction().isBlank())pending.add("Falta declarar la jurisdicción de esta captura; consulta ubicación/perfil del proyecto.");
+  if((input.jurisdiction()==null || input.jurisdiction().isBlank()) && !structuredJurisdiction)pending.add("Falta declarar la jurisdicción de esta captura; consulta ubicación/perfil del proyecto.");
   pending.addAll(normative.eligibility(p.getId(),input.system(),input.declaredLevels(),input.occupancy()).reasons());
   pending.add("No existe un perfil normativo ni método de cálculo aprobado para esta versión; la captura no habilita cálculo validado.");
   if(stale)pending.add("Versión desactualizada: conserva el historial y guarda una nueva captura antes de ejecutar.");
@@ -112,7 +116,7 @@ public class StructuralRevisionService {
   for(var f:FIELDS)if(f.systems().contains(input.system()) && input.measurements().stream().noneMatch(m->m.key().equals(f.key())))pending.add("Dato pendiente de método/alcance: "+f.label()+".");
   if(input.sources().stream().anyMatch(s->s.sha256()==null))pending.add("Hay fuentes sin huella documental: su referencia se conserva, sin presentarlas como verificadas.");
   return new StructuralRevisionResponse(r.getId(),r.getRevisionNumber(),r.getSchemaVersion(),r.getOwnerIdentity(),r.getCreatedAt(),r.getArchitectureEpoch(),p.getStructuralEpoch(),r.getInputHash(),r.getArchitectureHash(),r.getSnapshotHash(),stale,
-   input.measurements().stream().anyMatch(m->m.provenance()==Provenance.PRELIMINARY_ASSUMPTION)?"PRELIMINARY_PROPOSAL":"ARCHITECTURAL_DRAFT","NOT_RUN","NOT_CHECKED","UNREVIEWED",input,arch,json.readValue(r.getContextJson(),new TypeReference<Map<String,Object>>(){}),List.copyOf(pending));
+   input.measurements().stream().anyMatch(m->m.provenance()==Provenance.PRELIMINARY_ASSUMPTION)?"PRELIMINARY_PROPOSAL":"ARCHITECTURAL_DRAFT","NOT_RUN","NOT_CHECKED","UNREVIEWED",input,arch,savedContext,List.copyOf(pending));
  }
  private StructuralConflictException invalid(String message){return new StructuralConflictException(message);}
  public String canonical(Object value){return json.writeValueAsString(sort(json.convertValue(value,Object.class)));}

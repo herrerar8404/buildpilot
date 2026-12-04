@@ -58,6 +58,7 @@ export function StructuralDossier({ projectId, contextRevision = 0 }: { projectI
           <label>Jurisdicción propuesta (opcional)<input maxLength={200} className={inputClass} value={draft.jurisdiction ?? ""} onChange={e => setDraft({ ...draft, jurisdiction: e.target.value || null })} /></label>
         </div>
         <label>Preferencias y restricciones<textarea maxLength={2000} className={inputClass} value={draft.preferences ?? ""} onChange={e => setDraft({ ...draft, preferences: e.target.value || null })} /></label>
+        <p className="text-sm">La compatibilidad normativa usa la ubicación estructurada guardada del proyecto. Los textos libres de esta captura se conservan como referencia y no sustituyen su perfil.</p>
         <h3 className="font-semibold">Fuentes de los datos</h3>
         {draft.sources.map((s, index) => <fieldset key={index} className="grid gap-2 rounded border p-3 md:grid-cols-2"><legend>Fuente {index + 1}</legend>
           <label>Identificador interno fuente {index + 1}<input required className={inputClass} maxLength={80} value={s.id} onChange={e => source(index, { id: e.target.value })} /></label>

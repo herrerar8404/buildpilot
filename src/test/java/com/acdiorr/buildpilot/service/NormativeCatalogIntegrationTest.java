@@ -85,6 +85,13 @@ class NormativeCatalogIntegrationTest {
         assertEquals("Sombrerete",((Map<?,?>)original.analysisContext().get("projectNormativeContext")).get("location") instanceof Location l?l.municipality():((Map<?,?>)((Map<?,?>)original.analysisContext().get("projectNormativeContext")).get("location")).get("municipality"));
         assertThrows(StructuralConflictException.class,()->context(1,"Sombrerete",null));
     }
+    @Test void frozenStructuredJurisdictionDoesNotRequireDuplicateLegacyText() {
+        context(0,"Sombrerete",null);var captured=capture(0);
+        assertNull(captured.input().jurisdiction());
+        assertFalse(captured.pending().stream().anyMatch(p->p.startsWith("Falta declarar la jurisdicción")));
+        context(1,"Fresnillo",null);var old=structure.get(project,captured.id());
+        assertTrue(old.stale());assertEquals(captured.analysisContext(),old.analysisContext());
+    }
     @Test void hierarchyAndCoordinatePairsAreValidatedWithoutGeocoding() {
         var bad=new Location(null,null,null,"Sombrerete",null,null,null,null);
         assertThrows(StructuralConflictException.class,()->catalog.createContext(project,new ProjectContext(0L,bad,null,"Local","Test")));
