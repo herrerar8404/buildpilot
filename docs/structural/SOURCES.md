@@ -1,6 +1,6 @@
 # Fuentes primarias de BP-010
 
-Consulta: 3 de diciembre de 2026. Las afirmaciones documentales se distinguen de propuestas propias, resultados ejecutados y bloqueos. La presencia de un enlace no acredita aplicabilidad normativa ni validación del producto. No se incorporan copias completas de normas, artículos o binarios al repositorio.
+Consulta inicial: 3 de diciembre de 2026; ampliación S17–S18: 4 de diciembre de 2026. Las afirmaciones documentales se distinguen de propuestas propias, resultados ejecutados y bloqueos. La presencia de un enlace no acredita aplicabilidad normativa ni validación del producto. No se incorporan copias completas de normas, artículos o binarios al repositorio.
 
 | ID | Fuente primaria / evidencia | Uso y límite de la consulta |
 | --- | --- | --- |
@@ -20,5 +20,8 @@ Consulta: 3 de diciembre de 2026. Las afirmaciones documentales se distinguen de
 | S14 | [Pérez Gavilán et al., RIS 89, 2013](https://smis.mx/index.php/RIS/article/view/164), [texto PDF](https://smis.mx/index.php/RIS/article/download/164/106/407), DOI [10.18867/ris.89.164](https://doi.org/10.18867/ris.89.164) | Artículo primario con programa experimental de muros confinados; candidato CM-01. Se consultó el texto, sin extraer un conjunto digital revisado ni calibrar un método. No es validación completa de edificio ni de toda mampostería. |
 | S15 | [PEER: Structural Performance Database](https://peer.berkeley.edu/spd) | Página primaria consultada sobre ensayos de columnas RC y datos disponibles. La ruta histórica de descarga no pudo consultarse íntegra; falta seleccionar, obtener y revisar especímenes pertinentes, fuente original y derechos. |
 | S16 | [Huang, Burton y Sattar / NIST, ASCE 2020](https://www.nist.gov/publications/development-and-utilization-database-infilled-frame-experiments-numerical-modeling), [artículo](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=927529), DOI [10.1061/(ASCE)ST.1943-541X.0002608](https://doi.org/10.1061/(ASCE)ST.1943-541X.0002608) | Artículo consultado de modelación de rellenos mediante datos experimentales. Sustenta que la interacción requiere un método/ensayo propio; **no se extrapola a mampostería confinada portante ni acredita MX1**. |
+
+| S17 | [Publicación estatal de 2017, copia oficial](https://monumentos.zacatecas.gob.mx/wp-content/uploads/PDF/REGLAMENTO%20DE%20LA%20LEY%20DE%20CONSTRUCCION.pdf) | PDF íntegro de 149 páginas, POG 23-08-2017; transitorios y remisiones técnicas revisados. Huella y alcance en el perfil. No acredita vigencia consolidada actual. |
+| S18 | [Índice municipal de reglamentos](https://www.sombrerete.gob.mx/index.php?action=categoria_ver&categoria_id=2) | Consultado junto con S09. No se recuperó allí un corpus técnico municipal completo; la ausencia en un índice no demuestra inexistencia. |
 
 Las versiones de documentación pueden diferir de los paquetes. Solo las funciones realmente invocadas en el experimento se cuentan como ejecutadas. El inventario de dependencias muestra metadatos y huellas; algunos metadatos no usan SPDX o no declaran licencia y requieren revisar el texto incluido, además de las bibliotecas nativas empaquetadas. No se declara autorización comercial a partir de una etiqueta `MIT`/`GPL` aislada.
