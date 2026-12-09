@@ -4,10 +4,19 @@
 
 :root {
   font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-  color: #0f172a;
+  color: #172b3a;
 }
 
 body {
   margin: 0;
 }
 
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #116b73;
+  outline-offset: 2px;
+}
+
+.plan-wall:focus-visible .plan-wall-focus {
+  stroke-opacity: 0.35;
+}

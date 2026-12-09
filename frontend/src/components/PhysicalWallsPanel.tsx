@@ -11,7 +11,7 @@ const input = "block w-full rounded border border-slate-300 p-2 text-sm";
 const button = "rounded border border-slate-300 px-3 py-2 text-sm disabled:opacity-50";
 const roles = { UNDETERMINED: "Sin determinar", PARTITION: "Divisorio", LOAD_BEARING_PROPOSED: "De carga propuesto (sin revisión)" };
 
-export function PhysicalWallsPanel({ room, projectId, onChanged }: { room: FloorPlanRoom; projectId: number; onChanged: () => Promise<void> }) {
+export function PhysicalWallsPanel({ room, projectId, onChanged, editRequest }: { room: FloorPlanRoom; projectId: number; onChanged: () => Promise<void>; editRequest?: { wall: PhysicalWallGeometry } | null }) {
   const [walls, setWalls] = useState<WallResponse[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -38,6 +38,9 @@ export function PhysicalWallsPanel({ room, projectId, onChanged }: { room: Floor
     setDraft(wall ? { name: wall.name, sideNumber: String(wall.sideNumber), offset: String(wall.offset), length: String(wall.length), height: String(wall.height), thickness: String(wall.thickness), structuralRole: wall.structuralRole, openings: wall.openings.map(o => ({ ...o })) }
       : { name: "Tramo de muro", sideNumber: "1", offset: "0", length: "", height: room.height == null ? "" : String(room.height), thickness: "", structuralRole: "UNDETERMINED", openings: [] });
   }
+  useEffect(() => {
+    if (editRequest) edit(editRequest.wall);
+  }, [editRequest]);
   async function mutate(action: () => Promise<unknown>, feedback: string) {
     setBusy(true); setError(""); setMessage("");
     try {
