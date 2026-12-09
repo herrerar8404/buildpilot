@@ -4,6 +4,7 @@ import { test, expect } from "./fixtures";
 const backend = process.env.E2E_API_URL ?? "http://127.0.0.1:8080";
 
 test("two levels, physical wall and face materials reconcile with quotation and PDF", async ({ page, request, project }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => {
@@ -67,12 +68,17 @@ test("two levels, physical wall and face materials reconcile with quotation and 
   await expect(inspector.getByText("Longitud", { exact: true })).toBeVisible();
   await expect(inspector.getByText(`${project.name}-acabado`, { exact: true })).toBeVisible();
   await inspector.getByRole("button", { name: "Editar muro", exact: true }).click();
-  await panel.getByLabel("Ancho abertura 1").fill("7");
-  await panel.getByRole("button", { name: "Guardar muro y aberturas" }).click();
-  await expect(panel.getByRole("alert")).toContainText("La abertura no cabe");
+  const wallForm = page.getByRole("form", { name: "Editar muro junto al plano" });
+  await expect(wallForm).toBeFocused();
+  await expect(wallForm.getByLabel("Nombre del muro")).toBeInViewport();
+  await expect(page.getByTestId("plan-opening-window").first()).toBeInViewport();
+  await wallForm.getByLabel("Ancho abertura 1").fill("7");
+  await wallForm.getByRole("button", { name: "Guardar muro y aberturas" }).click();
+  await expect(wallForm.getByRole("alert")).toContainText("La abertura no cabe");
   expect((await (await request.get(wallsUrl)).json())[0].wall).toEqual(before.wall);
-  await panel.getByLabel("Ancho abertura 1").fill("1.5");
-  await panel.getByRole("button", { name: "Guardar muro y aberturas" }).click();
+  await wallForm.getByLabel("Ancho abertura 1").fill("1.5");
+  await wallForm.getByRole("button", { name: "Guardar muro y aberturas" }).click();
+  await expect(wallForm).toHaveCount(0);
   await expect(panel.getByText(/área neta 15.5000/)).toBeVisible();
   await expect(face.getByText("Costo de superficie: $77.50")).toBeVisible();
   const after = (await (await request.get(wallsUrl)).json())[0];

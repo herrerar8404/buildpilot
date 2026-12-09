@@ -19,11 +19,13 @@ export function RoomEstimationPanel({
   projectId,
   onChanged,
   editRequest,
+  wallFormHost,
 }: {
   room: FloorPlanRoom;
   projectId: number;
   onChanged: () => Promise<void>;
   editRequest?: WallEditRequest | null;
+  wallFormHost?: HTMLDivElement | null;
 }) {
   const [openings, setOpenings] = useState<RoomOpening[]>(room.openings ?? []);
   const [elements, setElements] = useState<Element[]>([]);
@@ -87,7 +89,7 @@ export function RoomEstimationPanel({
   }
 
   if (room.geometryMode === "PHYSICAL_WALLS")
-    return <PhysicalWallsPanel room={room} projectId={projectId} onChanged={onChanged} editRequest={editRequest} />;
+    return <PhysicalWallsPanel room={room} projectId={projectId} onChanged={onChanged} editRequest={editRequest} wallFormHost={wallFormHost} />;
 
   if (room.shapeType !== "RECTANGLE" || room.wallCount !== 4)
     return (
