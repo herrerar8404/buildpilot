@@ -205,7 +205,7 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
                     table.addHeaderCell(createCell(header, true));
                 }
                 for (QuotationRoomDto.MaterialLine line : element.materials()) {
-                    table.addCell(createCell(line.name() + " / " + line.unitMeasure(), false));
+                    table.addCell(createCell(line.name() + " / " + line.unitMeasure()+" | "+line.quantityMode()+" | "+line.provenance()+(line.priceOverride()==null?"":" | tarifa ajustada "+formatMoney(line.priceOverride())), false));
                     table.addCell(createCell(number(line.requiredQuantity()), false));
                     table.addCell(createCell(number(line.wastePercentage()), false));
                     table.addCell(createCell(number(line.finalQuantity()), false));

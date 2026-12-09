@@ -125,6 +125,9 @@ export interface QuotationRoom {
       unitMeasure: string;
       requiredQuantity: number;
       wastePercentage: number | null;
+      quantityMode?: string;
+      provenance?: string;
+      priceOverride?: number | null;
       finalQuantity: number;
       calculatedCost: number | null;
     }[];

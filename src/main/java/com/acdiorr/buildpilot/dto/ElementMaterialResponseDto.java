@@ -45,6 +45,10 @@ public class ElementMaterialResponseDto {
     private BigDecimal calculatedCost;
 
     private String notes;
+    private com.acdiorr.buildpilot.entity.ElementMaterial.QuantityMode quantityMode;
+    private String quantityProvenance;
+    private BigDecimal unitPriceOverride;
+
 
     // ── Audit ──────────────────────────────────────────────────────────────────
     private LocalDateTime createdAt;
