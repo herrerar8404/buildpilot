@@ -30,6 +30,9 @@ public class ElementMaterialMapper {
                 .requiredQuantity(dto.getRequiredQuantity())
                 .performancePerM2(dto.getPerformancePerM2())
                 .wastePercentage(dto.getWastePercentage())
+                .quantityMode(dto.getQuantityMode())
+                .quantityProvenance(dto.getQuantityProvenance())
+                .unitPriceOverride(Boolean.TRUE.equals(dto.getUseCatalogPrice())?null:dto.getUnitPriceOverride())
                 .notes(dto.getNotes())
                 .build();
     }
@@ -52,6 +55,8 @@ public class ElementMaterialMapper {
                 // computed results
                 .finalQuantity(em.getFinalQuantity())
                 .calculatedCost(em.getCalculatedCost())
+                .quantityMode(em.getQuantityMode()).quantityProvenance(em.getQuantityProvenance())
+                .unitPriceOverride(em.getUnitPriceOverride())
                 .notes(em.getNotes())
                 // audit
                 .createdAt(em.getCreatedAt())
@@ -65,6 +70,10 @@ public class ElementMaterialMapper {
      * the service layer recalculates those after calling this method.
      */
     public void updateEntityFromDto(ElementMaterialRequestDto dto, ElementMaterial existing) {
+        if(dto.getQuantityMode()!=null) existing.setQuantityMode(dto.getQuantityMode());
+        if(dto.getQuantityProvenance()!=null) existing.setQuantityProvenance(dto.getQuantityProvenance());
+        if(Boolean.TRUE.equals(dto.getUseCatalogPrice())) existing.setUnitPriceOverride(null);
+        else if(dto.getUnitPriceOverride()!=null) existing.setUnitPriceOverride(dto.getUnitPriceOverride());
         existing.setRequiredQuantity(dto.getRequiredQuantity());
         existing.setPerformancePerM2(dto.getPerformancePerM2());
         existing.setWastePercentage(dto.getWastePercentage() != null

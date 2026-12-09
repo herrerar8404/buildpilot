@@ -40,7 +40,8 @@ class PlanValidationMigrationTest {
                     sql.execute("insert into element_materials(construction_element_id,material_id,required_quantity,performance_per_m2,waste_percentage,final_quantity,calculated_cost,created_at) values ("+element+","+material+",12,1,0,12,120,now())");
                 }before=snapshot(c);
             }
-            Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load().migrate();
+            // Scope the full-row snapshot to V21: later migrations legitimately add budget metadata columns.
+            Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("21").load().migrate();
             try(var c=dataSource.getConnection()) {
                 c.setSchema(schema);assertEquals(before,snapshot(c));
                 try(var sql=c.createStatement();var row=sql.executeQuery("select count(*) from project_buildable_vertices")){row.next();assertEquals(0,row.getInt(1));}

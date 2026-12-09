@@ -63,6 +63,7 @@ public class RoomEstimationService {
             elements.save(e);
             if (e.getId() != null) {
                 for (ElementMaterial em : materials.findByConstructionElementId(e.getId())) {
+                    if(em.isManualQuantity()) continue;
                     if (em.getPerformancePerM2() == null) {
                         throw new InvalidTemplateApplicationException("Estimated materials require an explicit quantity per m²");
                     }
