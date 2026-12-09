@@ -1,3 +1,4 @@
+import { authFetch } from "./sessionService";
 import type { ApiErrorResponse, FloorPlanResponse, PlanValidation, RoomUpsertRequest } from "../types/floorPlan";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -24,7 +25,7 @@ async function parseError(response: Response): Promise<FloorPlanRequestError> {
 }
 
 async function requestJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
-  const response = await fetch(input, init);
+  const response = await authFetch(input, init);
 
   if (!response.ok) {
     throw await parseError(response);
@@ -65,7 +66,7 @@ export async function updateRoom(roomId: number, payload: RoomUpsertRequest): Pr
 }
 
 export async function deleteRoom(roomId: number): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/rooms/${roomId}`, {
+  const response = await authFetch(`${API_BASE_URL}/api/v1/rooms/${roomId}`, {
     method: "DELETE"
   });
 

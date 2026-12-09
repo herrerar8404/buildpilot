@@ -25,6 +25,9 @@ public class Project {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "edit_revision", nullable = false)
+    private long editRevision;
+
     @Column(name="structural_epoch",nullable=false) @Builder.Default
     private Long structuralEpoch=0L;
 

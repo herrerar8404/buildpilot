@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { useAccount } from "../access/SessionGate";
+import { sessionAction } from "../services/sessionService";
 import { NavLink, Outlet } from "react-router-dom";
 
 function buildLinkClass(isActive: boolean): string {
@@ -7,6 +10,12 @@ function buildLinkClass(isActive: boolean): string {
 }
 
 export function AppLayout() {
+  const { session, update } = useAccount();
+  const [error, setError] = useState("");
+  async function logout() {
+    try { update(await sessionAction("logout", "POST")); }
+    catch { setError("No se pudo cerrar la sesión."); }
+  }
   return (
     <div className="min-h-screen bg-slate-100">
       <header className="border-b border-slate-200 bg-white">
@@ -37,7 +46,12 @@ export function AppLayout() {
             <NavLink to="/quotations" className={({ isActive }) => buildLinkClass(isActive)}>
               Cotizaciones
             </NavLink>
+            {session.enabled && <>
+              <NavLink to="/account" className={({ isActive }) => buildLinkClass(isActive)}>Mi cuenta</NavLink>
+              <button type="button" className={buildLinkClass(false)} onClick={() => void logout()}>Cerrar sesión</button>
+            </>}
           </nav>
+          {error && <p role="alert" className="text-red-700">{error}</p>}
         </div>
       </header>
 

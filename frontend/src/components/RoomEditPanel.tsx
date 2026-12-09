@@ -92,7 +92,7 @@ export function RoomEditPanel({ selectedRoom, levels, onUpdateRoom, onDeleteRoom
 
     setSaving(true);
     try {
-      await onUpdateRoom(currentRoom.id, { ...toRequest(currentValues), levelId: levelId ?? currentRoom.levelId });
+      await onUpdateRoom(currentRoom.id, { ...toRequest(currentValues), expectedRevision: currentRoom.editRevision, levelId: levelId ?? currentRoom.levelId });
       setFeedback("Habitación actualizada exitosamente.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No fue posible actualizar la habitación.");

@@ -29,6 +29,7 @@ public class CommercialFinanceController {
     public record FinancePreview(String token, Result previous, Result proposed) {}
     public record FinanceConfirmation(Settings settings, String token) {}
     public enum PaymentKind { ADVANCE, PAYMENT, VOID }
+    private final com.acdiorr.buildpilot.access.Collaboration collaboration;
     public record PaymentInput(PaymentKind kind, LocalDate date, BigDecimal amount, String method, String reference) {}
     public record VoidInput(String reason) {}
     public record Correction(PaymentInput replacement,String reason) {}
@@ -118,16 +119,19 @@ public class CommercialFinanceController {
     public Ledger payments(@PathVariable long projectId,@PathVariable long number){return ledger(history.get(projectId,number));}
     @PostMapping("/quotation-versions/{number}/payments")
     public Ledger payment(@PathVariable long projectId,@PathVariable long number,@RequestBody PaymentInput r){
-        lock(projectId);var version=history.get(projectId,number);insert(version.id(),valid(r),ledger(version).remaining());return ledger(version);
+        lock(projectId);var version=history.get(projectId,number);insert(version.id(),valid(r),ledger(version).remaining());
+        collaboration.auditCurrent(projectId, "RECORD_PAYMENT", "v" + number); return ledger(version);
     }
     @PostMapping("/quotation-versions/{number}/payments/{eventId}/void")
     public Ledger voidPayment(@PathVariable long projectId,@PathVariable long number,@PathVariable long eventId,@RequestBody VoidInput r){
-        lock(projectId);var version=history.get(projectId,number);putVoid(version.id(),target(ledger(version),eventId),r.reason());return ledger(version);
+        lock(projectId);var version=history.get(projectId,number);putVoid(version.id(),target(ledger(version),eventId),r.reason());
+        collaboration.auditCurrent(projectId, "VOID_PAYMENT", "v" + number + "/payment/" + eventId); return ledger(version);
     }
     @PostMapping("/quotation-versions/{number}/payments/{eventId}/correct")
     public Ledger correct(@PathVariable long projectId,@PathVariable long number,@PathVariable long eventId,@RequestBody Correction r){
         lock(projectId);var version=history.get(projectId,number);var ledger=ledger(version);
         var old=target(ledger,eventId);var corrected=valid(r.replacement());putVoid(version.id(),old,r.reason());
-        insert(version.id(),corrected,ledger.remaining().add(old.amount()));return ledger(version);
+        insert(version.id(),corrected,ledger.remaining().add(old.amount()));
+        collaboration.auditCurrent(projectId, "CORRECT_PAYMENT", "v" + number + "/payment/" + eventId); return ledger(version);
     }
 }

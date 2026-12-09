@@ -39,7 +39,7 @@ export function roomGeometryRequest(room: FloorPlanRoom, next: Footprint): RoomU
   const before = footprint(room);
   const contourChanged = JSON.stringify(before?.contour) !== JSON.stringify(next.contour);
   return {
-    name: room.name, roomType: room.roomType, geometryMode: room.geometryMode,
+    expectedRevision: room.editRevision, name: room.name, roomType: room.roomType, geometryMode: room.geometryMode,
     shapeType: room.shapeType, wallCount: room.wallCount, levelId: room.levelId,
     height: room.height, enclosure: room.enclosure,
     positionX: next.x, positionY: next.y, width: next.width, length: next.length,

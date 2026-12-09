@@ -21,6 +21,8 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class ProjectRequestDto {
 
+    private Long expectedRevision;
+
     @NotBlank(message = "Project name is required")
     private String projectName;
 

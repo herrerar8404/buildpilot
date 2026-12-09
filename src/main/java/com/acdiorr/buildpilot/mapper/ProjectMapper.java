@@ -29,6 +29,7 @@ public class ProjectMapper {
     public ProjectResponseDto toResponseDto(Project project) {
         return ProjectResponseDto.builder()
                 .id(project.getId())
+                .editRevision(project.getEditRevision())
                 .projectName(project.getProjectName())
                 .clientName(project.getClientName())
                 .constructionType(project.getConstructionType())

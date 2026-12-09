@@ -78,6 +78,8 @@ public class RoomServiceImpl implements RoomService {
         Long projectId = roomRepository.findProjectIdById(id).orElseThrow(() -> new RoomNotFoundException(id));
         structuralChanges.changed(levels.lockProject(projectId));
         Room existing = roomRepository.findLockedById(id).orElseThrow(() -> new RoomNotFoundException(id));
+        com.acdiorr.buildpilot.access.EditRevision.check(request.getExpectedRevision(), existing.getEditRevision());
+        existing.setEditRevision(existing.getEditRevision() + 1);
         if (request.getGeometryMode() != null && request.getGeometryMode() != existing.getGeometryMode())
             throw new com.acdiorr.buildpilot.exception.PhysicalWallConflictException("Usa la adopción explícita del modelo físico; no se convierte la estimación existente mediante CRUD");
         if (request.getLevelId() != null) existing.setLevel(levels.resolve(existing.getProject(), request.getLevelId()));

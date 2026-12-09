@@ -40,7 +40,8 @@ public class RoomMapper {
 
     public RoomResponseDto toResponseDto(Room room) {
         return RoomResponseDto.builder()
-                .id(room.getId()).geometryMode(room.getGeometryMode())
+                .id(room.getId())
+                .editRevision(room.getEditRevision()).geometryMode(room.getGeometryMode())
                 .enclosure(room.getEnclosure()).contour(java.util.List.copyOf(room.getContour()))
                 .area(com.acdiorr.buildpilot.service.PlanGeometry.area(room)).perimeter(com.acdiorr.buildpilot.service.PlanGeometry.perimeter(room))
                 .sides(com.acdiorr.buildpilot.service.PlanGeometry.area(room)==null?java.util.List.of():com.acdiorr.buildpilot.service.PlanGeometry.localEdges(room))

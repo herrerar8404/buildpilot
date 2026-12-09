@@ -1,5 +1,6 @@
 package com.acdiorr.buildpilot.controller;
 
+import com.acdiorr.buildpilot.access.Collaboration;
 import com.acdiorr.buildpilot.dto.ProjectRequestDto;
 import com.acdiorr.buildpilot.dto.ProjectResponseDto;
 import com.acdiorr.buildpilot.service.ProjectService;
@@ -13,6 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import org.springframework.security.core.Authentication;
 
 import java.net.URI;
 import java.util.List;
@@ -29,14 +32,22 @@ import java.util.List;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final Collaboration collaboration;
 
     // ─── GET /api/v1/projects ────────────────────────────────────────────────
     @Operation(summary = "List all projects")
     @ApiResponse(responseCode = "200", description = "Projects retrieved successfully")
     @GetMapping
-    public ResponseEntity<List<ProjectResponseDto>> getAllProjects() {
+    public ResponseEntity<List<ProjectResponseDto>> getAllProjects(Authentication actor) {
         log.info("GET /api/v1/projects");
-        return ResponseEntity.ok(projectService.findAll());
+        var projects = projectService.findAll();
+        if (!collaboration.enabled() || collaboration.owner(actor)) return ResponseEntity.ok(projects);
+        var assignments = collaboration.assignments(actor.getName());
+        return ResponseEntity.ok(projects.stream().filter(project -> assignments.contains(project.getId())).map(project -> {
+            var role = collaboration.role(actor, project.getId());
+            if (role != null) project.setAccessRole(role.name());
+            return role == null ? null : project;
+        }).filter(java.util.Objects::nonNull).toList());
     }
 
     // ─── GET /api/v1/projects/{id} ───────────────────────────────────────────
@@ -59,10 +70,12 @@ public class ProjectController {
     })
     @PostMapping
     public ResponseEntity<ProjectResponseDto> createProject(
-            @Valid @RequestBody ProjectRequestDto request) {
+            @Valid @RequestBody ProjectRequestDto request, Authentication actor) {
 
         log.info("POST /api/v1/projects - payload: {}", request.getProjectName());
         ProjectResponseDto created = projectService.createProject(request);
+
+        if (collaboration.enabled()) collaboration.audit(created.getId(), actor.getName(), "CREATE_PROJECT", "/api/v1/projects");
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()

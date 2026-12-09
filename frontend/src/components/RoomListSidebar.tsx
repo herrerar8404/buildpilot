@@ -4,7 +4,7 @@ type RoomListSidebarProps = {
   rooms: FloorPlanRoom[];
   selectedRoomId: number | null;
   onSelectRoom: (roomId: number) => void;
-  onAddRoom: () => void;
+  onAddRoom?: () => void;
 };
 
 function formatValue(value: number | null): string {
@@ -26,13 +26,13 @@ export function RoomListSidebar({ rooms, selectedRoomId, onSelectRoom, onAddRoom
     <aside className="space-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold text-slate-900">Habitaciones</h3>
-        <button
+        {onAddRoom && <button
           type="button"
           onClick={onAddRoom}
           className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-700"
         >
           Agregar habitación
-        </button>
+        </button>}
       </div>
 
       <div className="max-h-[520px] space-y-2 overflow-auto pr-1">

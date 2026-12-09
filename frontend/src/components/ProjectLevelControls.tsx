@@ -9,9 +9,10 @@ type Props = {
   onSelect: (id: number) => void;
   onChanged: (selectedId?: number) => Promise<void>;
   disabled: boolean;
+  readOnly?: boolean;
 };
 
-export function ProjectLevelControls({ projectId, levels, selectedLevelId, onSelect, onChanged, disabled }: Props) {
+export function ProjectLevelControls({ projectId, levels, selectedLevelId, onSelect, onChanged, disabled, readOnly }: Props) {
   const selected = levels.find(level => level.id === selectedLevelId);
   const [mode, setMode] = useState<"edit" | "create" | null>(null);
   const [name, setName] = useState("");
@@ -57,15 +58,15 @@ export function ProjectLevelControls({ projectId, levels, selectedLevelId, onSel
           {levels.map(level => <option key={level.id} value={level.id}>{level.name} · {level.roomCount} habitaciones</option>)}
         </select>
       </label>
-      <button type="button" className="rounded border p-2" disabled={busy || disabled || !selected} onClick={() => open("edit")}>Editar planta</button>
+      {!readOnly && <><button type="button" className="rounded border p-2" disabled={busy || disabled || !selected} onClick={() => open("edit")}>Editar planta</button>
       <button type="button" className="rounded border p-2" disabled={busy || disabled || levels.length >= 2} onClick={() => open("create")}>Agregar planta</button>
-      <button type="button" className="rounded border border-red-200 p-2 text-red-700" disabled={busy || disabled || levels.length <= 1} onClick={() => void remove()}>Eliminar planta</button>
+      <button type="button" className="rounded border border-red-200 p-2 text-red-700" disabled={busy || disabled || levels.length <= 1} onClick={() => void remove()}>Eliminar planta</button></>}
     </div>
     {selected && <p className="text-sm text-slate-600">
       Elevación: {selected.elevation == null ? "sin definir" : `${selected.elevation} m`}{selected.referenceElevation ? " (cero de referencia, no levantamiento real)" : ""}.
       {" "}Altura de planta: {selected.height == null ? "sin definir" : `${selected.height} m`}. Todas las plantas usan el mismo origen X/Y; las alturas de las habitaciones se capturan por separado.
     </p>}
-    {mode && <form className="space-y-3" onSubmit={e => { e.preventDefault(); void save(); }}>
+    {!readOnly && mode && <form className="space-y-3" onSubmit={e => { e.preventDefault(); void save(); }}>
       <fieldset disabled={busy || disabled} className="grid gap-3 sm:grid-cols-3">
         <legend>{mode === "create" ? "Nueva planta" : "Datos de la planta"}</legend>
         <label>Nombre de planta<input required maxLength={100} className="block w-full rounded border p-2" value={name} onChange={e => setName(e.target.value)} /></label>

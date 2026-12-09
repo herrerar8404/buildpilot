@@ -66,6 +66,8 @@ public class ProjectServiceImpl implements ProjectService {
     public ProjectResponseDto updateProject(Long id, ProjectRequestDto request) {
         log.info("Updating project with id: {}", id);
         Project existing = levels.lockProject(id);
+        com.acdiorr.buildpilot.access.EditRevision.check(request.getExpectedRevision(), existing.getEditRevision());
+        existing.setEditRevision(existing.getEditRevision() + 1);
         boolean landChanged=!java.util.Objects.equals(existing.getLandWidth(),request.getLandWidth())
                 || !java.util.Objects.equals(existing.getLandLength(),request.getLandLength());
         boolean addressChanged=!java.util.Objects.equals(existing.getAddress(),request.getAddress());

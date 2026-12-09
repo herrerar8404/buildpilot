@@ -1,3 +1,5 @@
+import { useProjectRole } from "../access/useProjectRole";
+import { authFetch } from "../services/sessionService";
 import { ProjectWorkspaceNav } from "../components/ProjectWorkspaceNav";
 import { CommercialFinancePanel } from "../components/CommercialFinancePanel";
 import { QuotationHistoryPanel } from "../components/QuotationHistoryPanel";
@@ -12,6 +14,8 @@ export function QuotationsPage() {
   const [projectId, setProjectId] = useState(params.get("projectId") ?? "");
   const [projectName, setProjectName] = useState("");
   const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
+  const role = useProjectRole(loadedProjectId);
+  const canEdit = role === "OWNER" || role === "EDITOR";
   const [quotation, setQuotation] = useState<Quotation | null>(null);
   const [labor, setLabor] = useState("0");
   const [indirect, setIndirect] = useState("0");
@@ -53,7 +57,7 @@ export function QuotationsPage() {
         throw new Error("ID de proyecto inválido");
       // Verify project separately so a missing project is never mistaken for a new quotation.
       const project = await api<{ projectName?: string }>(`/projects/${id}`);
-      const response = await fetch(
+      const response = await authFetch(
         `${API_BASE}/api/v1/projects/${id}/quotation`,
       );
       if (version !== loadVersion.current) return;
@@ -119,7 +123,7 @@ export function QuotationsPage() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`${API_BASE}/api/v1/projects/${loadedProjectId}/quotation/pdf`);
+      const response = await authFetch(`${API_BASE}/api/v1/projects/${loadedProjectId}/quotation/pdf`);
       if (!response.ok) throw new Error("No se pudo descargar el PDF. Actualiza la cotización e intenta de nuevo.");
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a");
@@ -223,7 +227,7 @@ export function QuotationsPage() {
           Cargar / actualizar
         </button>
       </form>
-      {loadedProjectId && (
+      {loadedProjectId && canEdit && (
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -285,9 +289,9 @@ export function QuotationsPage() {
       {quotation && (
         <>
           <button className="rounded border p-2" onClick={()=>setHistoryOpen(!historyOpen)}>{historyOpen?"Ocultar historial comercial":"Ver historial comercial"}</button>
-          {loadedProjectId && historyOpen && <QuotationHistoryPanel projectId={loadedProjectId} dirty={dirty || busy} basisPending={Boolean(quotation.basisWarnings?.length)} onReload={() => load(String(loadedProjectId))} />}
-          <button className="rounded border p-2" onClick={()=>setFinanceOpen(!financeOpen)}>{financeOpen?"Ocultar finanzas":"Ver finanzas y cobros"}</button>
-          {loadedProjectId && financeOpen ? <div><CommercialFinancePanel key={loadedProjectId} projectId={loadedProjectId} blocked={dirty || busy}
+          {loadedProjectId && historyOpen && <QuotationHistoryPanel projectId={loadedProjectId} dirty={dirty || busy} canEdit={canEdit} canIssue={role === "OWNER"} basisPending={Boolean(quotation.basisWarnings?.length)} onReload={() => load(String(loadedProjectId))} />}
+          {role === "OWNER" && <button className="rounded border p-2" onClick={()=>setFinanceOpen(!financeOpen)}>{financeOpen?"Ocultar finanzas":"Ver finanzas y cobros"}</button>}
+          {loadedProjectId && role === "OWNER" && financeOpen ? <div><CommercialFinancePanel key={loadedProjectId} projectId={loadedProjectId} blocked={dirty || busy}
             onSaved={async()=>setQuotation(await api<Quotation>(`/projects/${loadedProjectId}/quotation`))} /></div> : null}
           {quotation.commercialPricing ? <p>Las listas del cliente y del contratista están separadas en Finanzas.</p> : <>
           <h3 className="text-lg font-semibold">Desglose de materiales</h3>
