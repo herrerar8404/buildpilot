@@ -36,7 +36,9 @@ test("draws a space, replays a move and rejects overlap without changing the sav
 
   await tool.selectOption("rectangle");
   await drag([1, 1], [5, 4]);
-  await page.getByRole("button", { name: "Revisar nuevo espacio" }).click();
+  const review = page.getByRole("button", { name: "Revisar nuevo espacio" });
+  await expect(review).toBeVisible();
+  await review.click();
   await expect(page.getByLabel("Ancho (m)", { exact: true })).toHaveValue("4");
   await expect(page.getByLabel("Largo (m)", { exact: true })).toHaveValue("3");
   await page.getByLabel("Nombre de habitación", { exact: true }).fill("Taller");

@@ -363,17 +363,6 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
               {editor.tool === "move" ? "Arrastra para cambiar la posición del espacio seleccionado." : "Arrastra para ajustar el ancho y largo desde el mismo origen."}
             </p>}
             {editor.tool === "vertex" && <p className="text-sm">Arrastra los puntos del contorno seleccionado.</p>}
-            {editor.draft && <p className="text-sm tabular-nums">X {editor.draft.x} m · Y {editor.draft.y} m · {editor.draft.width} × {editor.draft.length} m</p>}
-            {editor.tool === "polygon" && editor.vertices.length > 0 && <p className="text-sm tabular-nums">
-              Último vértice · X {editor.vertices[editor.vertices.length - 1].x} m · Y {editor.vertices[editor.vertices.length - 1].y} m
-            </p>}
-            {((editor.tool === "rectangle" && editor.draft) || (editor.tool === "polygon" && editor.vertices.length >= 3)) &&
-              <button type="button" className="rounded bg-brand-600 px-3 py-1.5 text-sm text-white" onClick={editor.confirmDrawing}>Revisar nuevo espacio</button>}
-            {editor.draft && (editor.tool === "move" || editor.tool === "resize" || editor.tool === "vertex") && <div className="space-y-2">
-              <p className="text-sm text-slate-600">Guardar aplica las validaciones del plano y puede actualizar cantidades, costos y el estado de las revisiones estructurales.</p>
-              <button type="button" className="rounded bg-brand-600 px-3 py-1.5 text-sm text-white" onClick={() => void editor.save()}>Guardar ajuste del plano</button>
-            </div>}
-            {editor.error && <p role="alert" className="text-sm text-red-700">{editor.error}</p>}
           </fieldset>
           <div className="overflow-auto rounded-lg border border-stone-200 bg-white" tabIndex={0} aria-label="Área desplazable del plano">
             <svg ref={editor.svg}
@@ -529,6 +518,21 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                 onMove={editor.move} onFinish={editor.finish} onCancel={editor.cancelGesture} />
             </svg>
           </div>
+          <fieldset disabled={editor.busy || loading || mutating || showAddRoomModal}
+            className="space-y-2 empty:hidden">
+            <legend className="sr-only">Revisión del ajuste gráfico</legend>
+            {editor.draft && <p className="text-sm tabular-nums">X {editor.draft.x} m · Y {editor.draft.y} m · {editor.draft.width} × {editor.draft.length} m</p>}
+            {editor.tool === "polygon" && editor.vertices.length > 0 && <p className="text-sm tabular-nums">
+              Último vértice · X {editor.vertices[editor.vertices.length - 1].x} m · Y {editor.vertices[editor.vertices.length - 1].y} m
+            </p>}
+            {((editor.tool === "rectangle" && editor.draft) || (editor.tool === "polygon" && editor.vertices.length >= 3)) &&
+              <button type="button" className="rounded bg-brand-600 px-3 py-1.5 text-sm text-white" onClick={editor.confirmDrawing}>Revisar nuevo espacio</button>}
+            {editor.draft && (editor.tool === "move" || editor.tool === "resize" || editor.tool === "vertex") && <div className="space-y-2">
+              <p className="text-sm text-slate-600">Guardar aplica las validaciones del plano y puede actualizar cantidades, costos y el estado de las revisiones estructurales.</p>
+              <button type="button" className="rounded bg-brand-600 px-3 py-1.5 text-sm text-white" onClick={() => void editor.save()}>Guardar ajuste del plano</button>
+            </div>}
+            {editor.error && <p role="alert" className="text-sm text-red-700">{editor.error}</p>}
+          </fieldset>
 
         </div>
         <div className="min-w-0 space-y-3">
