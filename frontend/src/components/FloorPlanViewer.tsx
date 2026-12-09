@@ -75,6 +75,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
   const [openingType, setOpeningType] = useState<WallOpeningPosition["type"]>("DOOR");
   const [drawnRoom, setDrawnRoom] = useState<Partial<RoomFormValues>>();
   const wallEditor = useRef<HTMLDivElement>(null);
+  const [wallFormHost, setWallFormHost] = useState<HTMLDivElement | null>(null);
   const [data, setData] = useState<FloorPlanResponse | null>(null);
   const [selectedLevelId, setSelectedLevelId] = useState<number | null>(null);
   const [showReference, setShowReference] = useState(false);
@@ -214,10 +215,6 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
       setShowAddRoomModal(true);
     },
   });
-
-  useEffect(() => {
-    if (editor.tool === "select" && editRequest?.newOpening) wallEditor.current?.focus();
-  }, [editor.tool, editRequest]);
 
   async function handleCreateRoom(payload: RoomUpsertRequest): Promise<void> {
     if (!projectId) {
@@ -539,6 +536,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
 
         </div>
         <div className="min-w-0 space-y-3">
+          <div ref={setWallFormHost} className="empty:hidden" />
           {selectedWall && <aside className="space-y-3 rounded-xl border border-stone-200 bg-white p-4" aria-label="Muro seleccionado">
             <div>
               <h3 className="text-xl font-semibold">{selectedWall.wall.name}</h3>
@@ -559,7 +557,6 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
             {canEdit && <button type="button" className="w-full rounded bg-brand-600 px-3 py-2 font-medium text-white"
               onClick={() => {
                 setEditRequest({ wall: selectedWall.wall });
-                wallEditor.current?.focus();
               }}>Editar muro</button>}
             {canEdit && wallShareCandidates(selectedWall.wall, activeRooms).map(({ room, values }) =>
               <button type="button" key={`${room.id}-${values.targetSideNumber}`}
@@ -585,7 +582,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
 
       {canEdit && selectedRoom && <div ref={wallEditor} tabIndex={-1} aria-label="Edición de muros y materiales">
         <RoomEstimationPanel key={`room-${selectedRoom.id}`} room={selectedRoom} projectId={projectId}
-          onChanged={refreshFloorPlan} editRequest={editRequest} />
+          onChanged={refreshFloorPlan} editRequest={editRequest} wallFormHost={wallFormHost} />
       </div>}
 
       {canEdit && <HorizontalSurfacesPanel key={`surfaces-${projectId}`} projectId={projectId} rooms={data.rooms} levels={data.levels} surfaces={data.surfaces ?? []} selectedRoom={selectedRoom} onChanged={refreshFloorPlan} />}

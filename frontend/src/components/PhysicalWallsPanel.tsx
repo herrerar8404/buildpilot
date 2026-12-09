@@ -1,5 +1,6 @@
 import type { ShareCandidate } from "../utils/planEditing";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { api, type Element, type Template } from "../services/estimationService";
 import type { FloorPlanRoom, PhysicalWallGeometry, WallOpeningPosition } from "../types/floorPlan";
@@ -17,7 +18,7 @@ const input = "block w-full rounded border border-slate-300 p-2 text-sm";
 const button = "rounded border border-slate-300 px-3 py-2 text-sm disabled:opacity-50";
 const roles = { UNDETERMINED: "Sin determinar", PARTITION: "Divisorio", LOAD_BEARING_PROPOSED: "De carga propuesto (sin revisión)" };
 
-export function PhysicalWallsPanel({ room, projectId, onChanged, editRequest }: { room: FloorPlanRoom; projectId: number; onChanged: () => Promise<void>; editRequest?: WallEditRequest | null }) {
+export function PhysicalWallsPanel({ room, projectId, onChanged, editRequest, wallFormHost }: { room: FloorPlanRoom; projectId: number; onChanged: () => Promise<void>; editRequest?: WallEditRequest | null; wallFormHost?: HTMLDivElement | null }) {
   const [walls, setWalls] = useState<WallResponse[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -25,6 +26,9 @@ export function PhysicalWallsPanel({ room, projectId, onChanged, editRequest }: 
   const [sharing, setSharing] = useState<number | null>(null);
   const [shareValues, setShareValues] = useState({ targetRoomId: "", from: "0", length: "", targetSideNumber: "1", targetOffset: "0" });
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [draftFromPlan, setDraftFromPlan] = useState(false);
+  const externalDraft = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -38,21 +42,40 @@ export function PhysicalWallsPanel({ room, projectId, onChanged, editRequest }: 
     return () => { active = false; };
   }, [room.id, room.width, room.length, room.height]);
 
-  function edit(wall?: PhysicalWallGeometry, opening?: WallEditRequest["newOpening"]) {
+  function edit(wall?: PhysicalWallGeometry, opening?: WallEditRequest["newOpening"], fromPlan = false) {
+    externalDraft.current = fromPlan;
+    setDraftFromPlan(fromPlan);
     setSharing(null);
     setEditingId(wall?.id ?? null); setError(""); setMessage("");
     setDraft(wall ? { name: wall.name, sideNumber: String(wall.sideNumber), offset: String(wall.offset), length: String(wall.length), height: String(wall.height), thickness: String(wall.thickness), structuralRole: wall.structuralRole, openings: [...wall.openings.map(o => ({ ...o })), ...(opening ? [{ ...opening, y: 0, width: 0, height: 0 }] : [])] }
       : { name: "Tramo de muro", sideNumber: "1", offset: "0", length: "", height: room.height == null ? "" : String(room.height), thickness: "", structuralRole: "UNDETERMINED", openings: [] });
   }
   useEffect(() => {
-    if (!editRequest) return;
+    if (!editRequest) {
+      if (externalDraft.current) {
+        externalDraft.current = false;
+        setDraftFromPlan(false);
+        setDraft(null);
+        setError("");
+      }
+      return;
+    }
     if (editRequest.share) {
+      externalDraft.current = false;
+      setDraftFromPlan(false);
       setDraft(null);
       setError("");
       setSharing(editRequest.wall.id);
       setShareValues(editRequest.share);
-    } else edit(editRequest.wall, editRequest.newOpening);
+    } else edit(editRequest.wall, editRequest.newOpening, true);
   }, [editRequest]);
+  const sideEditor = draftFromPlan && wallFormHost != null;
+  // Focus the actual form rather than the long wall/materials section below the drawing.
+  useEffect(() => {
+    if (!sideEditor || !form.current) return;
+    form.current.scrollIntoView({ block: "nearest", inline: "nearest" });
+    form.current.focus({ preventScroll: true });
+  }, [sideEditor, editRequest]);
   async function mutate(action: () => Promise<unknown>, feedback: string) {
     setBusy(true); setError(""); setMessage("");
     try {
@@ -70,27 +93,20 @@ export function PhysicalWallsPanel({ room, projectId, onChanged, editRequest }: 
   function updateOpening(index: number, field: keyof WallOpeningPosition, value: string) {
     setDraft(prev => prev && ({ ...prev, openings: prev.openings.map((o, i) => i === index ? { ...o, [field]: field === "type" ? value : Number(value) } : o) }));
   }
-  return <section className="space-y-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Muros físicos del espacio">
-    <h3 className="text-lg font-semibold">Muros físicos: {room.name}</h3>
-    <p className="text-sm text-slate-600">El contorno es independiente de los lados abiertos. Selecciona un lado confirmado y mide el desplazamiento desde su inicio; en polígonos el sentido sigue sus vértices normalizados. Cada tramo parte de la base del espacio. El piso y la cubierta se definirán por separado; aquí no se generan.</p>
-    <p className="text-sm text-slate-600">Cuerpo común y caras A/B tienen materiales independientes, siempre con consumo en unidades de material por m² neto. El espesor permite consultar volumen geométrico, pero no convierte automáticamente el consumo a m³. La función de carga es propuesta, no aprobación estructural.</p>
-    <div className="flex flex-wrap gap-2">
-      <button type="button" disabled={busy} className={button} onClick={() => edit()}>Agregar tramo de muro</button>
-      <button type="button" disabled={busy} className={button} onClick={() => void mutate(() => api(`/rooms/${room.id}/walls/reestimate`, "POST"), "Materiales reestimados con precios actuales del catálogo.")}>Reestimar materiales con precios actuales</button>
-    </div>
-    {walls.length === 0 && !busy && <p>No hay muros físicos definidos; el espacio conserva su contorno con todos los lados abiertos.</p>}
-    {draft && <form className="space-y-3 rounded border border-slate-200 p-3" onSubmit={e => { e.preventDefault(); void save(); }}>
+  const draftForm = draft && <form ref={form} tabIndex={sideEditor ? -1 : undefined}
+      aria-label={sideEditor ? "Editar muro junto al plano" : undefined}
+      className={sideEditor ? "space-y-3 rounded-xl border border-stone-200 bg-white p-3 text-sm lg:max-h-[min(34rem,64vh)] lg:overflow-y-auto lg:overscroll-contain" : "space-y-3 rounded border border-slate-200 p-3"} onSubmit={e => { e.preventDefault(); void save(); }}>
       <fieldset disabled={busy} className="space-y-3">
         <legend className="font-semibold">{editingId == null ? "Nuevo tramo" : "Editar tramo"}</legend>
         <label>Nombre del muro<input className={input} required maxLength={100} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className={sideEditor ? "grid grid-cols-2 gap-2 [&>label]:min-w-0" : "grid gap-3 sm:grid-cols-3"}>
           <label>Lado del contorno<select className={input} value={draft.sideNumber} onChange={e => setDraft({ ...draft, sideNumber: e.target.value })}>{(room.sides ?? [1,2,3,4].map(number => ({ number, length: number % 2 ? room.width ?? 0 : room.length ?? 0 }))).map(side => <option key={side.number} value={side.number}>Lado {side.number} · {Number(side.length).toFixed(4)} m</option>)}</select></label>
           {([['offset', 'Desplazamiento (m)'], ['length', 'Longitud del muro (m)'], ['height', 'Altura del muro (m)'], ['thickness', 'Espesor (m)']] as const).map(([key, label]) => <label key={key}>{label}<input className={input} type="number" min={key === 'offset' ? '0' : '0.01'} step={key === "offset" || key === "length" ? "0.0001" : "0.01"} required value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} /></label>)}
           <label>Función estructural<select className={input} value={draft.structuralRole} onChange={e => setDraft({ ...draft, structuralRole: e.target.value as Draft['structuralRole'] })}>{Object.entries(roles).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         </div>
         {room.sides?.filter(side => side.number === Number(draft.sideNumber)).map(side => <p key={side.number} className="text-sm">Lado confirmado {side.number}: inicio local ({side.x1}, {side.y1}) → fin ({side.x2}, {side.y2}) m. El desplazamiento se mide desde ese inicio.</p>)}
         <p className="text-sm">Aberturas únicas del muro. X se mide desde el inicio del tramo; Y desde su base, en metros.</p>
-        {draft.openings.map((o, index) => <div key={o.id ?? `new-${index}`} className="grid gap-2 sm:grid-cols-6">
+        {draft.openings.map((o, index) => <div key={o.id ?? `new-${index}`} className={sideEditor ? "grid grid-cols-2 gap-2 rounded border border-stone-200 p-2 [&>label]:min-w-0" : "grid gap-2 sm:grid-cols-6"}>
           <label>Tipo abertura {index + 1}<select className={input} value={o.type} onChange={e => updateOpening(index, 'type', e.target.value)}><option value="DOOR">Puerta</option><option value="WINDOW">Ventana</option></select></label>
           {([['x', 'X'], ['y', 'Y'], ['width', 'Ancho'], ['height', 'Alto']] as const).map(([key, label]) => <label key={key}>{label} abertura {index + 1}<input className={input} type="number" min={key === 'x' || key === 'y' ? '0' : '0.01'} step={key === "x" ? "0.0001" : "0.01"} required value={o[key]} onChange={e => updateOpening(index, key, e.target.value)} /></label>)}
           <button type="button" className="text-red-700" onClick={() => setDraft({ ...draft, openings: draft.openings.filter((_, i) => i !== index) })}>Quitar abertura {index + 1}</button>
@@ -100,10 +116,21 @@ export function PhysicalWallsPanel({ room, projectId, onChanged, editRequest }: 
           <rect width={Number(draft.length)} height={Number(draft.height)} fill="#cbd5e1" />
           {draft.openings.map((o, i) => <rect key={i} x={o.x} y={Number(draft.height) - o.y - o.height} width={o.width} height={o.height} fill="#eff6ff" stroke="#2563eb" strokeWidth="0.02" />)}
         </svg>}
-        <div className="flex gap-2"><button className="rounded bg-brand-600 px-3 py-2 text-white">Guardar muro y aberturas</button><button type="button" className={button} onClick={() => setDraft(null)}>Cancelar muro</button></div>
+        {sideEditor && error && <p role="alert" className="text-red-700">{error}</p>}
+        <div className="flex flex-wrap gap-2"><button className="rounded bg-brand-600 px-3 py-2 text-white">Guardar muro y aberturas</button><button type="button" className={button} onClick={() => setDraft(null)}>Cancelar muro</button></div>
       </fieldset>
-    </form>}
-    {error && <p role="alert" className="text-red-700">{error}</p>}
+    </form>;
+  return <section className="space-y-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Muros físicos del espacio">
+    <h3 className="text-lg font-semibold">Muros físicos: {room.name}</h3>
+    <p className="text-sm text-slate-600">El contorno es independiente de los lados abiertos. Selecciona un lado confirmado y mide el desplazamiento desde su inicio; en polígonos el sentido sigue sus vértices normalizados. Cada tramo parte de la base del espacio. El piso y la cubierta se definirán por separado; aquí no se generan.</p>
+    <p className="text-sm text-slate-600">Cuerpo común y caras A/B tienen materiales independientes, siempre con consumo en unidades de material por m² neto. El espesor permite consultar volumen geométrico, pero no convierte automáticamente el consumo a m³. La función de carga es propuesta, no aprobación estructural.</p>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" disabled={busy} className={button} onClick={() => edit()}>Agregar tramo de muro</button>
+      <button type="button" disabled={busy} className={button} onClick={() => void mutate(() => api(`/rooms/${room.id}/walls/reestimate`, "POST"), "Materiales reestimados con precios actuales del catálogo.")}>Reestimar materiales con precios actuales</button>
+    </div>
+    {walls.length === 0 && !busy && <p>No hay muros físicos definidos; el espacio conserva su contorno con todos los lados abiertos.</p>}
+    {draftForm && (sideEditor && wallFormHost ? createPortal(draftForm, wallFormHost) : draftForm)}
+    {error && (!sideEditor || !draft) && <p role="alert" className="text-red-700">{error}</p>}
     {message && <p role="status" className="text-emerald-700">{message}</p>}
     {walls.map(({ wall, netArea, geometricVolume, components }) => <section key={wall.id} className="space-y-3 rounded border border-slate-200 p-3">
       <h4 className="font-semibold">{wall.name} · lado {wall.sideNumber} · {roles[wall.structuralRole]}</h4>
