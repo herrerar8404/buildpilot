@@ -113,6 +113,8 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
         ConstructionElement element = constructionElementRepository.findById(constructionElementId)
                 .orElseThrow(() -> new ConstructionElementNotFoundException(constructionElementId));
 
+        if(constructionElementRepository.existsRecipeUse(constructionElementId))
+            throw new com.acdiorr.buildpilot.exception.QuotationValidationException("El componente ya tiene receta; no apliques además una plantilla de materiales.");
         ConstructionTemplate template = constructionTemplateRepository.findById(templateId)
                 .orElseThrow(() -> new ConstructionTemplateNotFoundException(templateId));
 

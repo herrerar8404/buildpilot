@@ -49,6 +49,8 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
         log.info("Assigning material id={} to construction element id={}", materialId, constructionElementId);
 
         ConstructionElement element = resolveConstructionElement(constructionElementId);
+        if(constructionElementRepository.existsRecipeUse(constructionElementId))
+            throw new com.acdiorr.buildpilot.exception.QuotationValidationException("Este componente ya está presupuestado mediante receta; ajusta la aplicación para evitar duplicados.");
         Material material           = resolveMaterial(materialId);
 
         if (elementMaterialRepository.existsByConstructionElementIdAndMaterialId(
