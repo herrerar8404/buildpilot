@@ -2,6 +2,8 @@ export type ProjectStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED
 
 export interface Project {
   id: number;
+  editRevision?: number;
+  accessRole?: "EDITOR" | "CONSULTA";
   projectName: string;
   clientName: string;
   constructionType: string | null;
@@ -15,6 +17,7 @@ export interface Project {
 }
 
 export interface ProjectUpsertRequest {
+  expectedRevision?: number;
   projectName: string;
   clientName: string;
   constructionType: string;

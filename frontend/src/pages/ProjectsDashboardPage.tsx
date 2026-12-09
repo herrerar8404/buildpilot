@@ -1,3 +1,4 @@
+import { useAccount } from "../access/SessionGate";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { DeleteProjectDialog } from "../components/projects/DeleteProjectDialog";
@@ -8,6 +9,8 @@ import { createProject, deleteProject, updateProject } from "../services/project
 import type { Project, ProjectUpsertRequest } from "../types/project";
 
 export function ProjectsDashboardPage() {
+  const { session } = useAccount();
+  const canManage = !session.enabled || session.owner;
   const { projects, loading, error, reload } = useProjects();
   const [search,setSearch] = useState("");
   const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -35,7 +38,7 @@ export function ProjectsDashboardPage() {
     }
 
     setActionError(null);
-    await updateProject(editingProject.id, payload);
+    await updateProject(editingProject.id, { ...payload, expectedRevision: editingProject.editRevision });
     await reload();
     setEditingProject(null);
   }
@@ -66,13 +69,13 @@ export function ProjectsDashboardPage() {
             <h2 className="text-2xl font-bold text-slate-900">Proyectos</h2>
             <p className="text-sm text-slate-600">Gestiona proyectos, clientes y avance de obra.</p>
           </div>
-          <button
+          {canManage && <button
             type="button"
             onClick={() => setIsCreateOpen(true)}
             className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
           >
             Nuevo proyecto
-          </button>
+          </button>}
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -161,20 +164,20 @@ export function ProjectsDashboardPage() {
                         >
                           Cotización
                         </Link>
-                        <button
+                        {project.accessRole !== "CONSULTA" && <button
                           type="button"
                           onClick={() => setEditingProject(project)}
                           className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100"
                         >
                           Editar
-                        </button>
-                        <button
+                        </button>}
+                        {canManage && <button
                           type="button"
                           onClick={() => setProjectToDelete(project)}
                           className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
                         >
                           Eliminar
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

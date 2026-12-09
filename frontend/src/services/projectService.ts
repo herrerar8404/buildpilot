@@ -1,3 +1,4 @@
+import { authFetch } from "./sessionService";
 import type { ApiErrorResponse } from "../types/floorPlan";
 import type { Project, ProjectUpsertRequest } from "../types/project";
 
@@ -19,7 +20,7 @@ async function parseError(response: Response): Promise<string> {
 }
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  const response = await authFetch(url, init);
   if (!response.ok) {
     throw new Error(await parseError(response));
   }
@@ -58,7 +59,7 @@ export async function updateProject(projectId: number, payload: ProjectUpsertReq
 }
 
 export async function deleteProject(projectId: number): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/projects/${projectId}`, {
+  const response = await authFetch(`${API_BASE_URL}/api/v1/projects/${projectId}`, {
     method: "DELETE"
   });
 

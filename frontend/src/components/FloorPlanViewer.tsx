@@ -1,3 +1,4 @@
+import { useProjectRole } from "../access/useProjectRole";
 import { usePlanGeometryEditor } from "../hooks/usePlanGeometryEditor";
 import { PlanDrawingLayer, planWidth, planHeight } from "./PlanDrawingLayer";
 import { wallShareCandidates } from "../utils/planEditing";
@@ -63,6 +64,8 @@ function roomVisualStyle(room: FloorPlanRoom, selected: boolean) {
 }
 
 export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
+  const role = useProjectRole(projectId);
+  const canEdit = role === "OWNER" || role === "EDITOR";
   const [wallId, setWallId] = useState<number | null>(null);
   const [editRequest, setEditRequest] = useState<WallEditRequest | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -296,7 +299,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
         <h2 className="text-3xl font-bold text-[#172b3a]">Plano de obra</h2>
         <Link className="text-sm text-brand-700 underline" to={`/structure/${projectId}`}>Datos y versiones estructurales</Link>
       </div>
-      <ProjectLevelControls projectId={projectId} levels={data.levels} selectedLevelId={selectedLevelId}
+      <ProjectLevelControls readOnly={!canEdit} projectId={projectId} levels={data.levels} selectedLevelId={selectedLevelId}
         disabled={loading || mutating || editor.busy || showAddRoomModal}
         onSelect={id => { setSelectedLevelId(id); setSelectedRoomId(null); setWallId(null); setEditRequest(null); setShowAddRoomModal(false); }}
         onChanged={async id => { setWallId(null); setEditRequest(null); setSelectedRoomId(null); await loadFloorPlan(projectId, id); }} />
@@ -328,7 +331,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
               aria-pressed={showStructure} onClick={() => setShowStructure(value => !value)}>Función estructural</button>
             <span className="ml-auto text-sm font-medium">{data.levels.find(level => level.id === selectedLevelId)?.name}</span>
           </div>
-          <fieldset disabled={editor.busy || loading || mutating || showAddRoomModal || !selectedLevelId}
+          {canEdit && <fieldset disabled={editor.busy || loading || mutating || showAddRoomModal || !selectedLevelId}
             className="mb-3 space-y-2 border-t border-stone-200 pt-3">
             <legend className="sr-only">Edición gráfica</legend>
             <div className="flex flex-wrap items-center gap-2">
@@ -363,7 +366,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
               {editor.tool === "move" ? "Arrastra para cambiar la posición del espacio seleccionado." : "Arrastra para ajustar el ancho y largo desde el mismo origen."}
             </p>}
             {editor.tool === "vertex" && <p className="text-sm">Arrastra los puntos del contorno seleccionado.</p>}
-          </fieldset>
+          </fieldset>}
           <div className="overflow-auto rounded-lg border border-stone-200 bg-white" tabIndex={0} aria-label="Área desplazable del plano">
             <svg ref={editor.svg}
               className="block min-w-0" style={{ width: `${zoom * 100}%`, maxWidth: "none", aspectRatio: `${SVG_WIDTH} / ${SVG_HEIGHT}` }}
@@ -518,7 +521,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                 onMove={editor.move} onFinish={editor.finish} onCancel={editor.cancelGesture} />
             </svg>
           </div>
-          <fieldset disabled={editor.busy || loading || mutating || showAddRoomModal}
+          {canEdit && <fieldset disabled={editor.busy || loading || mutating || showAddRoomModal}
             className="space-y-2 empty:hidden">
             <legend className="sr-only">Revisión del ajuste gráfico</legend>
             {editor.draft && <p className="text-sm tabular-nums">X {editor.draft.x} m · Y {editor.draft.y} m · {editor.draft.width} × {editor.draft.length} m</p>}
@@ -532,7 +535,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
               <button type="button" className="rounded bg-brand-600 px-3 py-1.5 text-sm text-white" onClick={() => void editor.save()}>Guardar ajuste del plano</button>
             </div>}
             {editor.error && <p role="alert" className="text-sm text-red-700">{editor.error}</p>}
-          </fieldset>
+          </fieldset>}
 
         </div>
         <div className="min-w-0 space-y-3">
@@ -553,12 +556,12 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
             <p className="text-sm">{selectedWall.wall.openings.length} aberturas</p>
             <WallMaterialsSummary key={selectedWall.wall.id} roomId={selectedWall.room.id}
               wallId={selectedWall.wall.id} refreshKey={loadVersion.current} />
-            <button type="button" className="w-full rounded bg-brand-600 px-3 py-2 font-medium text-white"
+            {canEdit && <button type="button" className="w-full rounded bg-brand-600 px-3 py-2 font-medium text-white"
               onClick={() => {
                 setEditRequest({ wall: selectedWall.wall });
                 wallEditor.current?.focus();
-              }}>Editar muro</button>
-            {wallShareCandidates(selectedWall.wall, activeRooms).map(({ room, values }) =>
+              }}>Editar muro</button>}
+            {canEdit && wallShareCandidates(selectedWall.wall, activeRooms).map(({ room, values }) =>
               <button type="button" key={`${room.id}-${values.targetSideNumber}`}
                 className="block text-left text-sm text-brand-700 underline"
                 onClick={() => {
@@ -570,24 +573,24 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
           rooms={activeRooms}
           selectedRoomId={selectedRoomId}
           onSelectRoom={selectRoom}
-          onAddRoom={() => { setDrawnRoom(undefined); setShowAddRoomModal(true); }}
+          onAddRoom={canEdit ? () => { setDrawnRoom(undefined); setShowAddRoomModal(true); } : undefined}
         />
 
         </div>
       </div>
-      <RoomEditPanel levels={data.levels} selectedRoom={selectedRoom} onUpdateRoom={handleUpdateRoom} onDeleteRoom={handleDeleteRoom} />
-      <PlanValidationPanel projectId={projectId} report={data.validation} boundary={data.buildableContour ?? []}
+      {canEdit && <RoomEditPanel levels={data.levels} selectedRoom={selectedRoom} onUpdateRoom={handleUpdateRoom} onDeleteRoom={handleDeleteRoom} />}
+      {canEdit && <PlanValidationPanel projectId={projectId} report={data.validation} boundary={data.buildableContour ?? []}
         landWidth={data.landWidth} landLength={data.landLength} rooms={data.rooms} disabled={loading || mutating || editor.busy || showAddRoomModal}
-        onChanged={refreshFloorPlan} onSelectRoom={id => { const room = data.rooms.find(room => room.id === id); if (room) { setSelectedLevelId(room.levelId); selectRoom(room.id); } }} />
+        onChanged={refreshFloorPlan} onSelectRoom={id => { const room = data.rooms.find(room => room.id === id); if (room) { setSelectedLevelId(room.levelId); selectRoom(room.id); } }} />}
 
-      {selectedRoom && <div ref={wallEditor} tabIndex={-1} aria-label="Edición de muros y materiales">
+      {canEdit && selectedRoom && <div ref={wallEditor} tabIndex={-1} aria-label="Edición de muros y materiales">
         <RoomEstimationPanel key={`room-${selectedRoom.id}`} room={selectedRoom} projectId={projectId}
           onChanged={refreshFloorPlan} editRequest={editRequest} />
       </div>}
 
-      <HorizontalSurfacesPanel key={`surfaces-${projectId}`} projectId={projectId} rooms={data.rooms} levels={data.levels} surfaces={data.surfaces ?? []} selectedRoom={selectedRoom} onChanged={refreshFloorPlan} />
+      {canEdit && <HorizontalSurfacesPanel key={`surfaces-${projectId}`} projectId={projectId} rooms={data.rooms} levels={data.levels} surfaces={data.surfaces ?? []} selectedRoom={selectedRoom} onChanged={refreshFloorPlan} />}
 
-      <AddRoomModal key={`add-room-level-${selectedLevelId}-${showAddRoomModal}`} drawnValues={drawnRoom} open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />
+      {canEdit && <AddRoomModal key={`add-room-level-${selectedLevelId}-${showAddRoomModal}`} drawnValues={drawnRoom} open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />}
     </section>
   );
 }

@@ -53,6 +53,7 @@ export interface PhysicalWallGeometry {
 }
 
 export interface FloorPlanRoom {
+  editRevision?: number;
   enclosure?: "UNSPECIFIED" | "OPEN" | "CLOSED";
   contour?: PlanPoint[]; area?: number | null; perimeter?: number | null;
   sides?: { number: number; x1: number; y1: number; x2: number; y2: number; length: number; interiorSign: number }[];
@@ -100,6 +101,7 @@ export interface ApiErrorResponse {
 }
 
 export interface RoomUpsertRequest {
+  expectedRevision?: number;
   contour?: PlanPoint[]; enclosure?: "UNSPECIFIED" | "OPEN" | "CLOSED";
   geometryMode?: GeometryMode;
   levelId?: number;

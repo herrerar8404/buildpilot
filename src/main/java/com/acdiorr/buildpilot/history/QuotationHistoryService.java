@@ -29,6 +29,7 @@ public class QuotationHistoryService {
     private final StructuralRevisionService structure;
     private final com.acdiorr.buildpilot.recipe.RecipeService recipes;
     private final jakarta.persistence.EntityManager em;
+    private final com.acdiorr.buildpilot.access.Collaboration collaboration;
     public record Owner(String id,String name,long revision) {}
     public record OwnerInput(@NotBlank @Size(max=120) String name,@Min(1) long expectedRevision) {}
     public record MaterialInput(Long elementId,Long materialId,BigDecimal quantity,BigDecimal performance,
@@ -57,8 +58,17 @@ public class QuotationHistoryService {
     private void project(Long id){if(!projects.existsById(id))throw invalid("Proyecto inexistente.");}
     private void lock(Long id){projects.findLockedById(id).orElseThrow(()->invalid("Proyecto inexistente."));}
     @Transactional(readOnly=true)
-    public Owner owner(){return sql.queryForObject("select * from commercial_owner where singleton=1",(r,n)->new Owner(r.getString("owner_id"),r.getString("display_name"),r.getLong("revision")));}
+    public Owner owner(){
+        String username = collaboration.currentUsername();
+        if (username != null) {
+            String id = java.util.UUID.nameUUIDFromBytes(("buildpilot-account:" + username)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+            return new Owner(id, username, 0);
+        }
+        return sql.queryForObject("select * from commercial_owner where singleton=1",(r,n)->new Owner(r.getString("owner_id"),r.getString("display_name"),r.getLong("revision")));}
     public Owner saveOwner(OwnerInput r){
+        if (collaboration.currentUsername() != null)
+            throw invalid("El autor de las versiones se toma de la cuenta autenticada.");
         sql.queryForObject("select singleton from commercial_owner where singleton=1 for update",Integer.class);
         Owner o=owner();if(o.revision()!=r.expectedRevision())throw invalid("La identidad local cambió; recarga antes de guardar.");
         sql.update("update commercial_owner set display_name=?,revision=revision+1 where singleton=1",r.name().trim());return owner();
@@ -80,6 +90,7 @@ public class QuotationHistoryService {
         var p=preview(id);if(request.expectedNumber()!=p.expectedNumber()||!request.token().equals(p.token()))throw invalid("El presupuesto, autor o historial cambió; revisa la versión actual antes de guardarla.");
         byte[] bytes=commercialPdf(pdf.generateQuotationPdf(id),p.expectedNumber()+1,p.owner(),request.note(),p.snapshot());
         sql.update("insert into quotation_versions(project_id,version_number,snapshot,author_id,author_name,note,pdf,pdf_sha256) values(?,?,?::jsonb,?,?,?,?,?)",id,p.expectedNumber()+1,write(p.snapshot()),p.owner().id(),p.owner().name(),request.note().trim(),bytes,sha(bytes));
+        collaboration.auditCurrent(id, "ISSUE_QUOTATION", "v" + (p.expectedNumber()+1));
         return get(id,p.expectedNumber()+1);
     }
     private byte[] commercialPdf(byte[] budget,long number,Owner owner,String note,Snapshot snapshot) {
@@ -87,7 +98,7 @@ public class QuotationHistoryService {
             try(var document=new com.itextpdf.layout.Document(new com.itextpdf.kernel.pdf.PdfDocument(new com.itextpdf.kernel.pdf.PdfWriter(cover)))) {
                 document.add(new com.itextpdf.layout.element.Paragraph("BuildPilot - Cotización comercial v"+number).setBold().setFontSize(18));
                 document.add(new com.itextpdf.layout.element.Paragraph("Proyecto: "+snapshot.quotation().getProjectName()));
-                document.add(new com.itextpdf.layout.element.Paragraph("Autor local: "+owner.name()));
+                document.add(new com.itextpdf.layout.element.Paragraph("Autor: "+owner.name()));
                 document.add(new com.itextpdf.layout.element.Paragraph("Emisión: "+java.time.ZonedDateTime.now(java.time.ZoneId.of("America/Mexico_City")).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm z"))));
                 document.add(new com.itextpdf.layout.element.Paragraph("Nota: "+note));
                 document.add(new com.itextpdf.layout.element.Paragraph(snapshot.quotation().getCoverage().complete()?"Completa únicamente dentro del alcance guardado":"Cotización preliminar"));

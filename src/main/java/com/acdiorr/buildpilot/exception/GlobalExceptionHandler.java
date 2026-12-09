@@ -19,6 +19,11 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ApiError> handleResponseStatus(org.springframework.web.server.ResponseStatusException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.valueOf(ex.getStatusCode().value()), ex.getReason(), request, null);
+    }
+
     @ExceptionHandler(QuotationValidationException.class)
     public ResponseEntity<ApiError> handleQuotationValidation(
             QuotationValidationException ex, HttpServletRequest request) {

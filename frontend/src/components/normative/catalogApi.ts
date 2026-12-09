@@ -1,9 +1,10 @@
+import { authFetch } from "../../services/sessionService";
 import { api, API_BASE } from "../../services/estimationService";
 export function catalogApi<T>(path: string, token: string, method = "GET", body?: unknown): Promise<T> {
   return api<T>(`/normative${path}`, method, body, token ? { "X-Normative-Admin-Token": token } : undefined);
 }
 export async function downloadDocument(id: number, token: string) {
-  const response = await fetch(`${API_BASE}/api/v1/normative/documents/${id}/file`, {
+  const response = await authFetch(`${API_BASE}/api/v1/normative/documents/${id}/file`, {
     headers: token ? { "X-Normative-Admin-Token": token } : {},
   });
   if (!response.ok) {

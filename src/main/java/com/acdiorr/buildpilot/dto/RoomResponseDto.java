@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 public class RoomResponseDto {
 
     private Long id;
+    private long editRevision;
     private com.acdiorr.buildpilot.entity.Room.Enclosure enclosure;
     private java.util.List<com.acdiorr.buildpilot.entity.PlanVertex> contour;
     private BigDecimal area;

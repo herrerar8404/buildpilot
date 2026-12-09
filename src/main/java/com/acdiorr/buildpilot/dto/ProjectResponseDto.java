@@ -20,6 +20,8 @@ import java.time.LocalDate;
 public class ProjectResponseDto {
 
     private Long id;
+    private long editRevision;
+    private String accessRole;
     private String projectName;
     private String clientName;
     private String constructionType;

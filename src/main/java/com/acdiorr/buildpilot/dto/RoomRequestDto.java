@@ -24,6 +24,8 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class RoomRequestDto {
 
+    private Long expectedRevision;
+
     @NotBlank(message = "Room name is required")
     private String name;
 

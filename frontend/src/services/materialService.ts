@@ -1,3 +1,4 @@
+import { authFetch } from "./sessionService";
 import type { ApiErrorResponse } from "../types/floorPlan";
 import type { Material, MaterialUpsertRequest } from "../types/material";
 
@@ -19,7 +20,7 @@ async function parseError(response: Response): Promise<string> {
 }
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  const response = await authFetch(url, init);
   if (!response.ok) {
     throw new Error(await parseError(response));
   }
@@ -56,7 +57,7 @@ export async function updateMaterial(materialId: number, payload: MaterialUpsert
 }
 
 export async function deleteMaterial(materialId: number): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/materials/${materialId}`, { method: "DELETE" });
+  const response = await authFetch(`${API_BASE_URL}/api/v1/materials/${materialId}`, { method: "DELETE" });
   if (!response.ok) {
     throw new Error(await parseError(response));
   }

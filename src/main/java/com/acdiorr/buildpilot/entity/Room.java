@@ -27,6 +27,9 @@ public class Room {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "edit_revision", nullable = false)
+    private long editRevision;
+
     @Enumerated(EnumType.STRING) @Column(name = "geometry_mode", nullable = false)
     @Builder.Default
     private com.acdiorr.buildpilot.entity.enums.GeometryMode geometryMode = com.acdiorr.buildpilot.entity.enums.GeometryMode.LEGACY;
