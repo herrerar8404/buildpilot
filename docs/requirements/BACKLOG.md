@@ -58,6 +58,7 @@ Estado al 4 de diciembre de 2026: BP-004 a BP-011 están integrados en main; BP-
 | BP-027 | Escaleras entre niveles | BP-004, BP-007, BP-019; validación con BP-009 | Implementable |
 | BP-028 | Ubicación configurable, documentos y perfiles normativos versionados | Captura/versiones BP-011; criterios de BP-010; consumo en BP-012 a BP-015; permisos con BP-024 | Gestión en revisión; cálculo/aprobación profesional condicionados |
 | BP-029 | Revisión de cotizaciones con Spring AI | BP-018, BP-019 | Implementable |
+| BP-030 | Diseño visual y usabilidad de la aplicación | BP-003, BP-018, BP-020 | Implementable |
 
 BP-013 y BP-014 pueden desarrollarse en cualquier orden después de BP-012. La propuesta completa de la primera versión requiere ambos y BP-015. No se ofrecen sistemas mixtos mediante una simple combinación de resultados independientes.
 
@@ -549,6 +550,24 @@ Criterios de aceptación:
 - La primera prueba verifica una consulta por nivel con exclusiones, un alcance ambiguo y una respuesta del modelo con referencias inválidas. Las pruebas automatizadas usan un modelo simulado.
 
 Depende de BP-018 y BP-019. Puede avanzar en paralelo a BP-022. Convertir sugerencias en un borrador editable de alcance queda para una iteración posterior.
+
+## BP-030 Diseño visual y usabilidad de la aplicación
+
+**Resultado:** dar a BuildPilot una interfaz coherente y facilitar el trabajo desde la apertura de un proyecto hasta la descarga de una cotización.
+
+Alcance inicial: Proyectos, Plano, Presupuesto y Cotizaciones. Los componentes visuales y patrones de interacción deben poder reutilizarse en las demás pantallas.
+
+Criterios de aceptación:
+
+- Desde Proyectos se puede buscar y abrir una obra. La interfaz muestra el proyecto activo y permite pasar entre Plano, Presupuesto y Cotizaciones sin volver a seleccionarlo ni capturar su ID. Los enlaces directos identifican el proyecto al que pertenecen.
+- Cada pantalla tiene una acción principal visible y agrupa las tareas relacionadas. Un sistema visual común define tipografía, color, espaciado, botones, formularios y tablas. Los estados de la obra se distinguen con etiquetas legibles, además del color.
+- En Plano, el dibujo conserva protagonismo. Seleccionar un elemento permite ver sus datos y las acciones disponibles junto al dibujo. El nivel y la selección actual son visibles. La edición geométrica interactiva se coordina con BP-023.
+- En Presupuesto y Cotizaciones, los importes, el alcance, los pendientes y las acciones de revisión y descarga se encuentran sin recorrer formularios largos. Cada pendiente accionable lleva a la partida o dato que hay que revisar.
+- Los formularios muestran unidades, campos requeridos y errores junto al control correspondiente. Ante un error de validación se conserva la captura. La interfaz distingue carga, guardado, fallo y cambios sin guardar, y permite reintentar cuando corresponda.
+- Las tareas principales se pueden realizar con teclado, con foco visible, etiquetas claras y contraste suficiente. En pantallas estrechas se pueden revisar pendientes, importes y documentos. Las tablas y el plano tienen controles adecuados a su espacio.
+- Antes de cerrar el requerimiento, comparar con la interfaz previa tres tareas en un proyecto de prueba: abrir una obra y ubicar una partida, corregir un pendiente y descargar una cotización. Registrar los pasos y los bloqueos observados, y verificar los flujos con Playwright en escritorio y en pantalla estrecha.
+
+Puede avanzar por pantallas sobre las funciones existentes. BP-023 mantiene el alcance de edición geométrica del plano.
 
 ## Qué información falta y cuándo
 
