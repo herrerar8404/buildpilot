@@ -59,7 +59,9 @@ public final class QuotationCoverageEvaluator {
                             issues.add("Hay materiales asignados; revísalos o declara que se requieren.");
                         if (Boolean.TRUE.equals(e.materialsRequired())) for (var line : element.materials()) {
                             if (!positive(line.finalQuantity())) issues.add("Falta cantidad válida para " + line.name() + ".");
-                            if (line.calculatedCost() == null) issues.add("Falta precio estimado de " + line.name() + ".");
+                            if("AUTO".equals(line.quantityMode()) && line.basisArea()!=null && element.quantity()!=null && line.basisArea().compareTo(element.quantity())!=0)
+                            issues.add("Reestima "+line.name()+": su cantidad automática proviene de un área anterior.");
+                        if (line.calculatedCost() == null) issues.add("Falta precio estimado de " + line.name() + ".");
                         }
                         labor = labor.add(resource(e.labor(), "mano de obra", issues));
                         equipment = equipment.add(resource(e.equipment(), "equipo", issues));

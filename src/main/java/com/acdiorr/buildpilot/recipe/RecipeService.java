@@ -169,10 +169,15 @@ public class RecipeService {
     public Application application(Long elementId) {
         var rows=sql.query("select * from work_recipe_applications where element_id=?",(r,n)->new Application(elementId,r.getLong("recipe_id"),r.getLong("revision"),read(r.getString("snapshot"),Snapshot.class),List.of()),elementId);
         if(rows.isEmpty()) return null;
-        var a=rows.get(0); var pending=new ArrayList<>(a.snapshot().report().pending());
-        var now=bases(target(elementId,false),a.snapshot().definition(),a.snapshot().bindings(),false);
-        if(!hash(now).equals(hash(a.snapshot().report().bases()))) pending.add("Cambió la geometría o procedencia: previsualiza y confirma las cantidades de la receta.");
-        return new Application(a.elementId(),a.recipeId(),a.revision(),a.snapshot(),List.copyOf(pending));
+        var a=rows.get(0);
+        return new Application(a.elementId(),a.recipeId(),a.revision(),a.snapshot(),snapshotPending(elementId,a.snapshot()));
+    }
+    @Transactional(readOnly=true)
+    public List<String> snapshotPending(Long elementId,Snapshot snapshot) {
+        var pending=new ArrayList<>(snapshot.report().pending());
+        var now=bases(target(elementId,false),snapshot.definition(),snapshot.bindings(),false);
+        if(!hash(now).equals(hash(snapshot.report().bases()))) pending.add("Cambió la geometría o procedencia: previsualiza y confirma las cantidades de la receta.");
+        return List.copyOf(pending);
     }
     private Preview prepare(Long elementId,Apply request,boolean lock) {
         if(lock) lockCatalog();

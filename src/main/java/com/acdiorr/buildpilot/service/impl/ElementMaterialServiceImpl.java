@@ -172,6 +172,8 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
 
         if(finalQty.compareTo(new BigDecimal("9999999999.9999"))>0 || cost.compareTo(new BigDecimal("99999999999999.99"))>0)
             throw new com.acdiorr.buildpilot.exception.QuotationValidationException("La cantidad o costo calculado del material excede el límite permitido.");
+        em.setEstimatedUnitPrice(em.getUnitPriceOverride()==null?material.getUnitPrice():em.getUnitPriceOverride());
+        em.setBasisArea(em.isManualQuantity()?null:em.getConstructionElement().getCalculatedArea());
         em.setFinalQuantity(finalQty);
         em.setCalculatedCost(cost);
     }

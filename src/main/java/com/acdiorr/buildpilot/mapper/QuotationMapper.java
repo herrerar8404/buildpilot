@@ -31,6 +31,9 @@ public class QuotationMapper {
     public QuotationResponseDto toResponseDto(Quotation quotation, java.util.List<com.acdiorr.buildpilot.dto.QuotationRoomDto> rooms,
                                                com.acdiorr.buildpilot.dto.QuotationCoverage.Evaluation eval) {
         boolean scoped = quotation.getCoverageScope() != null;
+        var pending=new java.util.ArrayList<>(eval.summary().pending());
+        if(quotation.getBasisWarnings()!=null) pending.addAll(quotation.getBasisWarnings());
+        var summary=new com.acdiorr.buildpilot.dto.QuotationCoverage.Summary(eval.summary().complete()&&pending.isEmpty(),java.util.List.copyOf(pending),eval.summary().items());
         return QuotationResponseDto.builder()
                 .id(quotation.getId())
                 .materialCost(quotation.getMaterialCost())
@@ -38,7 +41,8 @@ public class QuotationMapper {
                 .legacyLaborCost(quotation.getLaborCost())
                 .equipmentCost(eval.equipmentCost())
                 .coverageScope(quotation.getCoverageScope())
-                .coverage(eval.summary())
+                .coverage(summary)
+                .basisVersionId(quotation.getBasisVersionId()).basisWarnings(quotation.getBasisWarnings())
                 .coverageInventory(rooms)
                 .indirectCost(quotation.getIndirectCost())
                 .profitMargin(quotation.getProfitMargin())
