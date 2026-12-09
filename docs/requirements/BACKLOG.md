@@ -567,6 +567,8 @@ Criterios de aceptación:
 - Las tareas principales se pueden realizar con teclado, con foco visible, etiquetas claras y contraste suficiente. En pantallas estrechas se pueden revisar pendientes, importes y documentos. Las tablas y el plano tienen controles adecuados a su espacio.
 - Antes de cerrar el requerimiento, comparar con la interfaz previa tres tareas en un proyecto de prueba: abrir una obra y ubicar una partida, corregir un pendiente y descargar una cotización. Registrar los pasos y los bloqueos observados, y verificar los flujos con Playwright en escritorio y en pantalla estrecha.
 
+Referencia visual aprobada para Plano: el dibujo ocupa la mayor parte de la pantalla. Los muros se representan con trazos oscuros y las ventanas se distinguen dentro de sus vanos. El azul petróleo resalta el muro seleccionado y la planta activa. El selector de planta, las cotas y el zoom están junto al dibujo. Un panel lateral muestra las medidas y materiales del muro seleccionado y permite abrir su edición mientras se mantiene el plano a la vista. La maqueta de Casa Sombrerete ilustra la interfaz con geometría y medidas de ejemplo.
+
 Puede avanzar por pantallas sobre las funciones existentes. BP-023 mantiene el alcance de edición geométrica del plano.
 
 ## Qué información falta y cuándo
