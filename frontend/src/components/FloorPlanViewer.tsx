@@ -1,3 +1,7 @@
+import { usePlanGeometryEditor } from "../hooks/usePlanGeometryEditor";
+import { PlanDrawingLayer, planWidth, planHeight } from "./PlanDrawingLayer";
+import { wallShareCandidates } from "../utils/planEditing";
+import type { WallEditRequest } from "./PhysicalWallsPanel";
 import { WallMaterialsSummary } from "./WallMaterialsSummary";
 import { PlanWall } from "./PlanWall";
 import { ProjectWorkspaceNav } from "./ProjectWorkspaceNav";
@@ -11,14 +15,14 @@ import { AddRoomModal } from "./AddRoomModal";
 import { RoomEditPanel } from "./RoomEditPanel";
 import { RoomListSidebar } from "./RoomListSidebar";
 import { createRoom, deleteRoom, getFloorPlan, updateRoom } from "../services/floorPlanService";
-import type { FloorPlanResponse, FloorPlanRoom, PhysicalWallGeometry, RoomUpsertRequest } from "../types/floorPlan";
+import type { FloorPlanResponse, FloorPlanRoom, RoomFormValues, RoomUpsertRequest, WallOpeningPosition } from "../types/floorPlan";
 
 type FloorPlanViewerProps = {
   projectId: number | null;
 };
 
-const SVG_WIDTH = 920;
-const SVG_HEIGHT = 560;
+const SVG_WIDTH = planWidth;
+const SVG_HEIGHT = planHeight;
 const SVG_PADDING = 26;
 
 function toSafeNumber(value: number | null | undefined): number {
@@ -58,21 +62,15 @@ function roomVisualStyle(room: FloorPlanRoom, selected: boolean) {
   };
 }
 
-function shapeLabel(room: FloorPlanRoom): string {
-  if (room.shapeType === "OPEN_AREA") {
-    return "Open Area";
-  }
-  if (room.shapeType === "IRREGULAR") {
-    return "Irregular";
-  }
-  return "Rectangle";
-}
-
 export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
   const [wallId, setWallId] = useState<number | null>(null);
-  const [editRequest, setEditRequest] = useState<{ wall: PhysicalWallGeometry } | null>(null);
+  const [editRequest, setEditRequest] = useState<WallEditRequest | null>(null);
   const [zoom, setZoom] = useState(1);
   const [dimensions, setDimensions] = useState(false);
+  const [showAreas, setShowAreas] = useState(false);
+  const [showStructure, setShowStructure] = useState(false);
+  const [openingType, setOpeningType] = useState<WallOpeningPosition["type"]>("DOOR");
+  const [drawnRoom, setDrawnRoom] = useState<Partial<RoomFormValues>>();
   const wallEditor = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<FloorPlanResponse | null>(null);
   const [selectedLevelId, setSelectedLevelId] = useState<number | null>(null);
@@ -204,6 +202,20 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
     await loadFloorPlan(projectId);
   }
 
+  const activeRooms = useMemo(() => data?.rooms.filter(room => room.levelId === selectedLevelId) ?? [], [data, selectedLevelId]);
+  const editor = usePlanGeometryEditor({
+    projectId, levelId: selectedLevelId, rooms: activeRooms, selectedRoom, layout,
+    onUpdated: refreshFloorPlan,
+    onDraw: values => {
+      setDrawnRoom(values);
+      setShowAddRoomModal(true);
+    },
+  });
+
+  useEffect(() => {
+    if (editor.tool === "select" && editRequest?.newOpening) wallEditor.current?.focus();
+  }, [editor.tool, editRequest]);
+
   async function handleCreateRoom(payload: RoomUpsertRequest): Promise<void> {
     if (!projectId) {
       throw new Error("Se requiere un proyecto valido.");
@@ -261,16 +273,20 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
     return null;
   }
 
-  const activeRooms = data.rooms.filter(room => room.levelId === selectedLevelId);
   const activeWalls = new Map(activeRooms.flatMap(room =>
     (room.walls ?? []).filter(wall => wall.ownerRoomId === room.id).map(wall => [wall.id, { room, wall }] as const)));
   const selectedWall = wallId == null ? undefined : activeWalls.get(wallId);
   function selectRoom(id: number) {
+    editor.choose("select");
     setWallId(null);
     setEditRequest(null);
     setSelectedRoomId(id);
   }
-  const referenceRooms = showReference ? data.rooms.filter(room => room.levelId !== selectedLevelId) : [];
+  const orderedLevels = [...data.levels].sort((a, b) => (a.elevation ?? 0) - (b.elevation ?? 0));
+  const levelIndex = orderedLevels.findIndex(level => level.id === selectedLevelId);
+  const referenceLevel = orderedLevels[levelIndex - 1] ?? orderedLevels[levelIndex + 1];
+  const referenceRooms = showReference && referenceLevel ? data.rooms.filter(room => room.levelId === referenceLevel.id) : [];
+  const gridSize = layout.scale > 32 ? layout.scale / 4 : layout.scale;
   const referenceWalls = referenceRooms.flatMap(room =>
     (room.walls ?? []).filter(wall => wall.ownerRoomId === room.id).map(wall => ({ wall, room })));
   return (
@@ -281,12 +297,12 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
         <Link className="text-sm text-brand-700 underline" to={`/structure/${projectId}`}>Datos y versiones estructurales</Link>
       </div>
       <ProjectLevelControls projectId={projectId} levels={data.levels} selectedLevelId={selectedLevelId}
-        disabled={loading || mutating || showAddRoomModal}
+        disabled={loading || mutating || editor.busy || showAddRoomModal}
         onSelect={id => { setSelectedLevelId(id); setSelectedRoomId(null); setWallId(null); setEditRequest(null); setShowAddRoomModal(false); }}
         onChanged={async id => { setWallId(null); setEditRequest(null); setSelectedRoomId(null); await loadFloorPlan(projectId, id); }} />
       {data.levels.length > 1 && <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={showReference} onChange={e => setShowReference(e.target.checked)} />
-        Mostrar la otra planta como referencia (sin edición)
+        Mostrar {referenceLevel?.name ?? "planta contigua"} como referencia (sin edición)
       </label>}
 
       {statusMessage ? (
@@ -306,20 +322,60 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
               onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
             <button type="button" className="rounded border px-3 py-1.5 disabled:opacity-50" aria-label="Acercar plano" disabled={zoom >= 2}
               onClick={() => setZoom(value => value + 0.25)}>+</button>
+            <button type="button" className="rounded border px-3 py-1.5 text-sm aria-pressed:bg-teal-50"
+              aria-pressed={showAreas} onClick={() => setShowAreas(value => !value)}>Áreas</button>
+            <button type="button" className="rounded border px-3 py-1.5 text-sm aria-pressed:bg-teal-50"
+              aria-pressed={showStructure} onClick={() => setShowStructure(value => !value)}>Función estructural</button>
             <span className="ml-auto text-sm font-medium">{data.levels.find(level => level.id === selectedLevelId)?.name}</span>
           </div>
+          <fieldset disabled={editor.busy || loading || mutating || showAddRoomModal || !selectedLevelId}
+            className="mb-3 space-y-2 border-t border-stone-200 pt-3">
+            <legend className="sr-only">Edición gráfica</legend>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="text-sm">Herramienta del plano
+                <select className="ml-2 rounded border p-1.5" value={editor.tool}
+                  onChange={event => editor.choose(event.target.value as typeof editor.tool)}>
+                  <option value="select">Seleccionar</option>
+                  <option value="rectangle">Dibujar rectángulo</option>
+                  <option value="polygon">Dibujar polígono</option>
+                  <option value="move" disabled={!editor.selected}>Mover espacio seleccionado</option>
+                  <option value="resize" disabled={!editor.selected || selectedRoom?.shapeType !== "RECTANGLE"}>Redimensionar rectángulo</option>
+                  <option value="vertex" disabled={!editor.selected?.contour}>Editar vértices</option>
+                  <option value="opening">Colocar puerta o ventana</option>
+                </select>
+              </label>
+              <button type="button" disabled={!editor.canUndo} onClick={() => void editor.replay(true)} className="rounded border px-2 py-1 text-sm disabled:opacity-50">Deshacer ajuste</button>
+              <button type="button" disabled={!editor.canRedo} onClick={() => void editor.replay(false)} className="rounded border px-2 py-1 text-sm disabled:opacity-50">Rehacer ajuste</button>
+              {editor.tool !== "select" && <button type="button" className="rounded border px-2 py-1 text-sm" onClick={() => editor.choose("select")}>Cancelar herramienta</button>}
+            </div>
+            {editor.tool !== "select" && editor.tool !== "opening" && <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={editor.grid} onChange={event => editor.setGrid(event.target.checked)} />
+              Ajustar a cuadrícula de 0.25 m si no coincide con una esquina o borde
+            </label>}
+            {editor.tool === "opening" && <label className="text-sm">Abertura
+              <select className="ml-2 rounded border p-1.5" value={openingType} onChange={event => setOpeningType(event.target.value as typeof openingType)}>
+                <option value="DOOR">Puerta</option><option value="WINDOW">Ventana</option>
+              </select> <span>Pulsa un punto del muro para revisar sus medidas.</span>
+            </label>}
+            {editor.tool === "polygon" && <p className="text-sm">Marca los vértices en orden y usa Revisar nuevo espacio para cerrar el contorno.</p>}
+            {editor.tool === "rectangle" && <p className="text-sm">Arrastra entre dos esquinas del espacio.</p>}
+            {(editor.tool === "move" || editor.tool === "resize") && <p className="text-sm">
+              {editor.tool === "move" ? "Arrastra para cambiar la posición del espacio seleccionado." : "Arrastra para ajustar el ancho y largo desde el mismo origen."}
+            </p>}
+            {editor.tool === "vertex" && <p className="text-sm">Arrastra los puntos del contorno seleccionado.</p>}
+          </fieldset>
           <div className="overflow-auto rounded-lg border border-stone-200 bg-white" tabIndex={0} aria-label="Área desplazable del plano">
-            <svg
+            <svg ref={editor.svg}
               className="block min-w-0" style={{ width: `${zoom * 100}%`, maxWidth: "none", aspectRatio: `${SVG_WIDTH} / ${SVG_HEIGHT}` }}
               viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
               preserveAspectRatio="xMidYMid meet"
               role="group"
               aria-label="Dibujo del plano"
             >
-              <defs><pattern id="plan-grid" width="18" height="18" patternUnits="userSpaceOnUse">
-                <path d="M18 0H0V18" fill="none" stroke="#e7e5e4" strokeWidth="0.7" />
+              <defs><pattern id="plan-grid" x={layout.landX} y={layout.landY} width={gridSize} height={gridSize} patternUnits="userSpaceOnUse">
+                <path d={`M${gridSize} 0H0V${gridSize}`} fill="none" stroke="#e7e5e4" strokeWidth="0.7" />
               </pattern></defs>
-              <rect width={SVG_WIDTH} height={SVG_HEIGHT} fill="url(#plan-grid)" />
+              <rect width={SVG_WIDTH} height={SVG_HEIGHT} fill={editor.grid ? "url(#plan-grid)" : "#fff"} />
 
 
               {data.landWidth != null && data.landWidth > 0 && data.landLength != null && data.landLength > 0 && <rect data-testid="land-boundary"
@@ -355,7 +411,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                 const labelX = x + width / 2;
                 const labelY = y + height / 2;
                 const isSelected = selectedRoomId === room.id;
-                const invalid = data.validation?.issues.some(issue => issue.severity === "ERROR" && issue.roomIds.includes(room.id));
+                const invalid = editor.affected.includes(room.id) || data.validation?.issues.some(issue => issue.severity === "ERROR" && issue.roomIds.includes(room.id));
                 const style = { ...roomVisualStyle(room, isSelected), ...(invalid ? { stroke: "#b91c1c", strokeWidth: 3 } : {}) };
 
                 return (
@@ -403,7 +459,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                         >
                           {room.name}
                         </text>
-                        {dimensions && <text
+                        {showAreas && room.area != null && <text
                           x={labelX}
                           y={labelY + 4}
                           textAnchor="middle"
@@ -411,7 +467,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                           fontSize={11}
                           fill="#334155"
                         >
-                          {shapeLabel(room)} - {room.wallCount} {room.geometryMode === "PHYSICAL_WALLS" ? "tramos" : "paredes"}
+                          {room.area.toLocaleString("es-MX")} m²
                         </text>}
                         {dimensions && <text
                           x={labelX}
@@ -443,14 +499,40 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                   start={mapPoint(wall.startX ?? x, wall.startY ?? y)}
                   end={mapPoint(wall.endX ?? x + (horizontal ? wall.length : 0), wall.endY ?? y + (horizontal ? 0 : wall.length))}
                   scale={layout.scale} reference={room.levelId !== selectedLevelId} selected={wallId === wall.id} dimensions={dimensions}
-                  onSelect={() => {
-                    if (wall.id !== wallId) setEditRequest(null);
+                  onSelect={offset => {
+                    if (editor.tool === "opening") {
+                      setEditRequest({ wall, newOpening: { type: openingType, x: offset ?? 0 } });
+                      editor.choose("select");
+                    } else if (wall.id !== wallId) setEditRequest(null);
                     setWallId(wall.id);
                     setSelectedRoomId(room.id);
                   }} />;
               })}
+              {showStructure && [...activeWalls.values()].filter(({ wall }) => wall.structuralRole === "LOAD_BEARING_PROPOSED"
+                && wall.startX != null && wall.endX != null && wall.startY != null && wall.endY != null)
+                .map(({ wall }) => <text key={wall.id} x={layout.landX + (wall.startX! + wall.endX!) * layout.scale / 2}
+                  y={layout.landY + (wall.startY! + wall.endY!) * layout.scale / 2 - 10}
+                  textAnchor="middle" fontSize={10} fill="#854d0e" pointerEvents="none">Carga propuesta · sin revisión</text>)}
+              <PlanDrawingLayer tool={editor.tool} draft={editor.draft} vertices={editor.vertices} selected={editor.selected}
+                rejected={Boolean(editor.error)} project={editor.project} onStart={editor.start}
+                onMove={editor.move} onFinish={editor.finish} onCancel={editor.cancelGesture} />
             </svg>
           </div>
+          <fieldset disabled={editor.busy || loading || mutating || showAddRoomModal}
+            className="space-y-2 empty:hidden">
+            <legend className="sr-only">Revisión del ajuste gráfico</legend>
+            {editor.draft && <p className="text-sm tabular-nums">X {editor.draft.x} m · Y {editor.draft.y} m · {editor.draft.width} × {editor.draft.length} m</p>}
+            {editor.tool === "polygon" && editor.vertices.length > 0 && <p className="text-sm tabular-nums">
+              Último vértice · X {editor.vertices[editor.vertices.length - 1].x} m · Y {editor.vertices[editor.vertices.length - 1].y} m
+            </p>}
+            {((editor.tool === "rectangle" && editor.draft) || (editor.tool === "polygon" && editor.vertices.length >= 3)) &&
+              <button type="button" className="rounded bg-brand-600 px-3 py-1.5 text-sm text-white" onClick={editor.confirmDrawing}>Revisar nuevo espacio</button>}
+            {editor.draft && (editor.tool === "move" || editor.tool === "resize" || editor.tool === "vertex") && <div className="space-y-2">
+              <p className="text-sm text-slate-600">Guardar aplica las validaciones del plano y puede actualizar cantidades, costos y el estado de las revisiones estructurales.</p>
+              <button type="button" className="rounded bg-brand-600 px-3 py-1.5 text-sm text-white" onClick={() => void editor.save()}>Guardar ajuste del plano</button>
+            </div>}
+            {editor.error && <p role="alert" className="text-sm text-red-700">{editor.error}</p>}
+          </fieldset>
 
         </div>
         <div className="min-w-0 space-y-3">
@@ -476,19 +558,26 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                 setEditRequest({ wall: selectedWall.wall });
                 wallEditor.current?.focus();
               }}>Editar muro</button>
+            {wallShareCandidates(selectedWall.wall, activeRooms).map(({ room, values }) =>
+              <button type="button" key={`${room.id}-${values.targetSideNumber}`}
+                className="block text-left text-sm text-brand-700 underline"
+                onClick={() => {
+                  setEditRequest({ wall: selectedWall.wall, share: values });
+                  wallEditor.current?.focus();
+                }}>Revisar tramo coincidente con {room.name}</button>)}
           </aside>}
         <RoomListSidebar
           rooms={activeRooms}
           selectedRoomId={selectedRoomId}
           onSelectRoom={selectRoom}
-          onAddRoom={() => setShowAddRoomModal(true)}
+          onAddRoom={() => { setDrawnRoom(undefined); setShowAddRoomModal(true); }}
         />
 
         </div>
       </div>
       <RoomEditPanel levels={data.levels} selectedRoom={selectedRoom} onUpdateRoom={handleUpdateRoom} onDeleteRoom={handleDeleteRoom} />
       <PlanValidationPanel projectId={projectId} report={data.validation} boundary={data.buildableContour ?? []}
-        landWidth={data.landWidth} landLength={data.landLength} rooms={data.rooms} disabled={loading || mutating || showAddRoomModal}
+        landWidth={data.landWidth} landLength={data.landLength} rooms={data.rooms} disabled={loading || mutating || editor.busy || showAddRoomModal}
         onChanged={refreshFloorPlan} onSelectRoom={id => { const room = data.rooms.find(room => room.id === id); if (room) { setSelectedLevelId(room.levelId); selectRoom(room.id); } }} />
 
       {selectedRoom && <div ref={wallEditor} tabIndex={-1} aria-label="Edición de muros y materiales">
@@ -498,7 +587,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
 
       <HorizontalSurfacesPanel key={`surfaces-${projectId}`} projectId={projectId} rooms={data.rooms} levels={data.levels} surfaces={data.surfaces ?? []} selectedRoom={selectedRoom} onChanged={refreshFloorPlan} />
 
-      <AddRoomModal key={`add-room-level-${selectedLevelId}`} open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />
+      <AddRoomModal key={`add-room-level-${selectedLevelId}-${showAddRoomModal}`} drawnValues={drawnRoom} open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />
     </section>
   );
 }

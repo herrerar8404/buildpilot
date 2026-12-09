@@ -1,5 +1,5 @@
 import { SurfaceMaterials } from "./SurfaceMaterials";
-import { PhysicalWallsPanel } from "./PhysicalWallsPanel";
+import { PhysicalWallsPanel, type WallEditRequest } from "./PhysicalWallsPanel";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { FloorPlanRoom, RoomOpening } from "../types/floorPlan";
@@ -23,7 +23,7 @@ export function RoomEstimationPanel({
   room: FloorPlanRoom;
   projectId: number;
   onChanged: () => Promise<void>;
-  editRequest?: { wall: import("../types/floorPlan").PhysicalWallGeometry } | null;
+  editRequest?: WallEditRequest | null;
 }) {
   const [openings, setOpenings] = useState<RoomOpening[]>(room.openings ?? []);
   const [elements, setElements] = useState<Element[]>([]);
