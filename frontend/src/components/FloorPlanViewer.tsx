@@ -314,7 +314,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
               viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
               preserveAspectRatio="xMidYMid meet"
               role="group"
-              aria-label="Plano de la planta activa"
+              aria-label="Dibujo del plano"
             >
               <defs><pattern id="plan-grid" width="18" height="18" patternUnits="userSpaceOnUse">
                 <path d="M18 0H0V18" fill="none" stroke="#e7e5e4" strokeWidth="0.7" />
