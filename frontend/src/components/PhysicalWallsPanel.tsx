@@ -1,3 +1,4 @@
+import type { ShareCandidate } from "../utils/planEditing";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type Element, type Template } from "../services/estimationService";
@@ -6,12 +7,17 @@ import type { Material } from "../types/material";
 import { SurfaceMaterials } from "./SurfaceMaterials";
 
 type WallResponse = { wall: PhysicalWallGeometry; netArea: number; geometricVolume: number; components: Element[] };
+export type WallEditRequest = {
+  wall: PhysicalWallGeometry;
+  newOpening?: { type: WallOpeningPosition["type"]; x: number };
+  share?: ShareCandidate;
+};
 type Draft = { name: string; sideNumber: string; offset: string; length: string; height: string; thickness: string; structuralRole: PhysicalWallGeometry["structuralRole"]; openings: WallOpeningPosition[] };
 const input = "block w-full rounded border border-slate-300 p-2 text-sm";
 const button = "rounded border border-slate-300 px-3 py-2 text-sm disabled:opacity-50";
 const roles = { UNDETERMINED: "Sin determinar", PARTITION: "Divisorio", LOAD_BEARING_PROPOSED: "De carga propuesto (sin revisión)" };
 
-export function PhysicalWallsPanel({ room, projectId, onChanged, editRequest }: { room: FloorPlanRoom; projectId: number; onChanged: () => Promise<void>; editRequest?: { wall: PhysicalWallGeometry } | null }) {
+export function PhysicalWallsPanel({ room, projectId, onChanged, editRequest }: { room: FloorPlanRoom; projectId: number; onChanged: () => Promise<void>; editRequest?: WallEditRequest | null }) {
   const [walls, setWalls] = useState<WallResponse[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -32,14 +38,20 @@ export function PhysicalWallsPanel({ room, projectId, onChanged, editRequest }: 
     return () => { active = false; };
   }, [room.id, room.width, room.length, room.height]);
 
-  function edit(wall?: PhysicalWallGeometry) {
+  function edit(wall?: PhysicalWallGeometry, opening?: WallEditRequest["newOpening"]) {
     setSharing(null);
     setEditingId(wall?.id ?? null); setError(""); setMessage("");
-    setDraft(wall ? { name: wall.name, sideNumber: String(wall.sideNumber), offset: String(wall.offset), length: String(wall.length), height: String(wall.height), thickness: String(wall.thickness), structuralRole: wall.structuralRole, openings: wall.openings.map(o => ({ ...o })) }
+    setDraft(wall ? { name: wall.name, sideNumber: String(wall.sideNumber), offset: String(wall.offset), length: String(wall.length), height: String(wall.height), thickness: String(wall.thickness), structuralRole: wall.structuralRole, openings: [...wall.openings.map(o => ({ ...o })), ...(opening ? [{ ...opening, y: 0, width: 0, height: 0 }] : [])] }
       : { name: "Tramo de muro", sideNumber: "1", offset: "0", length: "", height: room.height == null ? "" : String(room.height), thickness: "", structuralRole: "UNDETERMINED", openings: [] });
   }
   useEffect(() => {
-    if (editRequest) edit(editRequest.wall);
+    if (!editRequest) return;
+    if (editRequest.share) {
+      setDraft(null);
+      setError("");
+      setSharing(editRequest.wall.id);
+      setShareValues(editRequest.share);
+    } else edit(editRequest.wall, editRequest.newOpening);
   }, [editRequest]);
   async function mutate(action: () => Promise<unknown>, feedback: string) {
     setBusy(true); setError(""); setMessage("");

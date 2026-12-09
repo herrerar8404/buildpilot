@@ -1,12 +1,18 @@
-import type { ApiErrorResponse, FloorPlanResponse, RoomUpsertRequest } from "../types/floorPlan";
+import type { ApiErrorResponse, FloorPlanResponse, PlanValidation, RoomUpsertRequest } from "../types/floorPlan";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 
-async function parseError(response: Response): Promise<string> {
+export class FloorPlanRequestError extends Error {
+  constructor(message: string, readonly validation?: PlanValidation) { super(message); }
+}
+
+async function parseError(response: Response): Promise<FloorPlanRequestError> {
   let errorMessage = `Request failed with status ${response.status}`;
 
+  let validation: PlanValidation | undefined;
   try {
-    const errorPayload = (await response.json()) as ApiErrorResponse;
+    const errorPayload = (await response.json()) as ApiErrorResponse & { validation?: PlanValidation };
+    validation = errorPayload.validation;
     if (errorPayload.message) {
       errorMessage = errorPayload.message;
     }
@@ -14,14 +20,14 @@ async function parseError(response: Response): Promise<string> {
     // Keep default message when backend does not return JSON.
   }
 
-  return errorMessage;
+  return new FloorPlanRequestError(errorMessage, validation);
 }
 
 async function requestJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
   const response = await fetch(input, init);
 
   if (!response.ok) {
-    throw new Error(await parseError(response));
+    throw await parseError(response);
   }
 
   return (await response.json()) as T;
@@ -64,6 +70,6 @@ export async function deleteRoom(roomId: number): Promise<void> {
   });
 
   if (!response.ok) {
-    throw new Error(await parseError(response));
+    throw await parseError(response);
   }
 }

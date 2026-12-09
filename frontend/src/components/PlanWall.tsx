@@ -7,7 +7,7 @@ export function PlanWall({ wall, start, end, scale, selected, dimensions, onSele
   scale: number;
   selected: boolean;
   dimensions: boolean;
-  onSelect: () => void;
+  onSelect: (offset?: number) => void;
   reference?: boolean;
 }) {
   const dx = end[0] - start[0];
@@ -36,7 +36,12 @@ export function PlanWall({ wall, start, end, scale, selected, dimensions, onSele
     opacity={reference ? 0.2 : 1} pointerEvents={reference ? "none" : undefined}
     className="plan-wall cursor-pointer"
     transform={`translate(${start.join(" ")}) rotate(${angle})`}
-    onClick={reference ? undefined : onSelect} onKeyDown={event => {
+    onClick={reference ? undefined : event => {
+      const matrix = event.currentTarget.getScreenCTM();
+      if (!matrix) { onSelect(); return; }
+      const along = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()).x;
+      onSelect(Math.min(wall.length, Math.max(0, Number((along / length * wall.length).toFixed(4)))));
+    }} onKeyDown={event => {
       if (!reference && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();
         onSelect();

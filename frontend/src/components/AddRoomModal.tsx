@@ -6,6 +6,7 @@ import type { RoomFormValues, RoomUpsertRequest } from "../types/floorPlan";
 
 type AddRoomModalProps = {
   open: boolean;
+  drawnValues?: Partial<RoomFormValues>;
   onClose: () => void;
   onSubmit: (payload: RoomUpsertRequest) => Promise<void>;
 };
@@ -40,8 +41,8 @@ function toRequest(values: RoomFormValues): RoomUpsertRequest {
   };
 }
 
-export function AddRoomModal({ open, onClose, onSubmit }: AddRoomModalProps) {
-  const [values, setValues] = useState<RoomFormValues>(initialValues);
+export function AddRoomModal({ open, onClose, onSubmit, drawnValues }: AddRoomModalProps) {
+  const [values, setValues] = useState<RoomFormValues>(() => ({ ...initialValues, ...drawnValues }));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
