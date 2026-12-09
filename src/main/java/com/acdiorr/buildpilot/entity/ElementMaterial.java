@@ -57,6 +57,14 @@ public class ElementMaterial {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    public enum QuantityMode { AUTO, MANUAL }
+    @Enumerated(EnumType.STRING) @Column(name="quantity_mode",nullable=false)
+    private QuantityMode quantityMode;
+    @Column(name="quantity_provenance",length=500) private String quantityProvenance;
+    @Column(name="unit_price_override",precision=12,scale=2) private BigDecimal unitPriceOverride;
+    public boolean isManualQuantity() { return quantityMode==QuantityMode.MANUAL; }
+
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -80,6 +88,7 @@ public class ElementMaterial {
 
     @PrePersist
     protected void onCreate() {
+        if(quantityMode==null) quantityMode=performancePerM2==null?QuantityMode.MANUAL:QuantityMode.AUTO;
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
     }

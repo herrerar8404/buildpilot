@@ -58,6 +58,7 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
             throw new DuplicateElementMaterialException(constructionElementId, materialId);
         }
 
+        validateManual(request);
         ElementMaterial em = elementMaterialMapper.toEntity(request, element, material);
         applyCalculations(em, material);
 
@@ -102,6 +103,7 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
         ElementMaterial existing = elementMaterialRepository.findById(id)
                 .orElseThrow(() -> new ElementMaterialNotFoundException(id));
 
+        validateManual(request);
         elementMaterialMapper.updateEntityFromDto(request, existing);
         applyCalculations(existing, existing.getMaterial());
 
@@ -134,11 +136,19 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
      * </pre>
      * Both results are rounded to their respective DB scales before persisting.
      */
+    private void validateManual(ElementMaterialRequestDto request) {
+        if(request.getQuantityMode()==ElementMaterial.QuantityMode.MANUAL && (request.getQuantityProvenance()==null||request.getQuantityProvenance().isBlank()))
+            throw new com.acdiorr.buildpilot.exception.QuotationValidationException("Indica la procedencia de la cantidad manual.");
+    }
     private void applyCalculations(ElementMaterial em, Material material) {
-        if (em.getConstructionElement().getGenerationKey() != null || em.getConstructionElement().getPhysicalWall() != null || em.getConstructionElement().getHorizontalSurface() != null) {
+        if(em.getQuantityMode()==null) em.setQuantityMode((em.getConstructionElement().getGenerationKey()!=null||em.getConstructionElement().getPhysicalWall()!=null||em.getConstructionElement().getHorizontalSurface()!=null)?ElementMaterial.QuantityMode.AUTO:ElementMaterial.QuantityMode.MANUAL);
+        if(em.getQuantityProvenance()==null) em.setQuantityProvenance(em.isManualQuantity()?"Captura directa compatible; cantidad conservada":"Área del elemento por consumo por m²");
+        if (!em.isManualQuantity()) {
             if (em.getPerformancePerM2() == null || em.getPerformancePerM2().signum() <= 0)
                 throw new com.acdiorr.buildpilot.exception.InvalidTemplateApplicationException("Quantity per m² is required for estimated materials");
-            em.setRequiredQuantity(em.getConstructionElement().getCalculatedArea().multiply(em.getPerformancePerM2()).setScale(4, ROUNDING));
+            BigDecimal area=em.getConstructionElement().getCalculatedArea();
+            if(area==null) throw new com.acdiorr.buildpilot.exception.QuotationValidationException("Falta área real para cuantificar automáticamente; usa captura manual con procedencia.");
+            em.setRequiredQuantity(area.multiply(em.getPerformancePerM2()).setScale(4, ROUNDING));
         }
         if (em.getRequiredQuantity() == null || em.getRequiredQuantity().signum() <= 0 ||
                 (em.getWastePercentage() != null && em.getWastePercentage().signum() < 0))
@@ -157,9 +167,11 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
 
         // calculatedCost = finalQuantity × unitPrice
         BigDecimal cost = finalQty
-                .multiply(material.getUnitPrice())
+                .multiply(em.getUnitPriceOverride()==null?material.getUnitPrice():em.getUnitPriceOverride())
                 .setScale(COST_SCALE, ROUNDING);
 
+        if(finalQty.compareTo(new BigDecimal("9999999999.9999"))>0 || cost.compareTo(new BigDecimal("99999999999999.99"))>0)
+            throw new com.acdiorr.buildpilot.exception.QuotationValidationException("La cantidad o costo calculado del material excede el límite permitido.");
         em.setFinalQuantity(finalQty);
         em.setCalculatedCost(cost);
     }

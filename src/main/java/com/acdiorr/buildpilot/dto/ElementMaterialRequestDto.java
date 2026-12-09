@@ -40,5 +40,10 @@ public class ElementMaterialRequestDto {
     private BigDecimal wastePercentage;
 
     private String notes;
+    private com.acdiorr.buildpilot.entity.ElementMaterial.QuantityMode quantityMode;
+    @jakarta.validation.constraints.Size(max=500) private String quantityProvenance;
+    @DecimalMin("0") @Digits(integer=10,fraction=2) private BigDecimal unitPriceOverride;
+    private Boolean useCatalogPrice;
+
 }
 
