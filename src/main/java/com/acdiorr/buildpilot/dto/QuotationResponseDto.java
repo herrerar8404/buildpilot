@@ -17,6 +17,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class QuotationResponseDto {
 
+    private com.acdiorr.buildpilot.finance.CommercialPricing.Settings commercialSettings;
+    private com.acdiorr.buildpilot.finance.CommercialPricing.Result commercialPricing;
+
     private Long id;
     private Long basisVersionId;
     @Builder.Default private java.util.List<String> basisWarnings=java.util.List.of();

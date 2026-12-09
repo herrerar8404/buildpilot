@@ -1,3 +1,4 @@
+import { CommercialFinancePanel } from "../components/CommercialFinancePanel";
 import { QuotationHistoryPanel } from "../components/QuotationHistoryPanel";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -18,6 +19,7 @@ export function QuotationsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dirty, setDirty] = useState(false);
+  const [financeOpen,setFinanceOpen]=useState(false);
   const [historyOpen,setHistoryOpen] = useState(false);
   const money = (value: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(value);
   const loadVersion = useRef(0);
@@ -42,6 +44,7 @@ export function QuotationsPage() {
     setQuotation(null);
     setLoadedProjectId(null);
     setHistoryOpen(false);
+    setFinanceOpen(false);
     try {
       const id = Number(selectedProject);
       if (!Number.isInteger(id) || id <= 0)
@@ -176,7 +179,7 @@ export function QuotationsPage() {
               ["Mano de obra", labor, setLabor],
               ["Indirectos", indirect, setIndirect],
               ["Utilidad %", profit, setProfit],
-            ].filter(([label]) => !scope || label !== "Mano de obra").map(([label, value, setter]) => (
+            ].filter(([label]) => (!scope || label !== "Mano de obra") && (!quotation?.commercialPricing || label === "Mano de obra")).map(([label, value, setter]) => (
               <label key={String(label)}>
                 {String(label)}
                 <input
@@ -194,6 +197,7 @@ export function QuotationsPage() {
               </label>
             ))}
           </div>
+          {Boolean(quotation?.commercialPricing) && <p>Indirectos, utilidad, descuento e impuestos se editan en Finanzas.</p>}
           {scope && <p className="text-sm">En esta cotización, mano de obra y equipo se calculan por partida. El importe global anterior ({money(quotation?.legacyLaborCost ?? Number(labor))}) queda conservado y no se suma.</p>}
           {quotation && <QuotationCoveragePanel quotation={quotation} scope={scope} busy={busy} onChange={s => { setScope(s); setDirty(true); }} />}
           <label className="block">
@@ -217,6 +221,9 @@ export function QuotationsPage() {
         <>
           <button className="rounded border p-2" onClick={()=>setHistoryOpen(!historyOpen)}>{historyOpen?"Ocultar historial comercial":"Ver historial comercial"}</button>
           {loadedProjectId && historyOpen && <QuotationHistoryPanel projectId={loadedProjectId} dirty={dirty || busy} basisPending={Boolean(quotation.basisWarnings?.length)} onReload={() => load(String(loadedProjectId))} />}
+          <button className="rounded border p-2" onClick={()=>setFinanceOpen(!financeOpen)}>{financeOpen?"Ocultar finanzas":"Ver finanzas y cobros"}</button>
+          {loadedProjectId && financeOpen ? <div><CommercialFinancePanel key={loadedProjectId} projectId={loadedProjectId} blocked={dirty || busy}
+            onSaved={async()=>setQuotation(await api<Quotation>(`/projects/${loadedProjectId}/quotation`))} /></div> : null}
           <dl className="grid gap-2 sm:grid-cols-3">
             <div>
               <dt>Materiales</dt>
@@ -227,7 +234,7 @@ export function QuotationsPage() {
               <dd>{money(quotation.subtotal)}</dd>
             </div>
             <div>
-              <dt>Total con utilidad</dt>
+              <dt>{quotation.commercialPricing?"Total a pagar al contratista":"Total con utilidad"}</dt>
               <dd className="font-bold">{money(quotation.totalCost)}</dd>
             </div>
           </dl>
@@ -235,13 +242,14 @@ export function QuotationsPage() {
             <p>Mano de obra: {money(quotation.laborCost)}</p>
             {quotation.coverageScope && <p>Equipo: {money(quotation.equipmentCost ?? 0)}</p>}
             <p>Indirectos: {money(quotation.indirectCost)}</p>
-            <p>Utilidad guardada ({quotation.profitMargin}%): {money(quotation.profitAmount)}</p>
+            <p>{quotation.commercialPricing ? "Utilidad" : `Utilidad guardada (${quotation.profitMargin}%)`}: {money(quotation.profitAmount)}</p>
           </div>
           {dirty ? <p role="status">Tienes cambios sin guardar. Guarda y recalcula para actualizar los totales y descargar el PDF.</p> : (
             <button type="button" disabled={busy} className="text-brand-700 underline" onClick={() => void downloadPdf()}>
               Descargar PDF actualizado
             </button>
           )}
+          {quotation.commercialPricing ? <p>Las listas del cliente y del contratista están separadas en Finanzas.</p> : <>
           <h3 className="text-lg font-semibold">Desglose de materiales</h3>
           <p className="text-sm text-slate-600">Importes en MXN. Los costos corresponden a la estimación guardada. Si cambias precios del catálogo, reestima las habitaciones. Los elementos sin materiales no suman costos.</p>
           {quotation.rooms.length === 0 && <p>No hay habitaciones registradas.</p>}
@@ -267,6 +275,7 @@ export function QuotationsPage() {
               ))}
             </section>
           ))}
+          </>}
         </>
       )}
       {error && (

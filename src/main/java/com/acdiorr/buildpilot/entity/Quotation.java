@@ -79,6 +79,10 @@ public class Quotation {
     @Column(name = "coverage_scope", columnDefinition = "jsonb")
     private com.acdiorr.buildpilot.dto.QuotationCoverage.Scope coverageScope;
 
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "commercial_settings", columnDefinition = "jsonb")
+    private com.acdiorr.buildpilot.finance.CommercialPricing.Settings commercialSettings;
+
     @Column(name="basis_version_id") private Long basisVersionId;
     @Builder.Default @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(name="basis_warnings",columnDefinition="jsonb") private java.util.List<String> basisWarnings=new java.util.ArrayList<>();

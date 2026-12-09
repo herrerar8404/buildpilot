@@ -106,7 +106,7 @@ public class QuotationServiceImpl implements QuotationService {
     }
 
     private QuotationResponseDto calculateAndSave(Quotation quotation, Long projectId, boolean validateScope) {
-        if (quotation.getCoverageScope() == null) {
+        if (quotation.getCoverageScope() == null && quotation.getCommercialSettings() == null) {
             applyFinancialCalculations(quotation, elementMaterialRepository.sumCalculatedCostByProjectId(projectId),
                     quotation.getLaborCost(), BigDecimal.ZERO);
             return quotationMapper.toResponseDto(quotationRepository.save(quotation));
@@ -124,6 +124,17 @@ public class QuotationServiceImpl implements QuotationService {
             }
         }
         var eval = com.acdiorr.buildpilot.service.QuotationCoverageEvaluator.evaluate(quotation.getCoverageScope(), rooms);
+        if (quotation.getCommercialSettings() != null) {
+            var labor = quotation.getCoverageScope() == null ? quotation.getLaborCost() : eval.laborCost();
+            var pricing = com.acdiorr.buildpilot.finance.CommercialPricing.calculate(
+                    quotation.getCommercialSettings(), eval.pricedRooms(), labor, eval.equipmentCost());
+            quotation.setMaterialCost(pricing.contractorMaterials());
+            quotation.setSubtotal(pricing.subtotal());
+            quotation.setTotalCost(pricing.total());
+            var dto = quotationMapper.toResponseDto(quotationRepository.save(quotation), rooms, eval);
+            com.acdiorr.buildpilot.finance.CommercialPricing.present(dto, quotation.getCommercialSettings(), pricing);
+            return dto;
+        }
         applyFinancialCalculations(quotation, eval.materialCost(), eval.laborCost(), eval.equipmentCost());
         return quotationMapper.toResponseDto(quotationRepository.save(quotation), rooms, eval);
     }
