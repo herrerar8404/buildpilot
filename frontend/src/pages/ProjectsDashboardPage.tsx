@@ -9,6 +9,7 @@ import type { Project, ProjectUpsertRequest } from "../types/project";
 
 export function ProjectsDashboardPage() {
   const { projects, loading, error, reload } = useProjects();
+  const [search,setSearch] = useState("");
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
@@ -16,6 +17,11 @@ export function ProjectsDashboardPage() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const totalRooms = useMemo(() => projects.reduce((acc, project) => acc + project.roomCount, 0), [projects]);
+
+  const searchKey = search.trim().toLocaleLowerCase("es-MX");
+  const visibleProjects = projects.filter(project =>
+    [project.projectName, project.clientName].some(value => value.toLocaleLowerCase("es-MX").includes(searchKey))
+  );
 
   async function handleCreate(payload: ProjectUpsertRequest): Promise<void> {
     setActionError(null);
@@ -57,7 +63,7 @@ export function ProjectsDashboardPage() {
       <div className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-bold text-slate-900">Dashboard de proyectos</h2>
+            <h2 className="text-2xl font-bold text-slate-900">Proyectos</h2>
             <p className="text-sm text-slate-600">Gestiona proyectos, clientes y avance de obra.</p>
           </div>
           <button
@@ -87,6 +93,11 @@ export function ProjectsDashboardPage() {
 
       {actionError ? <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</div> : null}
 
+      <label className="block max-w-md text-sm font-medium">
+        Buscar proyecto o cliente
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+          className="mt-1 block w-full rounded border border-stone-300 bg-white px-3 py-2" />
+      </label>
       <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200">
@@ -119,8 +130,10 @@ export function ProjectsDashboardPage() {
                     No hay proyectos registrados. Crea uno nuevo para comenzar.
                   </td>
                 </tr>
+              ) : visibleProjects.length === 0 ? (
+                <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-600">No hay coincidencias.</td></tr>
               ) : (
-                projects.map((project) => (
+                visibleProjects.map((project) => (
                   <tr key={project.id}>
                     <td className="px-4 py-3">
                       <p className="font-medium text-slate-900">{project.projectName}</p>

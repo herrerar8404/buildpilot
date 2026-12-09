@@ -56,7 +56,7 @@ export function QuotationCoveragePanel({ quotation, scope, onChange, busy }: {
         const entry = entryMap.get(element.id);
         const saved = report.get(element.id);
         const patch = (p: Partial<QuoteCoverageEntry>) => { if (entry) changeEntry(element.id,{...entry,...p}); };
-        return <details key={element.id} className="space-y-2 rounded border p-2">
+        return <details id={`quote-scope-${element.id}`} key={element.id} className="space-y-2 rounded border p-2">
           <summary className="cursor-pointer">{room.levelName} / {room.name} / {element.name} · {saved ? label[saved.status] : label.UNDEFINED} (guardado)</summary>
           {saved?.pending.length ? <ul className="list-disc pl-5 text-sm">{saved.pending.map((problem,i) => <li key={i}>{problem}</li>)}</ul> : null}
           <div className="space-y-2 pt-2">

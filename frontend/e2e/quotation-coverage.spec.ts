@@ -44,6 +44,12 @@ test("wall-only scope moves from preliminary to complete without charging an exc
   await save.click();
   await expect(bodyRow.getByText("Faltan materiales asignados.")).toBeVisible();
   await expect(page.getByText("Cotización preliminar", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await bodyRow.locator("summary").click();
+  await page.getByRole("complementary", { name: "Pendientes por resolver" })
+    .getByRole("button", { name: `Ir a la partida ${body.name}`, exact: false }).click();
+  await expect(bodyRow.getByLabel(`Clasificación de ${body.name}`)).toBeVisible();
+  await expect(bodyRow.locator("summary")).toBeFocused();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Descargar PDF actualizado" }).click();
   const pdf = testInfo.outputPath("presupuesto-preliminar.pdf");

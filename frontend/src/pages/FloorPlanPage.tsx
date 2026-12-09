@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { FloorPlanViewer } from "../components/FloorPlanViewer";
 
 function parseProjectId(value: string | undefined): number | null {
@@ -39,6 +39,7 @@ export function FloorPlanPage() {
 
   return (
     <section className="space-y-6">
+      {!selectedProjectId && <>
       <header>
         <h2 className="text-2xl font-bold text-slate-900">Editor de plano 2D</h2>
         <p className="mt-1 text-sm text-slate-600">
@@ -63,6 +64,7 @@ export function FloorPlanPage() {
             />
           </div>
 
+          <Link className="px-2 py-2 text-brand-700 underline" to="/dashboard">Elegir en Proyectos</Link>
           <button
             type="submit"
             className="rounded-md bg-brand-600 px-4 py-2 font-medium text-white transition hover:bg-brand-700"
@@ -72,6 +74,7 @@ export function FloorPlanPage() {
         </form>
       </section>
 
+      </>}
       <FloorPlanViewer projectId={selectedProjectId} />
     </section>
   );

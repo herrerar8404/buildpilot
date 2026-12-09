@@ -1,6 +1,7 @@
-import {useState} from 'react';
-import {Link} from 'react-router-dom';
-import {api,type Quotation} from '../services/estimationService';
+import { ProjectWorkspaceNav } from "../components/ProjectWorkspaceNav";
+import {useEffect,useState} from 'react';
+import {Link,useSearchParams} from 'react-router-dom';
+import {api,API_BASE,type Quotation} from '../services/estimationService';
 const field='w-full rounded border p-2';
 interface Element {id:number;roomId:number;name:string;elementType:string;quantity:number|null;calculatedArea:number|null;unitMeasure:string;description:string|null;templateId:number|null;generationKey:string|null;physicalWallId:number|null;horizontalSurfaceId:number|null}
 interface Line {id:number;materialId:number;materialName:string;requiredQuantity:number;performancePerM2:number|null;wastePercentage:number;notes:string;quantityMode:'AUTO'|'MANUAL';quantityProvenance:string;unitPriceOverride:number|null;calculatedCost:number}
@@ -8,12 +9,39 @@ interface Impact {token:string;kind:string;id:number;rooms:string[];elementIds:n
 interface Changes {token:string;changes:{lineId:number;name:string;quantityMode:string;oldQuantity:number;newQuantity:number;oldCost:number;newCost:number;provenance:string}[];warnings:string[]}
 const blank=()=>({name:'',elementType:'OTHER',quantity:1 as number|null,calculatedArea:null as number|null,unitMeasure:'UNIT',description:'',templateId:null as number|null});
 export function OperationsPage(){
- const [project,setProject]=useState(''),[quote,setQuote]=useState<Quotation|null>(null),[rooms,setRooms]=useState<{id:number;name:string}[]>([]),[room,setRoom]=useState(0),[target,setTarget]=useState<Element|null>(null),[element,setElement]=useState(blank);
+ const [params,setParams]=useSearchParams();
+ const requestedProject=params.get('projectId')??'';
+ const [projectName,setProjectName]=useState('');
+ const [project,setProject]=useState(requestedProject),[quote,setQuote]=useState<Quotation|null>(null),[rooms,setRooms]=useState<{id:number;name:string}[]>([]),[room,setRoom]=useState(0),[target,setTarget]=useState<Element|null>(null),[element,setElement]=useState(blank);
  const [lines,setLines]=useState<Line[]>([]),[lineId,setLineId]=useState(0),[material,setMaterial]=useState(0),[catalog,setCatalog]=useState<{id:number;name:string}[]>([]);
  const [line,setLine]=useState({requiredQuantity:1,performancePerM2:null as number|null,wastePercentage:0,notes:'',quantityMode:'MANUAL',quantityProvenance:'',unitPriceOverride:null as number|null,useCatalogPrice:true});
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[impact,setImpact]=useState<Impact|null>(null),[changes,setChanges]=useState<Changes|null>(null),[replace,setReplace]=useState(false),[catalogPrice,setCatalogPrice]=useState(false),[selected,setSelected]=useState<number[]>([]);
  const run=async(fn:()=>Promise<void>)=>{setBusy(true);setError('');setMessage('');try{await fn();}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
- const load=async()=>{const [q,r,c]=await Promise.all([api<Quotation>(`/projects/${project}/quotation`),api<{id:number;name:string}[]>(`/projects/${project}/rooms`),api<{id:number;name:string}[]>('/materials')]);setQuote(q);setRooms(r);setCatalog(c);};
+ const readBudget=async(id:string)=>{
+  const [current,r,c,response]=await Promise.all([
+    api<{projectName:string}>(`/projects/${id}`),
+    api<{id:number;name:string}[]>(`/projects/${id}/rooms`),
+    api<{id:number;name:string}[]>('/materials'),
+    fetch(`${API_BASE}/api/v1/projects/${id}/quotation`),
+  ]);
+  if(!response.ok && response.status!==404) throw new Error("No se pudo cargar el presupuesto.");
+  const q:Quotation|null=response.ok?await response.json():null;
+  return {current,r,c,q};
+ };
+ const load=async()=>{
+  const {current,r,c,q}=await readBudget(project);
+  setProjectName(current.projectName);setQuote(q);setRooms(r);setCatalog(c);
+ };
+ useEffect(()=>{
+  if (!/^\d+$/.test(requestedProject) || Number(requestedProject) < 1) return;
+  let active = true;
+  setProject(requestedProject);setBusy(true);setError('');setProjectName('');setQuote(null);setTarget(null);setLines([]);setImpact(null);setChanges(null);
+  void readBudget(requestedProject).then(({current,r,c,q})=>{
+    if(active){setProjectName(current.projectName);setQuote(q);setRooms(r);setCatalog(c);}
+  }).catch(e=>{if(active)setError(e instanceof Error?e.message:String(e));})
+    .finally(()=>{if(active)setBusy(false);});
+  return ()=>{active=false;};
+ },[requestedProject]);
  const editLine=(l:Line)=>{setLineId(l.id);setMaterial(l.materialId);setLine({requiredQuantity:l.requiredQuantity,performancePerM2:l.performancePerM2,wastePercentage:l.wastePercentage,notes:l.notes??'',quantityMode:l.quantityMode,quantityProvenance:l.quantityProvenance,unitPriceOverride:l.unitPriceOverride,useCatalogPrice:l.unitPriceOverride==null});};
  const refreshLines=async(id:number)=>{const next=await api<Line[]>(`/construction-elements/${id}/materials`);setLines(next);setSelected([]);setChanges(null);setImpact(null);return next;};
  const choose=async(id:number)=>{const e=await api<Element>(`/construction-elements/${id}`);setTarget(e);setRoom(e.roomId);setElement({name:e.name,elementType:e.elementType,quantity:e.quantity,calculatedArea:e.calculatedArea,unitMeasure:e.unitMeasure,description:e.description??'',templateId:e.templateId});setLineId(0);await refreshLines(id);};
@@ -23,7 +51,9 @@ export function OperationsPage(){
  return <div className="space-y-4"><h2 className="text-2xl font-bold">Operaciones del presupuesto</h2>
  <p>Las cantidades manuales y tarifas ajustadas se conservan al recalcular. Revisa diferencias antes de regenerar o eliminar. Los trabajos y recursos de mano de obra/equipo se ajustan en su aplicación de receta.</p>
  {error&&<p role="alert" className="text-red-700">{error}</p>}{message&&<p role="status">{message}</p>}
- <fieldset disabled={busy} className="space-y-4"><div className="flex gap-2"><label>Proyecto ID<input className={field} type="number" min="1" value={project} onChange={e=>{setProject(e.target.value);setQuote(null);setTarget(null);setImpact(null);setChanges(null);}}/></label><button onClick={()=>void run(load)}>Cargar presupuesto</button></div>
+ {projectName&&<ProjectWorkspaceNav projectId={project} name={projectName} current="Presupuesto"/>}
+ {!quote&&projectName&&<p>La obra aún no tiene cotización. <Link className="text-brand-700 underline" to={`/quotations?projectId=${project}`}>Crear cotización</Link></p>}
+ <fieldset disabled={busy} className="space-y-4"><div className="flex gap-2"><label>Proyecto ID<input className={field} type="number" min="1" value={project} onChange={e=>{setProject(e.target.value);setProjectName('');setQuote(null);setTarget(null);setImpact(null);setChanges(null);}}/></label><button onClick={()=>requestedProject===project?void run(load):setParams({projectId:project})}>Cargar presupuesto</button></div>
  {quote&&<>
  <label>Elemento del presupuesto<select className={field} value={target?.id??''} onChange={e=>{setImpact(null);setChanges(null);if(e.target.value)void run(()=>choose(Number(e.target.value)));}}><option value="">Selecciona</option>{(quote.coverageInventory??quote.rooms).flatMap(r=>r.elements.map(e=><option key={e.id} value={e.id}>{r.levelName} / {r.name} / {e.name}</option>))}</select></label>
  <button onClick={()=>{setTarget(null);setElement(blank());setLines([]);setImpact(null);setChanges(null);}}>Nuevo elemento manual</button>

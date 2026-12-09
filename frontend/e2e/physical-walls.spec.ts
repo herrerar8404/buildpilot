@@ -9,7 +9,9 @@ test("two levels, physical wall and face materials reconcile with quotation and 
   page.on("console", message => {
     if (message.type() === "error" && /same key|unique.*key/i.test(message.text())) errors.push(message.text());
   });
-  await page.goto(`/floor-plan/${project.id}`);
+  await page.goto("/dashboard");
+  await page.getByRole("searchbox", { name: "Buscar proyecto o cliente" }).fill(project.name);
+  await page.getByRole("row").filter({ hasText: project.name }).getByRole("link", { name: "Abrir plano" }).click();
   const levels = page.getByRole("region", { name: "Plantas del proyecto" });
   await levels.getByRole("button", { name: "Agregar planta" }).click();
   await levels.getByLabel("Elevación de planta (m)").fill("3");
@@ -57,7 +59,14 @@ test("two levels, physical wall and face materials reconcile with quotation and 
   await face.getByRole("button", { name: "Agregar material" }).click();
   await expect(face.getByText("Costo de superficie: $80.00")).toBeVisible();
 
-  await panel.getByRole("button", { name: "Editar Muro E2E" }).click();
+  await expect(page.getByTestId("plan-opening-window")).toHaveCount(2);
+  const wallOnPlan = page.getByRole("button", { name: "Seleccionar muro Muro E2E", exact: true });
+  await wallOnPlan.focus();
+  await page.keyboard.press("Enter");
+  const inspector = page.getByRole("complementary", { name: "Muro seleccionado" });
+  await expect(inspector.getByText("Longitud", { exact: true })).toBeVisible();
+  await expect(inspector.getByText(`${project.name}-acabado`, { exact: true })).toBeVisible();
+  await inspector.getByRole("button", { name: "Editar muro", exact: true }).click();
   await panel.getByLabel("Ancho abertura 1").fill("7");
   await panel.getByRole("button", { name: "Guardar muro y aberturas" }).click();
   await expect(panel.getByRole("alert")).toContainText("La abertura no cabe");
@@ -72,7 +81,10 @@ test("two levels, physical wall and face materials reconcile with quotation and 
   const bodyId = after.components.find((c: { wallComponent: string }) => c.wallComponent === "BODY").id;
   expect(await (await request.get(`${backend}/api/v1/construction-elements/${bodyId}/materials`)).json()).toEqual([]);
 
-  await panel.getByRole("link", { name: /Abrir cotización/ }).click();
+  const tabs = page.getByRole("navigation", { name: "Secciones del proyecto" });
+  await tabs.getByRole("link", { name: "Presupuesto" }).click();
+  await expect(tabs.getByRole("link", { name: "Presupuesto" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Cotizaciones" }).click();
   await expect(page.getByText(/sin cotización; completa y guarda/)).toBeVisible();
   await page.getByRole("button", { name: "Guardar y recalcular" }).click();
   await expect(page.locator("dl").getByText("$77.50")).toHaveCount(3);
