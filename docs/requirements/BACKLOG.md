@@ -57,6 +57,7 @@ Estado al 4 de diciembre de 2026: BP-004 a BP-011 están integrados en main; BP-
 | BP-026 | Banquetas y guarniciones | BP-007, BP-019; validación con BP-009 | Implementable |
 | BP-027 | Escaleras entre niveles | BP-004, BP-007, BP-019; validación con BP-009 | Implementable |
 | BP-028 | Ubicación configurable, documentos y perfiles normativos versionados | Captura/versiones BP-011; criterios de BP-010; consumo en BP-012 a BP-015; permisos con BP-024 | Gestión en revisión; cálculo/aprobación profesional condicionados |
+| BP-029 | Revisión de cotizaciones con Spring AI | BP-018, BP-019 | Implementable |
 
 BP-013 y BP-014 pueden desarrollarse en cualquier orden después de BP-012. La propuesta completa de la primera versión requiere ambos y BP-015. No se ofrecen sistemas mixtos mediante una simple combinación de resultados independientes.
 
@@ -533,6 +534,21 @@ Relación con el trabajo existente:
 La gestión de ubicaciones y documentos puede implementarse antes de terminar el motor. La activación de cálculo depende de BP-010 y de la implementación/validación de cada capacidad BP-012 a BP-015; no se establece una dependencia circular que exija tener todas las jurisdicciones implementadas para comenzar con Sombrerete.
 
 No incluye soportar automáticamente todos los municipios/países, traducir cualquier norma a código, verificar requisitos de licencias/trámites completos ni certificar una obra para construcción. Nuevas jurisdicciones se incorporan mediante perfiles explícitos, verificables y revisados.
+
+## BP-029 Revisión de cotizaciones con Spring AI
+
+**Resultado:** consultar en lenguaje natural qué partidas del proyecto coinciden con un alcance propuesto y qué datos faltan para cotizarlas. Primera integración de Spring AI en BuildPilot, disponible desde Cotizaciones.
+
+Criterios de aceptación:
+
+- El usuario puede escribir «Quiero cotizar los muros de planta baja sin acabados. ¿Qué me falta?» y ver las partidas que coinciden, las exclusiones sugeridas y los pendientes con el dato faltante.
+- La revisión usa el inventario del proyecto abierto, las recetas aplicadas y los pendientes de BP-018. Cada partida remite a un elemento existente y muestra su nivel y espacio. Si el alcance es ambiguo, el asistente pide aclararlo.
+- Spring AI usa `ChatClient` para devolver un resultado estructurado. El backend valida las referencias contra el proyecto seleccionado y muestra cantidades, costos y estados a partir de sus propios datos. Si falta información, la presenta como pendiente.
+- La revisión es de solo lectura. Las exclusiones son sugerencias y las reglas de cobertura, importes y completitud siguen a cargo del backend.
+- La función se activa de forma opcional con un modelo configurado en el backend. Si el modelo no está disponible o devuelve una respuesta inválida, se muestra un mensaje claro y el usuario puede seguir cotizando.
+- La primera prueba verifica una consulta por nivel con exclusiones, un alcance ambiguo y una respuesta del modelo con referencias inválidas. Las pruebas automatizadas usan un modelo simulado.
+
+Depende de BP-018 y BP-019. Puede avanzar en paralelo a BP-022. Convertir sugerencias en un borrador editable de alcance queda para una iteración posterior.
 
 ## Qué información falta y cuándo
 
