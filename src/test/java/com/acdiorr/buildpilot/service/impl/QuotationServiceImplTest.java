@@ -123,7 +123,7 @@ class QuotationServiceImplTest {
                 .notes("Revised quotation")
                 .build();
 
-        when(quotationRepository.findById(quotationId)).thenReturn(Optional.of(existing));
+        when(quotationRepository.findLockedById(quotationId)).thenReturn(Optional.of(existing));
         doAnswer(invocation -> {
             QuotationRequestDto dto = invocation.getArgument(0);
             Quotation target = invocation.getArgument(1);
@@ -183,7 +183,7 @@ class QuotationServiceImplTest {
         Long projectId = 4L;
 
         when(projectRepository.existsById(projectId)).thenReturn(true);
-        when(quotationRepository.findByProjectId(projectId)).thenReturn(Optional.empty());
+        when(quotationRepository.findLockedByProjectId(projectId)).thenReturn(Optional.empty());
 
         assertThrows(QuotationNotFoundException.class,
                 () -> quotationService.getByProject(projectId));

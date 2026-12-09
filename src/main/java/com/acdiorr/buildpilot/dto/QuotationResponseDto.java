@@ -18,6 +18,8 @@ import java.time.LocalDateTime;
 public class QuotationResponseDto {
 
     private Long id;
+    private Long basisVersionId;
+    @Builder.Default private java.util.List<String> basisWarnings=java.util.List.of();
 
     private BigDecimal materialCost;
     private BigDecimal laborCost;

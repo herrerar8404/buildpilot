@@ -1,3 +1,4 @@
+import { QuotationHistoryPanel } from "../components/QuotationHistoryPanel";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, API_BASE, type Quotation, type QuoteCoverageScope } from "../services/estimationService";
@@ -17,6 +18,7 @@ export function QuotationsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dirty, setDirty] = useState(false);
+  const [historyOpen,setHistoryOpen] = useState(false);
   const money = (value: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(value);
   const loadVersion = useRef(0);
   useEffect(() => {
@@ -39,6 +41,7 @@ export function QuotationsPage() {
     setScope(null);
     setQuotation(null);
     setLoadedProjectId(null);
+    setHistoryOpen(false);
     try {
       const id = Number(selectedProject);
       if (!Number.isInteger(id) || id <= 0)
@@ -212,6 +215,8 @@ export function QuotationsPage() {
       )}
       {quotation && (
         <>
+          <button className="rounded border p-2" onClick={()=>setHistoryOpen(!historyOpen)}>{historyOpen?"Ocultar historial comercial":"Ver historial comercial"}</button>
+          {loadedProjectId && historyOpen && <QuotationHistoryPanel projectId={loadedProjectId} dirty={dirty || busy} basisPending={Boolean(quotation.basisWarnings?.length)} onReload={() => load(String(loadedProjectId))} />}
           <dl className="grid gap-2 sm:grid-cols-3">
             <div>
               <dt>Materiales</dt>

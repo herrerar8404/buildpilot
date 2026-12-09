@@ -86,6 +86,8 @@ export interface QuoteCoverageSummary {
   }[];
 }
 export interface Quotation {
+  basisVersionId?: number | null;
+  basisWarnings?: string[];
   equipmentCost?: number;
   legacyLaborCost?: number;
   coverageScope?: QuoteCoverageScope | null;
@@ -128,6 +130,8 @@ export interface QuotationRoom {
       quantityMode?: string;
       provenance?: string;
       priceOverride?: number | null;
+      estimatedUnitPrice?: number | null;
+      basisArea?: number | null;
       finalQuantity: number;
       calculatedCost: number | null;
     }[];
