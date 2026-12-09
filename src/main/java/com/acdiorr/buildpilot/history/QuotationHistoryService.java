@@ -114,6 +114,16 @@ public class QuotationHistoryService {
         out.put("Materiales",decimal(q.getMaterialCost()));out.put("Mano de obra",decimal(q.getLaborCost()));out.put("Equipo",decimal(q.getEquipmentCost()));
         out.put("Mano de obra global conservada",decimal(q.getLegacyLaborCost()));out.put("Indirectos",decimal(q.getIndirectCost()));out.put("Utilidad %",decimal(q.getProfitMargin()));
         out.put("Subtotal",decimal(q.getSubtotal()));out.put("Utilidad",decimal(q.getProfitAmount()));out.put("Total",decimal(q.getTotalCost()));out.put("Notas",q.getNotes());
+        if(q.getCommercialPricing()!=null){
+            var price=q.getCommercialPricing();
+            out.put("Finanzas / costos directos",decimal(price.direct()));
+            out.put("Finanzas / descuento",price.discount().mode()+" "+decimal(price.discount().entered())+" / "+decimal(price.discount().amount()));
+            out.put("Finanzas / indirectos",price.indirect().mode()+" "+decimal(price.indirect().entered()));
+            out.put("Finanzas / utilidad",price.profit().mode()+" "+decimal(price.profit().entered()));
+            for(var tax:price.taxes()) out.put("Impuesto / "+tax.name(),decimal(tax.rate())+" % / "+decimal(tax.amount()));
+            for(var line:price.materials())out.put("Suministro / "+line.location()+" / "+line.name()+" / "+line.key(),
+                    line.supplier()+"; "+line.availability()+"; "+decimal(line.estimate()));
+        }
         out.put("Completitud",q.getCoverage()!=null&&q.getCoverage().complete()?"Completa en su alcance":"Preliminar");
         if(q.getCoverage()!=null){out.put("Pendientes generales",String.join("; ",q.getCoverage().pending()));for(var i:q.getCoverage().items())out.put("Elemento #"+i.elementId()+" / Alcance",i.status()+"; "+(i.reason()==null?"":i.reason())+"; "+String.join("; ",i.pending()));}
         if(q.getCoverageScope()!=null)for(var e:q.getCoverageScope().entries()) {
@@ -186,7 +196,25 @@ public class QuotationHistoryService {
         var profit=subtotal.multiply(old.getProfitMargin()).divide(new BigDecimal("100"),6,java.math.RoundingMode.HALF_UP).setScale(2,java.math.RoundingMode.HALF_UP);
         q.setMaterialCost(material);q.setLaborCost(labor);q.setEquipmentCost(equipment);q.setSubtotal(subtotal);q.setProfitAmount(profit);q.setTotalCost(subtotal.add(profit));
         q.setCoverageInventory(List.copyOf(rooms));q.setRooms(eval.pricedRooms());var pending=new ArrayList<>(eval.summary().pending());pending.addAll(review);q.setCoverage(new QuotationCoverage.Summary(false,List.copyOf(pending),eval.summary().items()));
+        var commercial=restoredCommercial(current.quotation(),old,byId.keySet());
+        if(commercial!=null)com.acdiorr.buildpilot.finance.CommercialPricing.present(q,commercial,
+                com.acdiorr.buildpilot.finance.CommercialPricing.calculate(commercial,eval.pricedRooms(),labor,equipment));
         return new Snapshot(1,q,List.copyOf(stored),current.project(),current.structure());
+    }
+    private com.acdiorr.buildpilot.finance.CommercialPricing.Settings restoredCommercial(
+            QuotationResponseDto live, QuotationResponseDto old, Set<Long> replaced) {
+        var historical=old.getCommercialSettings();var present=live.getCommercialSettings();
+        if(present==null)return historical;
+        if(historical==null&&present.supplies().isEmpty())return null;
+        var retained=new TreeMap<String,com.acdiorr.buildpilot.finance.CommercialPricing.Supply>();
+        present.supplies().forEach((key,value)->{
+            String[] parts=key.split(":",3);
+            if(parts.length>=3&&!replaced.contains(Long.valueOf(parts[1])))retained.put(key,value);
+        });
+        if(historical==null&&retained.isEmpty())return null;
+        var base=historical==null?com.acdiorr.buildpilot.finance.CommercialPricing.legacy(old.getIndirectCost(),old.getProfitMargin()):historical;
+        retained.putAll(base.supplies());
+        return new com.acdiorr.buildpilot.finance.CommercialPricing.Settings(base.indirect(),base.profit(),base.discount(),base.taxes(),retained);
     }
     public RestorePreview restorePreview(Long id,long number){
         lock(id);var version=get(id,number);var current=capture(id);
@@ -198,7 +226,7 @@ public class QuotationHistoryService {
     }
     public QuotationResponseDto restore(Long id,long number,Restore request){
         lock(id);identified();var p=restorePreview(id,number);if(!p.token().equals(request.token()))throw invalid("El borrador cambió; vuelve a revisar las diferencias antes de restaurar.");
-        var v=get(id,number);var s=v.snapshot();var old=s.quotation();var current=quotations.findLockedByProjectId(id).orElseThrow();
+        var before=capture(id);var v=get(id,number);var s=v.snapshot();var old=s.quotation();var current=quotations.findLockedByProjectId(id).orElseThrow();
         Set<Long> existing=sql.query("select e.id from construction_elements e join rooms r on r.id=e.room_id where r.project_id=?",(r,n)->r.getLong(1),id).stream().collect(java.util.stream.Collectors.toSet());
         var targets=old.getCoverageInventory().stream().flatMap(r->r.elements().stream()).filter(e->existing.contains(e.id())).toList();var targetIds=targets.stream().map(QuotationRoomDto.Element::id).collect(java.util.stream.Collectors.toSet());
         var sources=new HashSet<Long>();for(var e:targets)if(e.recipe()!=null)e.recipe().snapshot().report().bases().forEach(b->sources.add(b.elementId()));
@@ -222,6 +250,8 @@ public class QuotationHistoryService {
         }
         Long quoteId=current.getId();
         current.setLaborCost(old.getLegacyLaborCost()==null?old.getLaborCost():old.getLegacyLaborCost());current.setIndirectCost(old.getIndirectCost());current.setProfitMargin(old.getProfitMargin());current.setCoverageScope(old.getCoverageScope());current.setNotes(old.getNotes());current.setBasisVersionId(v.id());current.setBasisWarnings(warnings);
+        var historicIds=old.getCoverageInventory().stream().flatMap(r->r.elements().stream()).map(QuotationRoomDto.Element::id).collect(java.util.stream.Collectors.toSet());
+        current.setCommercialSettings(restoredCommercial(before.quotation(),old,historicIds));
         quotations.saveAndFlush(current);em.clear();return quotes.getById(quoteId);
     }
     public QuotationResponseDto resolve(Long id,Restore r){

@@ -86,6 +86,7 @@ export interface QuoteCoverageSummary {
   }[];
 }
 export interface Quotation {
+  commercialPricing?: unknown;
   basisVersionId?: number | null;
   basisWarnings?: string[];
   equipmentCost?: number;
