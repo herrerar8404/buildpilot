@@ -12,7 +12,7 @@ test("draws partial cornice runs, quantifies whole pieces and protects the suppo
   const room = await post(projectPath + "/rooms", { name: "Frente", width: 8, length: 4, height: 3, positionX: 1, positionY: 1 });
   const wallBody = { name: "Fachada", sideNumber: 1, offset: 0, length: 8, height: 3, thickness: 0.15,
     structuralRole: "UNDETERMINED", openings: [] };
-  const wall = await post(`/rooms/${room.id}/walls`, wallBody);
+  const { wall } = await post(`/rooms/${room.id}/walls`, wallBody);
   const support = (offset: number, length: number) => ({ wallId: wall.id, face: "FACE_B", offset, length });
   const draft = { name: "Remate superior", kind: "CORNICE", roomId: room.id, profile: "Escalonado", mountingHeight: 3,
     sectionHeight: 0.2, projection: 0.15, sectionArea: 0.02, unitLength: 2, expectedRevision: 0,
