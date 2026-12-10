@@ -126,8 +126,7 @@ public class RecipeService {
         return new Definition(d.name(),d.description(),d.unit().toUpperCase(Locale.ROOT),List.copyOf(works));
     }
     private ConstructionElement target(Long id,boolean lock) {
-        Long room=elements.findRoomIdById(id).orElseThrow(()->invalid("Elemento inexistente."));
-        if(lock) locks.lockProjectForRoom(room);
+        if(lock) locks.lockProject(elements.findProjectIdById(id).orElseThrow(()->invalid("Elemento inexistente.")));
         return elements.findById(id).orElseThrow(()->invalid("Elemento inexistente."));
     }
     private List<Basis> bases(ConstructionElement target,Definition d,List<Binding> bindings,boolean strict) {
@@ -139,7 +138,7 @@ public class RecipeService {
             Binding b=map.get(w.key()); Long id=b==null||b.elementId()==null?target.getId():b.elementId();
             ConstructionElement e=elements.findById(id).orElse(null);
             if(e==null) { if(strict) throw invalid("El elemento fuente #"+id+" ya no existe."); result.add(new Basis(w.key(),id,w.source(),null,"elemento eliminado #"+id)); continue; }
-            if(!e.getRoom().getProject().getId().equals(target.getRoom().getProject().getId())) throw invalid("La fuente debe pertenecer al mismo proyecto.");
+            if(!e.owningProject().getId().equals(target.owningProject().getId())) throw invalid("La fuente debe pertenecer al mismo proyecto.");
             boolean face=e.getWallComponent()!=null&&e.getWallComponent()!=com.acdiorr.buildpilot.entity.PhysicalWall.Component.BODY
                     ||e.getSurfaceComponent()!=null&&e.getSurfaceComponent()!=com.acdiorr.buildpilot.entity.HorizontalSurface.Component.BODY;
             if((e.getWallComponent()!=null||e.getSurfaceComponent()!=null) && face!=(w.component()==Component.FACE_FINISH)) throw invalid("Vincula "+w.name()+" a su cuerpo común o cara de acabado correspondiente.");
@@ -149,6 +148,10 @@ public class RecipeService {
                 case AREA -> q=e.getCalculatedArea()!=null?e.getCalculatedArea():e.getUnitMeasure()!=null&&e.getUnitMeasure().name().equals("M2")?e.getQuantity():null;
                 case LENGTH -> q=e.getPhysicalWall()!=null?e.getPhysicalWall().getLength():e.getUnitMeasure()==com.acdiorr.buildpilot.entity.enums.UnitMeasure.M?e.getQuantity():null;
                 case VOLUME -> {
+                    if (e.getExteriorLevel()!=null) {
+                        q=sql.queryForObject("SELECT volume FROM sidewalk_components WHERE element_id=?",BigDecimal.class,e.getId());
+                        break;
+                    }
                     if (isTrim(e)) {
                         q = trimMeasure(e.getId(), false);
                         break;
@@ -180,7 +183,16 @@ public class RecipeService {
             .stream().findFirst().flatMap(value -> value).orElse(null);
     }
 
-    /** Recalculate derived trim quantities using the applied definition and its saved prices. */
+    public void refreshAffected(List<Long> ids) {
+        var applications = new LinkedHashSet<Long>();
+        for (long id : ids) applications.addAll(sql.queryForList("""
+            SELECT element_id FROM work_recipe_applications a WHERE a.element_id=? OR EXISTS
+            (SELECT 1 FROM jsonb_array_elements(a.snapshot->'report'->'bases') b WHERE (b->>'elementId')::bigint=?)
+            """,Long.class,id,id));
+        applications.forEach(this::refreshTrim);
+    }
+
+    /** Recalculate derived quantities using the applied definition and its saved prices. */
     public void refreshTrim(long elementId) {
         var previous = application(elementId);
         if (previous == null) return;
@@ -215,7 +227,7 @@ public class RecipeService {
         var previous=application(elementId);
         if(!recipe.active()&&(previous==null||!previous.recipeId().equals(recipeId))) throw invalid("La receta está desactivada; sus aplicaciones anteriores se conservan."); expected(request.expectedRevision(),previous==null?0:previous.revision());
         if(!element.getElementMaterials().isEmpty()) throw invalid("El elemento ya tiene materiales estimados. Conserva o retira esas partidas explícitamente antes de aplicar una receta para evitar duplicados.");
-        var quotation=quotations.findByProjectId(element.getRoom().getProject().getId());
+        var quotation=quotations.findByProjectId(element.owningProject().getId());
         if(quotation.isEmpty()||quotation.get().getCoverageScope()==null) throw invalid("Define primero el alcance en Cotizaciones; las recetas usan mano de obra por concepto y conservan aparte el importe global anterior.");
         if(previous==null) for(var entry:quotation.get().getCoverageScope().entries()) {
             if(entry.elementId().equals(elementId) && (entry.labor()!=null&&Boolean.TRUE.equals(entry.labor().required())
@@ -229,7 +241,7 @@ public class RecipeService {
         Set<Long> sources=new HashSet<>(); bases.forEach(b->sources.add(b.elementId()));
         for(Long source:sources) if(!elements.findById(source).orElseThrow().getElementMaterials().isEmpty())
             throw invalid("Un componente fuente ya tiene materiales estimados; evita duplicarlos en la receta.");
-        var existing=sql.query("select element_id,snapshot from work_recipe_applications a join construction_elements e on e.id=a.element_id join rooms r on r.id=e.room_id where r.project_id=? and a.element_id<>?",(r,n)->read(r.getString("snapshot"),Snapshot.class),element.getRoom().getProject().getId(),elementId);
+        var existing=sql.query("select element_id,snapshot from work_recipe_applications a join construction_elements e on e.id=a.element_id left join rooms r on r.id=e.room_id left join project_levels l on l.id=e.exterior_level_id where coalesce(r.project_id,l.project_id)=? and a.element_id<>?",(r,n)->read(r.getString("snapshot"),Snapshot.class),element.owningProject().getId(),elementId);
         for(var s:existing) if(s.report().bases().stream().anyMatch(b->sources.contains(b.elementId()))) throw invalid("Un componente fuente ya está presupuestado en otra receta; evita cobrar dos veces el cuerpo o acabado compartido.");
         Snapshot proposed=new Snapshot(request.versionId(),d,List.copyOf(request.bindings()),calculate(d,bases),!hash(d).equals(hash(original)));
         return new Preview(hash(proposed),proposed,previous);

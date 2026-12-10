@@ -21,11 +21,17 @@ public interface ElementMaterialRepository extends JpaRepository<ElementMaterial
     List<ElementMaterial> findByConstructionElementId(@Param("constructionElementId") Long constructionElementId);
 
     @Query("select em from ElementMaterial em join fetch em.material join fetch em.constructionElement ce " +
-           "where ce.room.project.id = :projectId order by em.id")
+           "left join ce.room r left join ce.exteriorLevel l where r.project.id = :projectId or l.project.id = :projectId order by em.id")
     List<ElementMaterial> findForQuotation(@Param("projectId") Long projectId);
 
     @Query("select em.constructionElement.room.id from ElementMaterial em where em.id=:id")
     java.util.Optional<Long> findRoomIdById(@Param("id") Long id);
+
+    @Query(value="""
+        select coalesce(r.project_id,l.project_id) from element_materials m join construction_elements e on e.id=m.construction_element_id
+        left join rooms r on r.id=e.room_id left join project_levels l on l.id=e.exterior_level_id where m.id=:id
+        """,nativeQuery=true)
+    java.util.Optional<Long> findProjectIdById(Long id);
 
     boolean existsByConstructionElementId(Long constructionElementId);
 
@@ -33,8 +39,7 @@ public interface ElementMaterialRepository extends JpaRepository<ElementMaterial
 
     @Query("SELECT SUM(em.calculatedCost) FROM ElementMaterial em " +
            "JOIN em.constructionElement ce " +
-           "JOIN ce.room r " +
-           "JOIN r.project p " +
-           "WHERE p.id = :projectId")
+           "LEFT JOIN ce.room r LEFT JOIN ce.exteriorLevel l " +
+           "WHERE r.project.id = :projectId OR l.project.id = :projectId")
     java.math.BigDecimal sumCalculatedCostByProjectId(@Param("projectId") Long projectId);
 }

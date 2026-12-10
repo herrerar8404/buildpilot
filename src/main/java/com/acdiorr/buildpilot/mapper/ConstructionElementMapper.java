@@ -43,8 +43,8 @@ public class ConstructionElementMapper {
                 .description(element.getDescription())
                 .createdAt(element.getCreatedAt())
                 .updatedAt(element.getUpdatedAt())
-                .roomId(element.getRoom().getId())
-                .roomName(element.getRoom().getName())
+                .roomId(element.getRoom() == null ? null : element.getRoom().getId())
+                .roomName(element.getRoom() == null ? "Obra exterior" : element.getRoom().getName())
                 .templateId(element.getConstructionTemplate() != null ? element.getConstructionTemplate().getId() : null)
                 .templateName(element.getConstructionTemplate() != null ? element.getConstructionTemplate().getName() : null)
                 .build();

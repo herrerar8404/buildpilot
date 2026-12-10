@@ -144,6 +144,8 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
         if(em.getQuantityMode()==null) em.setQuantityMode((em.getConstructionElement().getGenerationKey()!=null||em.getConstructionElement().getPhysicalWall()!=null||em.getConstructionElement().getHorizontalSurface()!=null)?ElementMaterial.QuantityMode.AUTO:ElementMaterial.QuantityMode.MANUAL);
         if(em.getQuantityProvenance()==null) em.setQuantityProvenance(em.isManualQuantity()?"Captura directa compatible; cantidad conservada":"Área del elemento por consumo por m²");
         if (!em.isManualQuantity()) {
+            if (em.getConstructionElement().getExteriorLevel()!=null)
+                throw new com.acdiorr.buildpilot.exception.QuotationValidationException("Para una cantidad automática de obra exterior, aplica una receta con su unidad de medición.");
             if (em.getPerformancePerM2() == null || em.getPerformancePerM2().signum() <= 0)
                 throw new com.acdiorr.buildpilot.exception.InvalidTemplateApplicationException("Quantity per m² is required for estimated materials");
             BigDecimal area=em.getConstructionElement().getCalculatedArea();
@@ -181,17 +183,15 @@ public class ElementMaterialServiceImpl implements ElementMaterialService {
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private ConstructionElement resolveConstructionElement(Long id) {
-        Long roomId = constructionElementRepository.findRoomIdById(id).orElseThrow(() -> new ConstructionElementNotFoundException(id));
-        mutationLock.lockProjectForRoom(roomId);
-        roomRepository.findLockedById(roomId).orElseThrow(() -> new com.acdiorr.buildpilot.exception.RoomNotFoundException(roomId));
+        mutationLock.lockProject(constructionElementRepository.findProjectIdById(id)
+                .orElseThrow(() -> new ConstructionElementNotFoundException(id)));
         return constructionElementRepository.findById(id)
                 .orElseThrow(() -> new ConstructionElementNotFoundException(id));
     }
 
     private void lockLine(Long id) {
-        Long roomId = elementMaterialRepository.findRoomIdById(id).orElseThrow(() -> new ElementMaterialNotFoundException(id));
-        mutationLock.lockProjectForRoom(roomId);
-        roomRepository.findLockedById(roomId).orElseThrow(() -> new com.acdiorr.buildpilot.exception.RoomNotFoundException(roomId));
+        mutationLock.lockProject(elementMaterialRepository.findProjectIdById(id)
+                .orElseThrow(() -> new ElementMaterialNotFoundException(id)));
     }
 
     private Material resolveMaterial(Long id) {

@@ -87,11 +87,12 @@ public class ProjectAccess implements HandlerInterceptor {
             case "projects" -> "SELECT id FROM projects WHERE id = ?";
             case "rooms" -> "SELECT project_id FROM rooms WHERE id = ?";
             case "construction-elements" -> """
-                SELECT r.project_id FROM construction_elements e JOIN rooms r ON e.room_id = r.id WHERE e.id = ?
+                SELECT coalesce(r.project_id,l.project_id) FROM construction_elements e
+                LEFT JOIN rooms r ON e.room_id=r.id LEFT JOIN project_levels l ON e.exterior_level_id=l.id WHERE e.id=?
                 """;
             case "element-materials" -> """
-                SELECT r.project_id FROM element_materials m JOIN construction_elements e ON m.construction_element_id = e.id
-                JOIN rooms r ON e.room_id = r.id WHERE m.id = ?
+                SELECT coalesce(r.project_id,l.project_id) FROM element_materials m JOIN construction_elements e ON m.construction_element_id=e.id
+                LEFT JOIN rooms r ON e.room_id=r.id LEFT JOIN project_levels l ON e.exterior_level_id=l.id WHERE m.id=?
                 """;
             case "quotations" -> "SELECT project_id FROM quotations WHERE id = ?";
             default -> throw new IllegalStateException("Recurso sin resolución de proyecto.");
