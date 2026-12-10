@@ -91,7 +91,7 @@ test("two levels, physical wall and face materials reconcile with quotation and 
   await tabs.getByRole("link", { name: "Presupuesto" }).click();
   await expect(tabs.getByRole("link", { name: "Presupuesto" })).toHaveAttribute("aria-current", "page");
   await tabs.getByRole("link", { name: "Cotizaciones" }).click();
-  await expect(page.getByText(/sin cotización; completa y guarda/)).toBeVisible();
+  await expect(page.getByText("La obra aún no tiene cotización. Guarda para crearla.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Guardar y recalcular" }).click();
   await expect(page.locator("dl").getByText("$77.50")).toHaveCount(3);
   await expect(page.getByRole("heading", { name: /Planta alta \/ Terraza E2E/ })).toBeVisible();

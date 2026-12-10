@@ -5,7 +5,7 @@ import { CommercialFinancePanel } from "../components/CommercialFinancePanel";
 import { QuotationHistoryPanel } from "../components/QuotationHistoryPanel";
 import { QuotationReviewPanel } from "../components/QuotationReviewPanel";
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, API_BASE, type Quotation, type QuoteCoverageScope } from "../services/estimationService";
 
 import { QuotationCoveragePanel } from "../components/QuotationCoveragePanel";
@@ -23,8 +23,9 @@ export function QuotationsPage() {
   const [profit, setProfit] = useState("0");
   const [scope, setScope] = useState<QuoteCoverageScope | null>(null);
   const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"load" | "save" | "download" | null>(null);
   const [error, setError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [dirty, setDirty] = useState(false);
   const [financeOpen,setFinanceOpen]=useState(false);
   const [historyOpen,setHistoryOpen] = useState(false);
@@ -37,15 +38,16 @@ export function QuotationsPage() {
     else {
       setQuotation(null);
       setLoadedProjectId(null);
-      setBusy(false);
+      setBusy(null);
     }
     return () => { loadVersion.current++; };
   }, [params]);
-  const input = "w-full rounded border border-slate-300 p-2";
+  const input = "workspace-input";
   async function load(selectedProject = projectId) {
     const version = ++loadVersion.current;
-    setBusy(true);
+    setBusy("load");
     setError("");
+    setSaveError("");
     setDirty(false);
     setScope(null);
     setQuotation(null);
@@ -85,13 +87,14 @@ export function QuotationsPage() {
       if (version === loadVersion.current)
         setError(e instanceof Error ? e.message : "Error al cargar");
     } finally {
-      if (version === loadVersion.current) setBusy(false);
+      if (version === loadVersion.current) setBusy(null);
     }
   }
   async function save() {
     if (!loadedProjectId) return;
-    setBusy(true);
+    setBusy("save");
     setError("");
+    setSaveError("");
     try {
       if (![labor, indirect, profit].every(value => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0))
         throw new Error("Los importes y la utilidad deben ser números positivos o cero");
@@ -114,14 +117,14 @@ export function QuotationsPage() {
       setScope(saved.coverageScope ?? null);
       setDirty(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error al guardar");
+      setSaveError(e instanceof Error ? e.message : "Error al guardar");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
   async function downloadPdf() {
     if (!loadedProjectId || dirty) return;
-    setBusy(true);
+    setBusy("download");
     setError("");
     try {
       const response = await authFetch(`${API_BASE}/api/v1/projects/${loadedProjectId}/quotation/pdf`);
@@ -136,7 +139,7 @@ export function QuotationsPage() {
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al descargar");
-    } finally { setBusy(false); }
+    } finally { setBusy(null); }
   }
   const pending = quotation?.coverage?.items.filter(item => item.pending.length) ?? [];
 
@@ -146,12 +149,13 @@ export function QuotationsPage() {
       details.open = true;
       details.querySelector("summary")?.focus();
     } else {
-      document.getElementById("quote-coverage")?.focus();
+      const coverage = document.getElementById("quote-coverage");
+      (coverage?.querySelector("button") ?? coverage)?.focus();
     }
   }
 
   return (
-    <section className="space-y-4 rounded-xl bg-white p-4 sm:p-6">
+    <section className="workspace-panel space-y-4">
       {loadedProjectId && <ProjectWorkspaceNav projectId={loadedProjectId} name={quotation?.projectName ?? projectName} current="Cotizaciones" />}
       <div>
         <div className="flex flex-wrap items-center gap-3">
@@ -163,6 +167,8 @@ export function QuotationsPage() {
         </div>
         {quotation?.coverageScope?.description && <p className="text-slate-600">{quotation.coverageScope.description}</p>}
       </div>
+      {busy === "load" && <p role="status">Cargando cotización…</p>}
+      {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">{error}</p>}
       {quotation && <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-label="Resumen de cotización" className="min-w-0 space-y-3 rounded-xl border border-stone-200 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -170,9 +176,9 @@ export function QuotationsPage() {
               <dt className="text-sm text-slate-600">{quotation.commercialPricing ? "Total a pagar al contratista" : "Total estimado"}</dt>
               <dd className="break-words text-3xl font-bold tabular-nums sm:text-4xl"><span>{money(quotation.totalCost)}</span> <span className="text-sm">MXN</span></dd>
             </dl>
-            {!dirty && <button type="button" disabled={busy}
-              className="rounded bg-brand-600 px-4 py-2 font-semibold text-white disabled:opacity-50"
-              onClick={() => void downloadPdf()}>Descargar PDF actualizado</button>}
+            {!dirty && <button type="button" disabled={Boolean(busy)}
+              className="workspace-primary"
+              onClick={() => void downloadPdf()}>{busy === "download" ? "Descargando PDF…" : "Descargar PDF actualizado"}</button>}
           </div>
           <dl className="divide-y divide-stone-200 border-t border-stone-200 text-sm tabular-nums">
             {([
@@ -183,7 +189,9 @@ export function QuotationsPage() {
               <dt>{label}</dt><dd className="text-right font-medium">{money(amount)}</dd>
             </div>)}
           </dl>
-          {dirty && <p role="status">Tienes cambios sin guardar. Guarda y recalcula para actualizar los totales y descargar el PDF.</p>}
+          {dirty && <p role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-950">
+            Tienes cambios sin guardar. Guarda y recalcula para actualizar los totales y descargar el PDF.
+          </p>}
         </section>
         <aside aria-label="Pendientes por resolver" className="min-w-0 rounded-xl border border-stone-200 p-4">
           <h3 className="text-lg font-semibold">Pendientes por resolver</h3>
@@ -192,13 +200,14 @@ export function QuotationsPage() {
               <p className="font-semibold">{item.work}</p>
               <p className="text-slate-600">{item.location}</p>
               <p className="text-slate-700">{item.pending[0]}{item.pending.length > 1 && ` (+${item.pending.length - 1})`}</p>
-              <button type="button" className="font-medium text-brand-700 underline"
+              {canEdit && <button type="button" disabled={Boolean(busy)} className="font-medium text-brand-700 underline"
                 aria-label={`Ir a la partida ${item.work} en ${item.location}`}
-                onClick={() => openPending(item.elementId)}>Ir a la partida</button>
+                onClick={() => openPending(item.elementId)}>Ir a la partida</button>}
             </li>)}
-          </ul> : <p className="mt-2 text-sm text-slate-600">{quotation.coverage?.pending.length
-            ? "Revisa los datos generales del alcance."
-            : "Sin pendientes por partida."}</p>}
+          </ul> : <p className="mt-2 text-sm text-slate-600">Sin pendientes por partida.</p>}
+          {Boolean(quotation.coverage?.pending.length) && <ul aria-label="Pendientes generales" className="mt-2 list-disc pl-5 text-sm text-slate-700">
+            {quotation.coverage?.pending.map(item => <li key={item}>{item}</li>)}
+          </ul>}
         </aside>
       </div>}
       {loadedProjectId && <QuotationReviewPanel key={loadedProjectId} projectId={loadedProjectId} dirty={dirty}
@@ -210,7 +219,7 @@ export function QuotationsPage() {
           void load();
         }}
       >
-        <label>
+        {!loadedProjectId && <label>
           ID del proyecto
           <input
             className={input}
@@ -218,15 +227,16 @@ export function QuotationsPage() {
             type="number"
             min="1"
             value={projectId}
-            disabled={busy}
+            disabled={Boolean(busy)}
             onChange={(e) => {
               setProjectId(e.target.value);
               setLoadedProjectId(null);
               setQuotation(null);
             }}
           />
-        </label>
-        <button disabled={busy} className="rounded bg-brand-600 p-2 text-white">
+        </label>}
+        {!loadedProjectId && <Link className="workspace-secondary" to="/dashboard">Elegir en Proyectos</Link>}
+        <button disabled={Boolean(busy) || dirty} className="workspace-secondary">
           Cargar / actualizar
         </button>
       </form>
@@ -238,12 +248,7 @@ export function QuotationsPage() {
             void save();
           }}
         >
-          <p>
-            Proyecto {loadedProjectId}
-            {quotation
-              ? `: ${quotation.projectName}`
-              : ": sin cotización; completa y guarda para crearla."}
-          </p>
+          {!quotation && <p>La obra aún no tiene cotización. Guarda para crearla.</p>}
           <div className="grid gap-3 sm:grid-cols-3">
             {[
               ["Mano de obra", labor, setLabor],
@@ -258,7 +263,7 @@ export function QuotationsPage() {
                   min="0"
                   step="0.01"
                   required
-                  disabled={busy}
+                  disabled={Boolean(busy)}
                   value={String(value)}
                   onChange={(e) =>
                     { (setter as (v: string) => void)(e.target.value); setDirty(true); }
@@ -270,31 +275,32 @@ export function QuotationsPage() {
           {Boolean(quotation?.commercialPricing) && <p>Indirectos, utilidad, descuento e impuestos se editan en Finanzas.</p>}
           {scope && <p className="text-sm">En esta cotización, mano de obra y equipo se calculan por partida. El importe global anterior ({money(quotation?.legacyLaborCost ?? Number(labor))}) queda conservado y no se suma.</p>}
           {quotation && <div id="quote-coverage" tabIndex={-1}>
-            <QuotationCoveragePanel quotation={quotation} scope={scope} busy={busy} onChange={s => { setScope(s); setDirty(true); }} />
+            <QuotationCoveragePanel quotation={quotation} projectId={loadedProjectId} scope={scope} busy={Boolean(busy)} dirty={dirty} onChange={s => { setScope(s); setDirty(true); }} />
           </div>}
           <label className="block">
             Notas
             <textarea
               className={input}
               value={notes}
-              disabled={busy}
+              disabled={Boolean(busy)}
               onChange={(e) => { setNotes(e.target.value); setDirty(true); }}
             />
           </label>
+          {saveError && <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">{saveError}</p>}
           <button
-            disabled={busy}
-            className="rounded bg-brand-600 p-2 text-white"
+            disabled={Boolean(busy)}
+            className="workspace-primary"
           >
-            {busy ? "Guardando…" : "Guardar y recalcular"}
+            {busy === "save" ? "Guardando…" : "Guardar y recalcular"}
           </button>
         </form>
       )}
       {quotation && (
         <>
-          <button className="rounded border p-2" onClick={()=>setHistoryOpen(!historyOpen)}>{historyOpen?"Ocultar historial comercial":"Ver historial comercial"}</button>
-          {loadedProjectId && historyOpen && <QuotationHistoryPanel projectId={loadedProjectId} dirty={dirty || busy} canEdit={canEdit} canIssue={role === "OWNER"} basisPending={Boolean(quotation.basisWarnings?.length)} onReload={() => load(String(loadedProjectId))} />}
-          {role === "OWNER" && <button className="rounded border p-2" onClick={()=>setFinanceOpen(!financeOpen)}>{financeOpen?"Ocultar finanzas":"Ver finanzas y cobros"}</button>}
-          {loadedProjectId && role === "OWNER" && financeOpen ? <div><CommercialFinancePanel key={loadedProjectId} projectId={loadedProjectId} blocked={dirty || busy}
+          <button className="workspace-secondary" aria-expanded={historyOpen} onClick={()=>setHistoryOpen(!historyOpen)}>{historyOpen?"Ocultar historial comercial":"Ver historial comercial"}</button>
+          {loadedProjectId && historyOpen && <QuotationHistoryPanel projectId={loadedProjectId} dirty={dirty || Boolean(busy)} canEdit={canEdit} canIssue={role === "OWNER"} basisPending={Boolean(quotation.basisWarnings?.length)} onReload={() => load(String(loadedProjectId))} />}
+          {role === "OWNER" && <button className="workspace-secondary" aria-expanded={financeOpen} onClick={()=>setFinanceOpen(!financeOpen)}>{financeOpen?"Ocultar finanzas":"Ver finanzas y cobros"}</button>}
+          {loadedProjectId && role === "OWNER" && financeOpen ? <div><CommercialFinancePanel key={loadedProjectId} projectId={loadedProjectId} blocked={dirty || Boolean(busy)}
             onSaved={async()=>setQuotation(await api<Quotation>(`/projects/${loadedProjectId}/quotation`))} /></div> : null}
           {quotation.commercialPricing ? <p>Las listas del cliente y del contratista están separadas en Finanzas.</p> : <>
           <h3 className="text-lg font-semibold">Desglose de materiales</h3>
@@ -308,7 +314,7 @@ export function QuotationsPage() {
                 <div key={element.id}>
                   <h5 className="font-medium">{element.name} · {element.quantity ?? "—"} {element.unitMeasure} · {money(element.materialCost)}</h5>
                   {element.materials.length === 0 ? <p className="text-sm text-slate-600">Sin materiales asignados.</p> : (
-                    <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+                    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Materiales de ${element.name}`}><table className="w-full text-left text-sm">
                       <caption className="sr-only">Materiales de {element.name}</caption>
                       <thead><tr>{["Material", "Unidad", "Cantidad base", "Merma %", "Cantidad final", "Costo"].map(label => <th scope="col" className="p-2" key={label}>{label}</th>)}</tr></thead>
                       <tbody>{element.materials.map(line => <tr key={line.id} className="border-t border-slate-200">
@@ -324,11 +330,6 @@ export function QuotationsPage() {
           ))}
           </>}
         </>
-      )}
-      {error && (
-        <p role="alert" className="text-red-700">
-          {error}
-        </p>
       )}
     </section>
   );

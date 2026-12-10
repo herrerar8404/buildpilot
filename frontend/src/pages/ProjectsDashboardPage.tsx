@@ -1,5 +1,5 @@
 import { useAccount } from "../access/SessionGate";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DeleteProjectDialog } from "../components/projects/DeleteProjectDialog";
 import { ProjectFormModal } from "../components/projects/ProjectFormModal";
@@ -12,14 +12,12 @@ export function ProjectsDashboardPage() {
   const { session } = useAccount();
   const canManage = !session.enabled || session.owner;
   const { projects, loading, error, reload } = useProjects();
-  const [search,setSearch] = useState("");
+  const [search, setSearch] = useState("");
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  const totalRooms = useMemo(() => projects.reduce((acc, project) => acc + project.roomCount, 0), [projects]);
 
   const searchKey = search.trim().toLocaleLowerCase("es-MX");
   const visibleProjects = projects.filter(project =>
@@ -63,68 +61,53 @@ export function ProjectsDashboardPage() {
 
   return (
     <section className="space-y-5">
-      <div className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+      <div className="workspace-panel space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Proyectos</h2>
-            <p className="text-sm text-slate-600">Gestiona proyectos, clientes y avance de obra.</p>
           </div>
           {canManage && <button
             type="button"
             onClick={() => setIsCreateOpen(true)}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+            className="workspace-primary"
           >
             Nuevo proyecto
           </button>}
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p className="text-xs text-slate-500">Proyectos totales</p>
-            <p className="text-xl font-bold text-slate-900">{projects.length}</p>
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p className="text-xs text-slate-500">Habitaciones registradas</p>
-            <p className="text-xl font-bold text-slate-900">{totalRooms}</p>
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p className="text-xs text-slate-500">Estado de carga</p>
-            <p className="text-xl font-bold text-slate-900">{loading ? "Sincronizando" : "Al día"}</p>
-          </div>
-        </div>
+        <label className="block max-w-md text-sm font-medium">
+          Buscar proyecto o cliente
+          <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+            className="workspace-input mt-1" />
+        </label>
       </div>
 
-      {actionError ? <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</div> : null}
-
-      <label className="block max-w-md text-sm font-medium">
-        Buscar proyecto o cliente
-        <input type="search" value={search} onChange={event => setSearch(event.target.value)}
-          className="mt-1 block w-full rounded border border-stone-300 bg-white px-3 py-2" />
-      </label>
+      {actionError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{actionError}</p>}
       <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Proyecto</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Cliente</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Estatus</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Terreno</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Habitaciones</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Acciones</th>
+                <th scope="col" className="px-3 py-3 text-left text-sm font-semibold text-slate-700">Proyecto</th>
+                <th scope="col" className="hidden px-3 py-3 text-left text-sm font-semibold text-slate-700 md:table-cell">Cliente</th>
+                <th scope="col" className="hidden px-3 py-3 text-left text-sm font-semibold text-slate-700 md:table-cell">Estatus</th>
+                <th scope="col" className="hidden px-3 py-3 text-left text-sm font-semibold text-slate-700 md:table-cell">Terreno</th>
+                <th scope="col" className="hidden px-3 py-3 text-left text-sm font-semibold text-slate-700 md:table-cell">Habitaciones</th>
+                <th scope="col" className="px-3 py-3 text-right text-sm font-semibold text-slate-700">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
-                    Cargando proyectos...
+                    <span role="status">Cargando proyectos…</span>
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-sm text-red-600">
-                    Error al cargar proyectos: {error}
+                    <p role="alert" className="mb-2">{error}</p>
+                    <button type="button" className="workspace-secondary" onClick={() => void reload()}>Reintentar</button>
                   </td>
                 </tr>
               ) : projects.length === 0 ? (
@@ -138,43 +121,49 @@ export function ProjectsDashboardPage() {
               ) : (
                 visibleProjects.map((project) => (
                   <tr key={project.id}>
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{project.projectName}</p>
-                      <p className="text-xs text-slate-500">{project.constructionType || "Sin tipo"}</p>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-700">{project.clientName}</td>
-                    <td className="px-4 py-3">
+                    <th scope="row" className="break-words px-3 py-3 text-left align-top">
+                      <p className="font-semibold text-slate-900">{project.projectName}</p>
+                      {project.constructionType && <p className="text-xs font-normal text-slate-600">{project.constructionType}</p>}
+                      <div className="mt-1 space-y-1 text-xs font-normal text-slate-700 md:hidden">
+                        <p>{project.clientName}</p>
+                        <ProjectStatusBadge status={project.status} />
+                        <p>{project.roomCount} {project.roomCount === 1 ? "habitación" : "habitaciones"}</p>
+                      </div>
+                    </th>
+                    <td className="hidden px-3 py-3 text-sm text-slate-700 md:table-cell">{project.clientName}</td>
+                    <td className="hidden px-3 py-3 md:table-cell">
                       <ProjectStatusBadge status={project.status} />
                     </td>
-                    <td className="px-4 py-3 text-sm text-slate-700">
-                      {(project.landWidth ?? 0).toFixed(2)}m x {(project.landLength ?? 0).toFixed(2)}m
+                    <td className="hidden px-3 py-3 text-sm text-slate-700 md:table-cell">
+                      {project.landWidth != null && project.landLength != null
+                        ? `${project.landWidth.toFixed(2)} × ${project.landLength.toFixed(2)} m` : "Pendiente"}
                     </td>
-                    <td className="px-4 py-3 text-sm text-slate-700">{project.roomCount}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-2">
+                    <td className="hidden px-3 py-3 text-sm text-slate-700 md:table-cell">{project.roomCount}</td>
+                    <td className="px-3 py-3 align-top">
+                      <div className="flex flex-col items-end gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
                         <Link
                           to={`/floor-plan/${project.id}`}
-                          className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          className="workspace-secondary whitespace-nowrap"
                         >
                           Abrir plano
                         </Link>
                         <Link
                           to={`/quotations?projectId=${project.id}`}
-                          className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          className="workspace-secondary whitespace-nowrap"
                         >
                           Cotización
                         </Link>
                         {project.accessRole !== "CONSULTA" && <button
                           type="button"
                           onClick={() => setEditingProject(project)}
-                          className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                          className="workspace-secondary"
                         >
                           Editar
                         </button>}
                         {canManage && <button
                           type="button"
                           onClick={() => setProjectToDelete(project)}
-                          className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
+                          className="workspace-secondary text-red-800"
                         >
                           Eliminar
                         </button>}
