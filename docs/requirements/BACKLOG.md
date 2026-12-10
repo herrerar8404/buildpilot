@@ -573,6 +573,8 @@ Referencia visual aprobada para Plano: el dibujo ocupa la mayor parte de la pant
 
 Puede avanzar por pantallas sobre las funciones existentes. BP-023 mantiene el alcance de edición geométrica del plano.
 
+[Flujos y comparación de usabilidad](../BP-030.md).
+
 ## Qué información falta y cuándo
 
 Podemos iniciar BP-004 sin pedir más decisiones estructurales. BP-005 a BP-009 tienen reglas funcionales suficientes y dependen del modelo previo.

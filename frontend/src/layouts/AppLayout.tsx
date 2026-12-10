@@ -19,15 +19,14 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-slate-100">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex w-full max-w-[96rem] flex-wrap items-center justify-between gap-3 px-6 py-4 md:px-10">
+        <div className="mx-auto flex w-full max-w-[96rem] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 md:px-10">
           <div>
             <h1 className="text-xl font-bold text-slate-900">BuildPilot</h1>
-            <p className="text-xs text-slate-500">Panel administrativo</p>
           </div>
 
-          <nav className="flex flex-wrap gap-2">
+          <nav aria-label="Navegación principal" className="flex flex-wrap gap-1 sm:gap-2">
             <NavLink to="/dashboard" className={({ isActive }) => buildLinkClass(isActive)}>
-              Dashboard
+              Proyectos
             </NavLink>
             <NavLink to="/floor-plan" className={({ isActive }) => buildLinkClass(isActive)}>
               Plano
@@ -41,7 +40,7 @@ export function AppLayout() {
             <NavLink to="/materials" className={({ isActive }) => buildLinkClass(isActive)}>
               Materiales
             </NavLink>
-            <NavLink to="/operations" className={({ isActive }) => buildLinkClass(isActive)}>Operaciones</NavLink>
+            <NavLink to="/operations" className={({ isActive }) => buildLinkClass(isActive)}>Presupuesto</NavLink>
             <NavLink to="/recipes" className={({ isActive }) => buildLinkClass(isActive)}>Recetas</NavLink>
             <NavLink to="/quotations" className={({ isActive }) => buildLinkClass(isActive)}>
               Cotizaciones
@@ -55,7 +54,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[96rem] px-6 py-6 md:px-10">
+      <main className="mx-auto w-full max-w-[96rem] px-4 py-4 sm:px-6 sm:py-6 md:px-10">
         <Outlet />
       </main>
     </div>

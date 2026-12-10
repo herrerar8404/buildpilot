@@ -20,3 +20,21 @@ body {
 .plan-wall:focus-visible .plan-wall-focus {
   stroke-opacity: 0.35;
 }
+
+@layer components {
+  .workspace-panel {
+    @apply min-w-0 rounded-xl border border-stone-200 bg-white p-4 sm:p-5;
+  }
+
+  .workspace-input {
+    @apply block w-full min-w-0 rounded-md border border-slate-400 bg-white px-3 py-2 text-slate-900 disabled:bg-slate-100;
+  }
+
+  .workspace-primary {
+    @apply inline-flex min-h-10 items-center justify-center rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50;
+  }
+
+  .workspace-secondary {
+    @apply inline-flex min-h-10 items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-stone-50 disabled:opacity-50;
+  }
+}

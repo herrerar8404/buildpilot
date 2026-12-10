@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { RecipeReport } from "./RecipeReport";
 import type { Quotation, QuoteCoverageScope, QuoteCoverageEntry, QuoteResource } from "../services/estimationService";
 
@@ -5,7 +6,7 @@ const label = {
   UNDEFINED: "Pendiente de definir", PENDING: "Pendiente de presupuestar", QUOTED: "Presupuestado",
   EXCLUDED: "Excluido", NOT_APPLICABLE: "No aplica",
 };
-const field = "block w-full rounded border border-slate-300 p-2";
+const field = "workspace-input";
 const defaultResource: QuoteResource = { required: null, quantity: null, unit: null, unitPrice: null };
 const pick = (b: boolean | null | undefined) => b == null ? "" : String(b);
 const choice = (s: string) => s === "" ? null : s === "true";
@@ -31,8 +32,8 @@ function ResourceFields({ name, value, update }: { name: string; value: QuoteRes
   </div>;
 }
 
-export function QuotationCoveragePanel({ quotation, scope, onChange, busy }: {
-  quotation: Quotation; scope: QuoteCoverageScope | null; onChange: (s: QuoteCoverageScope) => void; busy: boolean;
+export function QuotationCoveragePanel({ quotation, projectId, scope, onChange, busy, dirty }: {
+  quotation: Quotation; projectId: number; scope: QuoteCoverageScope | null; onChange: (s: QuoteCoverageScope) => void; busy: boolean; dirty: boolean;
 }) {
   const persisted = quotation.coverage;
   const inventory = quotation.coverageInventory ?? quotation.rooms;
@@ -49,7 +50,7 @@ export function QuotationCoveragePanel({ quotation, scope, onChange, busy }: {
     <p aria-live="polite" className="font-medium">{persisted?.complete ? "Completa dentro del alcance guardado" : "Cotización preliminar"}</p>
     <p className="text-sm">La cobertura no implica revisión estructural ni que se cotice toda la obra.</p>
     {persisted?.pending.length ? <ul className="list-disc pl-5 text-sm">{persisted.pending.map(i => <li key={i}>{i}</li>)}</ul> : null}
-    {!scope ? <button type="button" className="rounded border px-3 py-2" onClick={() => onChange({description:"",entries:[]})}>Definir alcance y trabajos</button> : <>
+    {!scope ? <button type="button" className="workspace-secondary" onClick={() => onChange({description:"",entries:[]})}>Definir alcance y trabajos</button> : <>
       <label className="block">Alcance de la cotización<textarea className={field} maxLength={2000} value={scope.description ?? ""} placeholder="Ej.: solo muros; acabados excluidos" onChange={e => onChange({...scope, description: e.target.value})} /></label>
       <p className="text-sm">Clasifica cada elemento y declara qué recursos necesita. Las partidas excluidas o no aplicables no se cobran.</p>
       {inventory.flatMap(room => room.elements.map(element => {
@@ -69,6 +70,12 @@ export function QuotationCoveragePanel({ quotation, scope, onChange, busy }: {
               {entry.basisQuantity !== element.quantity && <button type="button" className="rounded border px-2 py-1" onClick={() => patch({basisQuantity:element.quantity})}>Confirmar la cantidad actual</button>}
               {element.recipe && <><p>Receta: {element.recipe.snapshot.definition.name} · versión #{element.recipe.snapshot.versionId}. Sus recursos ya están contabilizados.</p><RecipeReport report={element.recipe.snapshot.report}/></>}
               {!element.recipe && <Applicability name="Materiales" selected={entry.materialsRequired} onChange={materialsRequired => patch({materialsRequired})} />}
+              {entry.materialsRequired && !element.recipe && !element.materials.length && (dirty ? (
+                <p className="text-sm text-slate-700">Guarda el alcance para abrir esta partida en Presupuesto.</p>
+              ) : (
+                <Link className="inline-block font-medium text-brand-700 underline"
+                  to={`/operations?projectId=${projectId}&elementId=${element.id}`}>Asignar materiales en Presupuesto</Link>
+              ))}
               <div className="grid gap-2 sm:grid-cols-2">
                 <ResourceFields name={element.recipe ? "Mano de obra adicional a la receta" : "Mano de obra"} value={entry.labor} update={labor => patch({labor})} />
                 <ResourceFields name={element.recipe ? "Equipo adicional a la receta" : "Equipo"} value={entry.equipment} update={equipment => patch({equipment})} />
