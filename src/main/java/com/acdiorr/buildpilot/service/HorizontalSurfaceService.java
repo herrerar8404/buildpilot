@@ -25,6 +25,7 @@ public class HorizontalSurfaceService {
     private final StructuralChangeTracker structuralChanges;
     private final com.acdiorr.buildpilot.trim.TrimSupportGuard trimSupports;
     private final com.acdiorr.buildpilot.sidewalk.SidewalkFootprints sidewalks;
+    private final com.acdiorr.buildpilot.stair.StairObstacles stairs;
 
     private void lock(Long projectId) { projects.findLockedById(projectId).orElseThrow(() -> new ProjectNotFoundException(projectId)); }
     private HorizontalSurface find(Long projectId,Long id) {
@@ -101,6 +102,7 @@ public class HorizontalSurfaceService {
     }
     private void remove(HorizontalSurface surface,boolean confirmed) {
         trimSupports.surface(surface.getId());
+        stairs.requireRemoval(surface);
         var current=elements.findByHorizontalSurfaceIdOrderById(surface.getId());
         if(!confirmed && current.stream().anyMatch(e -> (materials.existsByConstructionElementId(e.getId())||elements.existsRecipeUse(e.getId()))))
             throw conflict("La superficie tiene materiales. Confirma deleteMaterials=true para eliminarla con sus acabados.");
@@ -116,6 +118,7 @@ public class HorizontalSurfaceService {
         elements.deleteAll(finish); elements.flush(); surface.getAttachments().removeAll(removed);
     }
     private void apply(HorizontalSurface surface,HorizontalSurfaceRequestDto request,boolean confirmed) {
+        stairs.requireHoles(surface,request.holes().stream().map(HorizontalSurfaceRequestDto.Hole::id).filter(Objects::nonNull).toList());
         surface.setName(request.name().trim()); surface.setKind(request.kind());
         if(request.contour()!=null) {surface.getContour().clear();surface.getContour().addAll(request.contour().isEmpty()?List.of():PlanGeometry.canonical(request.contour()));}
         surface.setBounds(surface.getContour().isEmpty()?rect(request.x(),request.y(),request.width(),request.length()):PlanGeometry.bounds(surface.getContour()));
@@ -214,6 +217,7 @@ public class HorizontalSurfaceService {
             if(vertical && PlanGeometry.shape(surface.getBounds(),surface.getContour()).intersection(PlanGeometry.shape(other.getBounds(),other.getContour())).getArea()>0)
                 throw conflict("La superficie se solapa con otro cuerpo físico en la misma altura. Vincula la losa existente en lugar de duplicarla.");
         }
+        stairs.requireExistingFits(surface);
     }
     private SurfaceRect rect(BigDecimal x,BigDecimal y,BigDecimal width,BigDecimal length) {return new SurfaceRect(x,y,width,length);}
     private void validRect(SurfaceRect r) {positive(r.getWidth());positive(r.getLength());if(r.getX()==null || r.getY()==null || r.getX().signum()<0 || r.getY().signum()<0)throw conflict("Coordenadas no negativas obligatorias.");}

@@ -1,3 +1,4 @@
+import { StairPanel, StairsLayer, useStairs } from "./Staircases";
 import { SidewalkLayer, SidewalkPanel, useSidewalks } from "./Sidewalks";
 import { DecorativeTrimLayer, DecorativeTrimPanel, useDecorativeTrims } from "./DecorativeTrims";
 import { useProjectRole } from "../access/useProjectRole";
@@ -89,6 +90,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
   const [showAddRoomModal, setShowAddRoomModal] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  const stairs = useStairs(projectId, selectedLevelId);
   const sidewalks = useSidewalks(projectId, selectedLevelId);
   const trims = useDecorativeTrims(projectId, selectedLevelId, loadVersion.current);
 
@@ -180,6 +182,11 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
     }, 0);
 
     const exteriorPoints = sidewalks.sidewalks.flatMap(item => item.outline).concat(sidewalks.preview?.outline ?? []);
+    for (const item of stairs.stairs) {
+      item.geometry.flights.forEach(f => exteriorPoints.push(...f.contour));
+      item.geometry.landings.forEach(p => exteriorPoints.push(...p.contour));
+    }
+    if (stairs.preview) stairs.preview.geometry.flights.forEach(f => exteriorPoints.push(...f.contour));
     const minX = exteriorPoints.reduce((min,p) => Math.min(min,p.x), 0);
     const minY = exteriorPoints.reduce((min,p) => Math.min(min,p.y), 0);
     const landWidthMeters = Math.max(...exteriorPoints.map(p=>p.x), toSafeNumber(data.landWidth), roomExtentX, ...(data.buildableContour ?? []).map(point => point.x), ...(data.surfaces ?? []).map(surface => surface.x + surface.width), 1) - minX;
@@ -204,7 +211,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
       landHeightPx: Math.max(toSafeNumber(data.landLength), 0) * scale,
       scale
     };
-  }, [data, sidewalks.sidewalks, sidewalks.preview]);
+  }, [data, sidewalks.sidewalks, sidewalks.preview, stairs.stairs, stairs.preview]);
 
   async function refreshFloorPlan(): Promise<void> {
     if (!projectId) {
@@ -522,6 +529,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                   y={layout.landY + (wall.startY! + wall.endY!) * layout.scale / 2 - 10}
                   textAnchor="middle" fontSize={10} fill="#854d0e" pointerEvents="none">Carga propuesta · sin revisión</text>)}
               <SidewalkLayer state={sidewalks} layout={layout} project={editor.project} canvasWidth={SVG_WIDTH} canvasHeight={SVG_HEIGHT} />
+              <StairsLayer state={stairs} map={editor.project} layout={layout} canvasWidth={SVG_WIDTH} canvasHeight={SVG_HEIGHT} />
               <DecorativeTrimLayer state={trims} map={editor.project} />
               <PlanDrawingLayer tool={editor.tool} draft={editor.draft} vertices={editor.vertices} selected={editor.selected}
                 rejected={Boolean(editor.error)} project={editor.project} onStart={editor.start}
@@ -595,10 +603,12 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
           onChanged={refreshFloorPlan} editRequest={editRequest} wallFormHost={wallFormHost} />
       </div>}
 
+      <StairPanel state={stairs} levelId={selectedLevelId} levels={data.levels} surfaces={data.surfaces ?? []} canEdit={canEdit}
+        onChanged={refreshFloorPlan} onPick={() => { sidewalks.setPick(null); trims.setPicking(undefined); editor.choose("select"); editor.svg.current?.scrollIntoView({ block: "center" }); }} />
       <SidewalkPanel state={sidewalks} level={selectedLevelId} canEdit={canEdit} onChanged={refreshFloorPlan}
-        onPick={() => { editor.choose("select"); editor.svg.current?.scrollIntoView({ block: "center" }); }} />
+        onPick={() => { stairs.setPick(null); editor.choose("select"); editor.svg.current?.scrollIntoView({ block: "center" }); }} />
       <DecorativeTrimPanel state={trims} rooms={activeRooms} canEdit={canEdit} onChanged={refreshFloorPlan}
-        onPick={() => { editor.choose("select"); editor.svg.current?.scrollIntoView({ block: "center" }); }} />
+        onPick={() => { stairs.setPick(null); editor.choose("select"); editor.svg.current?.scrollIntoView({ block: "center" }); }} />
       {canEdit && <HorizontalSurfacesPanel key={`surfaces-${projectId}`} projectId={projectId} rooms={data.rooms} levels={data.levels} surfaces={data.surfaces ?? []} selectedRoom={selectedRoom} onChanged={refreshFloorPlan} />}
 
       {canEdit && <AddRoomModal key={`add-room-level-${selectedLevelId}-${showAddRoomModal}`} drawnValues={drawnRoom} open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />}

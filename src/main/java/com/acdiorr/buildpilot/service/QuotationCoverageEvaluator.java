@@ -52,7 +52,7 @@ public final class QuotationCoverageEvaluator {
                         if(e.equipment()!=null && Boolean.TRUE.equals(e.equipment().required()))
                             equipment=equipment.add(resource(e.equipment(), "equipo adicional", issues));
                     } else {
-                        if (Set.of("DECORATIVE_TRIM","SIDEWALK_LAYER","CURB").contains(element.elementType())) issues.add("Aplica una receta a esta partida para presupuestar sus recursos.");
+                        if (Set.of("DECORATIVE_TRIM","SIDEWALK_LAYER","CURB","STAIR_COMPONENT").contains(element.elementType())) issues.add("Aplica una receta a esta partida para presupuestar sus recursos.");
                         if (e.materialsRequired() == null) issues.add("Define si requiere materiales.");
                         if (Boolean.TRUE.equals(e.materialsRequired()) && element.materials().isEmpty())
                             issues.add("Faltan materiales asignados.");

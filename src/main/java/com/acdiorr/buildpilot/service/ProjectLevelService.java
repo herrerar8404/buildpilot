@@ -20,6 +20,7 @@ public class ProjectLevelService {
     private final HorizontalSurfaceService horizontalSurfaces;
     private final StructuralChangeTracker structuralChanges;
     private final com.acdiorr.buildpilot.sidewalk.SidewalkFootprints sidewalks;
+    private final com.acdiorr.buildpilot.stair.StairObstacles stairs;
 
     public Project lockProject(Long projectId) {
         return projects.findLockedById(projectId).orElseThrow(() -> new ProjectNotFoundException(projectId));
@@ -70,6 +71,7 @@ public class ProjectLevelService {
         ProjectLevel level = resolveExisting(projectId, levelId);
         apply(level, request);
         validateOrder(levels.findByProjectIdOrderByLevelIndexAsc(projectId), level);
+        stairs.requireLevel(projectId,level);
         horizontalSurfaces.validateProject(projectId);
         return toDto(levels.save(level));
     }
@@ -82,6 +84,8 @@ public class ProjectLevelService {
             throw new ProjectLevelConflictException("Keep at least one level in the project");
         if (sidewalks.list(projectId).stream().anyMatch(s -> s.level()==levelId))
             throw new ProjectLevelConflictException("Reasigna o retira las banquetas vinculadas antes de eliminar la planta.");
+        if (stairs.usesLevel(projectId,levelId))
+            throw new ProjectLevelConflictException("Reasigna o retira las escaleras vinculadas antes de eliminar la planta.");
         var contained = rooms.findByProjectIdAndLevelId(projectId, levelId);
         if (!contained.isEmpty() && !deleteRooms)
             throw new ProjectLevelConflictException("Level contains " + contained.size() +

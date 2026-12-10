@@ -26,6 +26,7 @@ public class PhysicalWallService {
     private final QuotationService quotations;
     private final StructuralChangeTracker structuralChanges;
     private final com.acdiorr.buildpilot.trim.TrimSupportGuard trimSupports;
+    private final com.acdiorr.buildpilot.stair.StairObstacles stairs;
 
     private Room lockRoom(Long roomId) {
         mutationLock.lockProjectForRoom(roomId);
@@ -492,6 +493,7 @@ public class PhysicalWallService {
                         throw new InvalidTemplateApplicationException("Las aberturas del muro #"+wall.getId()+" no pueden solaparse (aberturas "+(k+1)+" y "+(j+1)+").");
                 }
             }
+            stairs.requireWall(wall);
             BigDecimal area = netArea(wall);
             positive(area);
             if (area.precision() - area.scale() > 10)

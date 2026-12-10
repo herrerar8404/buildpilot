@@ -35,7 +35,12 @@ public class QuotationDetailService {
         }
         var exterior = elements.findExterior(projectId).stream().collect(Collectors.groupingBy(ConstructionElement::getExteriorLevel,
             java.util.LinkedHashMap::new, Collectors.toList()));
-        exterior.forEach((level,parts) -> result.add(group(-level.getId(),"Obra exterior",level.getId(),level.getName(),parts,byElement)));
+        exterior.forEach((level,parts) -> {
+            boolean stairs=parts.stream().anyMatch(e->e.getElementType()==com.acdiorr.buildpilot.entity.enums.ElementType.STAIR_COMPONENT);
+            boolean outside=parts.stream().anyMatch(e->e.getElementType()!=com.acdiorr.buildpilot.entity.enums.ElementType.STAIR_COMPONENT);
+            String name=stairs ? (outside ? "Obra exterior y escaleras" : "Escaleras") : "Obra exterior";
+            result.add(group(-level.getId(),name,level.getId(),level.getName(),parts,byElement));
+        });
         return List.copyOf(result);
     }
 

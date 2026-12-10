@@ -13,6 +13,7 @@ public enum ElementType {
     DECORATIVE_TRIM,
     SIDEWALK_LAYER,
     CURB,
+    STAIR_COMPONENT,
     OTHER
 }
 
