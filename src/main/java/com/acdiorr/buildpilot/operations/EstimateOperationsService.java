@@ -49,7 +49,7 @@ public class EstimateOperationsService {
             case SURFACE->"e.horizontal_surface_id=?";
             case MATERIAL->"e.id in (select construction_element_id from element_materials where id=?)";
         };
-        var ids=sql.query("select e.id from construction_elements e join rooms r on r.id=e.room_id where r.project_id=? and "+where+" order by e.id",(rs,n)->rs.getLong(1),project,r.id());
+        var ids=sql.query("select e.id from construction_elements e left join rooms r on r.id=e.room_id left join project_levels l on l.id=e.exterior_level_id where coalesce(r.project_id,l.project_id)=? and "+where+" order by e.id",(rs,n)->rs.getLong(1),project,r.id());
         if(ids.isEmpty()) throw invalid("No existe ese elemento en el proyecto seleccionado.");return ids;
     }
     @Transactional(readOnly=true)
@@ -58,8 +58,8 @@ public class EstimateOperationsService {
         var state=new ArrayList<Object>();var rooms=new TreeSet<String>();var effects=new ArrayList<String>();
         for(Long id:ids){
             var e=elements.findById(id).orElseThrow();
-            rooms.add(e.getRoom().getLevel().getName()+" / "+e.getRoom().getName());
-            state.add(List.of(e.getId(),e.getName(),String.valueOf(e.getQuantity()),String.valueOf(e.getCalculatedArea()),e.getRoom().getId()));
+            rooms.add(e.getRoom()==null ? e.getExteriorLevel().getName()+" / Obra exterior" : e.getRoom().getLevel().getName()+" / "+e.getRoom().getName());
+            state.add(List.of(e.getId(),e.getName(),String.valueOf(e.getQuantity()),String.valueOf(e.getCalculatedArea()),e.getRoom()==null ? -e.getExteriorLevel().getId() : e.getRoom().getId()));
             state.add(sql.queryForList("select id,required_quantity,final_quantity,calculated_cost,quantity_mode,quantity_provenance,unit_price_override from element_materials where construction_element_id=? order by id",id));
             var app=recipes.application(id);if(app!=null){state.add(app);effects.add("Se retirará la aplicación de receta de "+e.getName()+" con sus recursos y ajustes.");}
             if(e.getPhysicalWall()!=null&&e.getPhysicalWall().getSharedRoom()!=null) effects.add("El muro se comparte con "+e.getPhysicalWall().getSharedRoom().getName()+"; el cuerpo común tiene asignación única.");
@@ -91,7 +91,7 @@ public class EstimateOperationsService {
         var changes=new ArrayList<Change>();var warnings=new ArrayList<String>();
         for(Long id:r.lineIds()) {
             var line=materials.findById(id).orElseThrow(()->invalid("Partida inexistente."));
-            if(!line.getConstructionElement().getRoom().getProject().getId().equals(project)) throw invalid("Una partida pertenece a otro proyecto.");
+            if(!line.getConstructionElement().owningProject().getId().equals(project)) throw invalid("Una partida pertenece a otro proyecto.");
             BigDecimal q=line.getRequiredQuantity();
             if(!line.isManualQuantity()||r.replaceManualQuantities()) {
                 if(line.getPerformancePerM2()==null||line.getConstructionElement().getCalculatedArea()==null) throw invalid("Falta área o rendimiento para reemplazar la cantidad manual de "+line.getMaterial().getName()+"; conserva la captura o define su regla.");

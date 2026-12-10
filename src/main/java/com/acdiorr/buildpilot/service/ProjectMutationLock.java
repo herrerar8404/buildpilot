@@ -12,6 +12,10 @@ public class ProjectMutationLock {
     private final ProjectRepository projects;
     public void lockProjectForRoom(Long roomId) {
         Long projectId = rooms.findProjectIdById(roomId).orElseThrow(() -> new RoomNotFoundException(roomId));
+        lockProject(projectId);
+    }
+
+    public void lockProject(Long projectId) {
         projects.findLockedById(projectId).orElseThrow(() -> new ProjectNotFoundException(projectId));
     }
 }

@@ -24,6 +24,7 @@ public class HorizontalSurfaceService {
     private final QuotationService quotations;
     private final StructuralChangeTracker structuralChanges;
     private final com.acdiorr.buildpilot.trim.TrimSupportGuard trimSupports;
+    private final com.acdiorr.buildpilot.sidewalk.SidewalkFootprints sidewalks;
 
     private void lock(Long projectId) { projects.findLockedById(projectId).orElseThrow(() -> new ProjectNotFoundException(projectId)); }
     private HorizontalSurface find(Long projectId,Long id) {
@@ -173,6 +174,9 @@ public class HorizontalSurfaceService {
     public void validateForPlan(HorizontalSurface surface,List<HorizontalSurface> all) { validate(surface,all); }
 
     private void validate(HorizontalSurface surface,List<HorizontalSurface> all) {
+        for (var sidewalk : sidewalks.list(surface.getProject().getId()))
+            if (com.acdiorr.buildpilot.sidewalk.SidewalkFootprints.overlapsSurface(sidewalk,surface))
+                throw conflict("La superficie se solapa con la banqueta «"+sidewalk.name()+"».");
         validRect(surface.getBounds()); positive(surface.getThickness());positive(net(surface.getBounds(),surface.getContour(),surface));
         for(int i=0;i<surface.getHoles().size();i++) {
             SurfaceRect hole=surface.getHoles().get(i).getBounds();validRect(hole);

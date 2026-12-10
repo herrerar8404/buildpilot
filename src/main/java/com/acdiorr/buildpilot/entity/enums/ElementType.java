@@ -11,6 +11,8 @@ public enum ElementType {
     STAIRS,
     CEILING,
     DECORATIVE_TRIM,
+    SIDEWALK_LAYER,
+    CURB,
     OTHER
 }
 

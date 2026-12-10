@@ -79,11 +79,17 @@ public class ConstructionElement {
 
     // ─── Relationship ────────────────────────────────────────────────────────
 
-    @NotNull(message = "Room is required")
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "room_id", nullable = false)
+    @JoinColumn(name = "room_id")
     @JsonBackReference("room-elements")
     private Room room;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "exterior_level_id")
+    private ProjectLevel exteriorLevel;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Project owningProject() { return room == null ? exteriorLevel.getProject() : room.getProject(); }
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "template_id")

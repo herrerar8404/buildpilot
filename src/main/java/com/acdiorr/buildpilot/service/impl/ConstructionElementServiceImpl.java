@@ -91,12 +91,14 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
     @Transactional
     public ConstructionElementResponseDto updateConstructionElement(Long id, ConstructionElementRequestDto request) {
         log.info("Updating construction element id: {}", id);
-        mutationLock.lockProjectForRoom(constructionElementRepository.findRoomIdById(id).orElseThrow(()->new ConstructionElementNotFoundException(id)));
+        mutationLock.lockProject(constructionElementRepository.findProjectIdById(id).orElseThrow(()->new ConstructionElementNotFoundException(id)));
         ConstructionElement existing = constructionElementRepository.findById(id)
                 .orElseThrow(() -> new ConstructionElementNotFoundException(id));
 
         ConstructionTemplate template = resolveTemplateOrNull(request.getTemplateId());
 
+        if (existing.getExteriorLevel() != null)
+            throw new InvalidTemplateApplicationException("Edita la partida exterior desde Banquetas y guarniciones.");
         if (existing.getGenerationKey() != null || existing.getPhysicalWall() != null || existing.getHorizontalSurface() != null)
             throw new InvalidTemplateApplicationException("Edit room dimensions/openings to change generated surfaces");
         if (existing.getRoom().getGeometryMode() == com.acdiorr.buildpilot.entity.enums.GeometryMode.PHYSICAL_WALLS && java.util.EnumSet.of(com.acdiorr.buildpilot.entity.enums.ElementType.WALL, com.acdiorr.buildpilot.entity.enums.ElementType.FLOOR, com.acdiorr.buildpilot.entity.enums.ElementType.CEILING, com.acdiorr.buildpilot.entity.enums.ElementType.ROOF, com.acdiorr.buildpilot.entity.enums.ElementType.SLAB).contains(request.getElementType()))
@@ -178,11 +180,13 @@ public class ConstructionElementServiceImpl implements ConstructionElementServic
     @Transactional
     public void deleteConstructionElement(Long id) {
         log.info("Deleting construction element id: {}", id);
-        mutationLock.lockProjectForRoom(constructionElementRepository.findRoomIdById(id).orElseThrow(()->new ConstructionElementNotFoundException(id)));
+        mutationLock.lockProject(constructionElementRepository.findProjectIdById(id).orElseThrow(()->new ConstructionElementNotFoundException(id)));
         if (!constructionElementRepository.existsById(id)) {
             throw new ConstructionElementNotFoundException(id);
         }
         ConstructionElement existing = constructionElementRepository.findById(id).orElseThrow(() -> new ConstructionElementNotFoundException(id));
+        if (existing.getExteriorLevel() != null)
+            throw new InvalidTemplateApplicationException("Edita la partida exterior desde Banquetas y guarniciones.");
         if (existing.getGenerationKey() != null || existing.getPhysicalWall() != null || existing.getHorizontalSurface() != null)
             throw new InvalidTemplateApplicationException("Delete the room to remove generated surfaces");
         structuralChanges.changed(existing.getRoom().getProject());

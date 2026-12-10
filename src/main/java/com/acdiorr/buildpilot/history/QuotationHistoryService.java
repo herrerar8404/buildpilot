@@ -238,10 +238,10 @@ public class QuotationHistoryService {
     public QuotationResponseDto restore(Long id,long number,Restore request){
         lock(id);identified();var p=restorePreview(id,number);if(!p.token().equals(request.token()))throw invalid("El borrador cambió; vuelve a revisar las diferencias antes de restaurar.");
         var before=capture(id);var v=get(id,number);var s=v.snapshot();var old=s.quotation();var current=quotations.findLockedByProjectId(id).orElseThrow();
-        Set<Long> existing=sql.query("select e.id from construction_elements e join rooms r on r.id=e.room_id where r.project_id=?",(r,n)->r.getLong(1),id).stream().collect(java.util.stream.Collectors.toSet());
+        Set<Long> existing=sql.query("select e.id from construction_elements e left join rooms r on r.id=e.room_id left join project_levels l on l.id=e.exterior_level_id where coalesce(r.project_id,l.project_id)=?",(r,n)->r.getLong(1),id).stream().collect(java.util.stream.Collectors.toSet());
         var targets=old.getCoverageInventory().stream().flatMap(r->r.elements().stream()).filter(e->existing.contains(e.id())).toList();var targetIds=targets.stream().map(QuotationRoomDto.Element::id).collect(java.util.stream.Collectors.toSet());
         var sources=new HashSet<Long>();for(var e:targets)if(e.recipe()!=null)e.recipe().snapshot().report().bases().forEach(b->sources.add(b.elementId()));
-        var otherApps=sql.query("select element_id,snapshot::text from work_recipe_applications a join construction_elements e on e.id=a.element_id join rooms r on r.id=e.room_id where r.project_id=?",(r,n)->Map.entry(r.getLong(1),read(r.getString(2),RecipeModels.Snapshot.class)),id);
+        var otherApps=sql.query("select element_id,snapshot::text from work_recipe_applications a join construction_elements e on e.id=a.element_id left join rooms r on r.id=e.room_id left join project_levels l on l.id=e.exterior_level_id where coalesce(r.project_id,l.project_id)=?",(r,n)->Map.entry(r.getLong(1),read(r.getString(2),RecipeModels.Snapshot.class)),id);
         for(var a:otherApps)if(!targetIds.contains(a.getKey())&&a.getValue().report().bases().stream().anyMatch(b->sources.contains(b.elementId())))throw invalid("Una aplicación nueva utiliza un componente de la versión anterior. Resuelve ese vínculo antes de restaurar para evitar doble cobro.");
         var warnings=new ArrayList<String>();warnings.add("Base comercial v"+number+": revisa y confirma las partidas restauradas. Motivo: "+request.reason().trim());
         em.flush();

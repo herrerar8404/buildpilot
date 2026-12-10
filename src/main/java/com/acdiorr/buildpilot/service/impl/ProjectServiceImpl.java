@@ -28,6 +28,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final com.acdiorr.buildpilot.repository.RoomRepository rooms;
     private final com.acdiorr.buildpilot.service.PlanValidationService planValidation;
     private final com.acdiorr.buildpilot.service.StructuralChangeTracker structuralChanges;
+    private final com.acdiorr.buildpilot.sidewalk.SidewalkFootprints sidewalks;
 
     @Override
     @Transactional
@@ -82,6 +83,9 @@ public class ProjectServiceImpl implements ProjectService {
     public void deleteProject(Long id) {
         log.info("Deleting project with id: {}", id);
         Project project = levels.lockProject(id);
+        if (!sidewalks.list(id).isEmpty())
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                "Retira las banquetas del proyecto antes de eliminarlo.");
         if(projectRepository.hasCommercialVersions(id)) throw new com.acdiorr.buildpilot.exception.QuotationValidationException("El proyecto conserva versiones comerciales inmutables; no puede eliminarse con su historial.");
         horizontalSurfaces.prepareRoomDeletion(id,rooms.findByProjectId(id).stream().map(com.acdiorr.buildpilot.entity.Room::getId).collect(java.util.stream.Collectors.toSet()));
         physicalWalls.prepareRoomDeletion(rooms.findByProjectId(id).stream().map(com.acdiorr.buildpilot.entity.Room::getId)

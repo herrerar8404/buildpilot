@@ -25,6 +25,7 @@ public class PlanValidationService {
     private final PhysicalWallService physicalWalls;
     private final HorizontalSurfaceService horizontalSurfaces;
     private final StructuralChangeTracker structuralChanges;
+    private final com.acdiorr.buildpilot.sidewalk.SidewalkFootprints sidewalks;
 
     @Transactional(readOnly=true)
     public PlanValidationDto inspect(Long projectId) {
@@ -67,7 +68,7 @@ public class PlanValidationService {
     /** Used when land dimensions change: all known footprints must fit the new bounds. */
     public void requireLand(Project project) {
         reject(geometry(project,rooms.findByProjectId(project.getId()),null).stream()
-                .filter(i -> Set.of("LAND_DIMENSIONS","OUTSIDE_LAND","BOUNDARY_OUTSIDE_LAND").contains(i.code())).toList());
+                .filter(i -> Set.of("LAND_DIMENSIONS","OUTSIDE_LAND","BOUNDARY_OUTSIDE_LAND","SIDEWALK_OUTSIDE_LAND").contains(i.code())).toList());
     }
 
     @Transactional
@@ -93,6 +94,7 @@ public class PlanValidationService {
             catch(InvalidTemplateApplicationException ex) {result.add(issue("BUILDABLE_CONTOUR",Severity.ERROR,"Límite edificable: "+ex.getMessage(),null,List.of(),List.of(),List.of()));}
             if(land!=null && boundary!=null && !land.covers(boundary)) result.add(issue("BOUNDARY_OUTSIDE_LAND",Severity.ERROR,"El límite edificable excede el terreno definido.",null,List.of(),List.of(),List.of()));
         }
+        var exterior = sidewalks.list(project.getId());
         Map<Room,Polygon> known=new LinkedHashMap<>();
         for(Room room:all) {
             List<Issue> local=new ArrayList<>();Polygon polygon=footprint(room,local);
@@ -101,6 +103,15 @@ public class PlanValidationService {
             if(focus!=null && room!=focus)continue;
             if(land!=null && !land.covers(polygon)) result.add(roomIssue("OUTSIDE_LAND",Severity.ERROR,name(room)+" excede el terreno definido; corrige su posición o contorno.",room));
             if(boundary!=null && !boundary.covers(polygon)) result.add(roomIssue("OUTSIDE_BUILDABLE",Severity.ERROR,name(room)+" excede el límite edificable explícito; corrige su posición o contorno.",room));
+        }
+        for (var sidewalk : exterior) {
+            if (focus==null && land!=null && !sidewalk.exterior() && !land.covers(sidewalk.polygon()))
+                result.add(issue("SIDEWALK_OUTSIDE_LAND",Severity.ERROR,"La banqueta «"+sidewalk.name()+"» excede el predio.",sidewalk.level(),List.of(),List.of(),List.of()));
+            known.forEach((room,area) -> {
+                if ((focus==null || focus==room) && Objects.equals(levelId(room),sidewalk.level())
+                    && com.acdiorr.buildpilot.sidewalk.SidewalkFootprints.overlaps(area,sidewalk.polygon()))
+                    result.add(roomIssue("SIDEWALK_OVERLAP",Severity.ERROR,name(room)+" se solapa con la banqueta «"+sidewalk.name()+"».",room));
+            });
         }
         var entries=new ArrayList<>(known.entrySet());
         for(int i=0;i<entries.size();i++) for(int j=0;j<i;j++) {
