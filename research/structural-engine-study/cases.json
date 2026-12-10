@@ -9,6 +9,27 @@
     {"id":"uniform_beam","solvers":["opensees","pynite"],"inputs":{"L":4,"E":25000000,"A":0.12,"I":0.002,"w":10},"reference":"MIT_BEAM_DISPLACEMENTS_FIG6", "expected":{"uy_mid_m":-0.0006666666666666666,"reaction_left_kN":20,"reaction_right_kN":20,"abs_moment_mid_kNm":20}},
     {"id":"two_storey_static","solvers":["opensees","pynite"],"inputs":{"k1":20000,"k2":15000,"F1":20,"F2":30},"reference":"DERIVED_TWO_DOF_EQUILIBRIUM", "expected":{"u1_m":0.0025,"u2_m":0.0045,"base_reaction_kN":-50}},
     {"id":"two_storey_modal","solvers":["opensees"],"inputs":{"k1":20000,"k2":15000,"m1":10,"m2":10},"reference":"DERIVED_TWO_DOF_CHARACTERISTIC_EQUATION", "expected":{"lambda1_s2":697.2243622680053,"lambda2_s2":4302.775637731995}},
+    {
+      "id": "eccentric_diaphragms",
+      "solvers": ["opensees"],
+      "inputs": {
+        "half_width": 2.0,
+        "height_m": 3.0,
+        "spring_stiffness_kN_m": [10000, 7500],
+        "load_x_kN": [20, 30],
+        "load_y_m": [0, 1]
+      },
+      "reference": "DERIVED_STORY_FORCE_AND_TORSIONAL_EQUILIBRIUM",
+      "expected": {
+        "floor1_x_m": 0.0025,
+        "floor2_x_m": 0.0045,
+        "floor1_rz_rad": -0.000375,
+        "floor2_rz_rad": -0.000875,
+        "base_negative_y_rx_kN": -17.5,
+        "base_positive_y_rx_kN": -32.5,
+        "base_mz_kNm": 30.0
+      }
+    },
     {"id":"unstable","solvers":["opensees","pynite"],"inputs":{"L":3,"E":25000000,"A":0.12,"I":0.002,"P":10},"reference":"RIGID_BODY_MECHANISM", "expected_failure":true}
   ]
 }

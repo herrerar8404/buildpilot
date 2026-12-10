@@ -5,10 +5,66 @@ from importlib.metadata import version
 from pathlib import Path
 
 
+
+def eccentric_diaphragms(ops, p):
+    """Two idealized floors linked by elastic springs parallel to global X."""
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    sides = (-p["half_width"], p["half_width"])
+    floor_nodes = [(1, 2), (11, 12), (21, 22)]
+    for node, y in zip(floor_nodes[0], sides):
+        ops.node(node, 0.0, y, 0.0)
+        ops.fix(node, 1, 1, 1, 1, 1, 1)
+
+    for floor, stiffness in enumerate(p["spring_stiffness_kN_m"], start=1):
+        z = floor * p["height_m"]
+        master, load_node = floor * 10, floor * 10 + 3
+        ops.node(master, 0.0, 0.0, z)
+        ops.fix(master, 0, 1, 1, 1, 1, 0)
+        for node, y in zip(floor_nodes[floor], sides):
+            ops.node(node, 0.0, y, z)
+            ops.fix(node, 0, 0, 1, 1, 1, 0)
+        ops.node(load_node, 0.0, p["load_y_m"][floor - 1], z)
+        ops.fix(load_node, 0, 0, 1, 1, 1, 0)
+        ops.rigidDiaphragm(3, master, *floor_nodes[floor], load_node)
+
+        ops.uniaxialMaterial("Elastic", floor, stiffness)
+        for lower, upper in zip(floor_nodes[floor - 1], floor_nodes[floor]):
+            ops.element("twoNodeLink", upper, lower, upper, "-mat", floor, "-dir", 1,
+                        "-orient", 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    for floor, force in enumerate(p["load_x_kN"], start=1):
+        ops.load(floor * 10 + 3, force, 0.0, 0.0, 0.0, 0.0, 0.0)
+    ops.constraints("Transformation")
+    ops.numberer("RCM")
+    ops.system("FullGeneral")
+    ops.algorithm("Linear")
+    ops.integrator("LoadControl", 1.0)
+    ops.analysis("Static")
+    code = ops.analyze(1)
+    if code != 0:
+        raise RuntimeError(f"OpenSees diaphragm analysis failed: {code}")
+
+    ops.reactions()
+    negative, positive = (ops.nodeReaction(node, 1) for node in floor_nodes[0])
+    return {
+        "floor1_x_m": ops.nodeDisp(10, 1),
+        "floor2_x_m": ops.nodeDisp(20, 1),
+        "floor1_rz_rad": ops.nodeDisp(10, 6),
+        "floor2_rz_rad": ops.nodeDisp(20, 6),
+        "base_negative_y_rx_kN": negative,
+        "base_positive_y_rx_kN": positive,
+        "base_mz_kNm": sides[1] * (negative - positive),
+    }
+
+
 def opensees_case(case):
     import openseespy.opensees as ops
     ops.wipe()
     c, p = case["id"], case["inputs"]
+    if c == "eccentric_diaphragms":
+        return eccentric_diaphragms(ops, p)
     if c in ("two_storey_static", "two_storey_modal"):
         ops.model("basic", "-ndm", 1, "-ndf", 1)
         # Coincident zero-length spring nodes represent floor DOFs, not spatial building geometry.
