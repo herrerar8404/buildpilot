@@ -3,6 +3,7 @@ import { authFetch } from "../services/sessionService";
 import { ProjectWorkspaceNav } from "../components/ProjectWorkspaceNav";
 import { CommercialFinancePanel } from "../components/CommercialFinancePanel";
 import { QuotationHistoryPanel } from "../components/QuotationHistoryPanel";
+import { QuotationReviewPanel } from "../components/QuotationReviewPanel";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, API_BASE, type Quotation, type QuoteCoverageScope } from "../services/estimationService";
@@ -200,6 +201,8 @@ export function QuotationsPage() {
             : "Sin pendientes por partida."}</p>}
         </aside>
       </div>}
+      {loadedProjectId && <QuotationReviewPanel key={loadedProjectId} projectId={loadedProjectId} dirty={dirty}
+        onOpenPart={quotation && canEdit ? openPending : undefined} />}
       <form
         className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {

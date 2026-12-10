@@ -24,6 +24,9 @@ services:
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-buildpilot}
       DB_USERNAME: ${POSTGRES_USER:-buildpilot}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-buildpilot}
+      BP_AI_REVIEW_ENABLED: ${BP_AI_REVIEW_ENABLED:-false}
+      BP_AI_REVIEW_MODEL: ${BP_AI_REVIEW_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       JPA_SHOW_SQL: ${JPA_SHOW_SQL:-false}
       BP_COLLABORATION_ENABLED: ${BP_COLLABORATION_ENABLED:-false}
       BP_OWNER_USERNAME: ${BP_OWNER_USERNAME:-}

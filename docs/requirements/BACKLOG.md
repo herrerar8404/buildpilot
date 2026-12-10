@@ -57,7 +57,7 @@ Estado al 4 de diciembre de 2026: BP-004 a BP-011 están integrados en main; BP-
 | BP-026 | Banquetas y guarniciones | BP-007, BP-019; validación con BP-009 | Implementable |
 | BP-027 | Escaleras entre niveles | BP-004, BP-007, BP-019; validación con BP-009 | Implementable |
 | BP-028 | Ubicación configurable, documentos y perfiles normativos versionados | Captura/versiones BP-011; criterios de BP-010; consumo en BP-012 a BP-015; permisos con BP-024 | Gestión en revisión; cálculo/aprobación profesional condicionados |
-| BP-029 | Revisión de cotizaciones con Spring AI | BP-018, BP-019 | Implementable |
+| BP-029 | Revisión de cotizaciones con Spring AI | BP-018, BP-019 | En revisión |
 | BP-030 | Diseño visual y usabilidad de la aplicación | BP-003, BP-018, BP-020 | Implementable |
 
 BP-013 y BP-014 pueden desarrollarse en cualquier orden después de BP-012. La propuesta completa de la primera versión requiere ambos y BP-015. No se ofrecen sistemas mixtos mediante una simple combinación de resultados independientes.
@@ -550,6 +550,8 @@ Criterios de aceptación:
 - La primera prueba verifica una consulta por nivel con exclusiones, un alcance ambiguo y una respuesta del modelo con referencias inválidas. Las pruebas automatizadas usan un modelo simulado.
 
 Depende de BP-018 y BP-019. Puede avanzar en paralelo a BP-022. Convertir sugerencias en un borrador editable de alcance queda para una iteración posterior.
+
+[Guía de uso y activación](../BP-029.md).
 
 ## BP-030 Diseño visual y usabilidad de la aplicación
 

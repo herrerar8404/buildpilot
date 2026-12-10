@@ -39,7 +39,8 @@ public class ProjectAccess implements HandlerInterceptor {
         if (collection.equals("session")) return true;
         if (!(request.getUserPrincipal() instanceof Authentication actor)) return reject(response, HttpStatus.UNAUTHORIZED);
         response.setHeader("Cache-Control", "no-store");
-        boolean read = Set.of("GET", "HEAD").contains(request.getMethod());
+        boolean read = Set.of("GET", "HEAD").contains(request.getMethod())
+            || ("POST".equals(request.getMethod()) && "projects/{projectId}/quotation-review".equals(path));
         boolean owner = collaboration.owner(actor);
         if (collection.equals("collaborators")) return owner || reject(response, HttpStatus.FORBIDDEN);
         if (CATALOGS.contains(collection)) {
