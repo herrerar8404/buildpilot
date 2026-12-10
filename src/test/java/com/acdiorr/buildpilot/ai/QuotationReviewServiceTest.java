@@ -8,6 +8,7 @@ import com.acdiorr.buildpilot.dto.QuotationRoomDto;
 import com.acdiorr.buildpilot.dto.QuotationRoomDto.Element;
 import java.math.BigDecimal;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;
@@ -16,6 +17,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
@@ -30,6 +32,11 @@ class QuotationReviewServiceTest {
     private final ChatModel model = mock(ChatModel.class);
     private final QuotationReviewService service =
         new QuotationReviewService(inventory, new QuotationReviewAi(ChatClient.create(model)), JsonMapper.builder().build());
+
+    @BeforeEach
+    void setModelOptions() {
+        when(model.getOptions()).thenReturn(OpenAiChatOptions.builder().model("test-model").build());
+    }
 
     @Test
     void reviewsLowerLevelWallsWithoutFinishesAndUsesBackendData() {

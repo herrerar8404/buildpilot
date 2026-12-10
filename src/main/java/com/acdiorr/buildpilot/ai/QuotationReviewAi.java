@@ -3,6 +3,7 @@ package com.acdiorr.buildpilot.ai;
 import java.util.List;
 import java.util.concurrent.Semaphore;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ChatClientAttributes;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -37,7 +38,9 @@ final class QuotationReviewAi {
         if (!calls.tryAcquire()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
             "La revisión con IA está ocupada. Intenta de nuevo en un momento.");
         try {
-            return client.prompt().system(SYSTEM).user(input).call().entity(ModelAnswer.class);
+            return client.prompt()
+                .advisors(spec -> spec.param(ChatClientAttributes.TOOL_CALLING_ADVISOR_AUTO_REGISTER.getKey(), false))
+                .system(SYSTEM).user(input).call().entity(ModelAnswer.class);
         } catch (com.openai.errors.OpenAIException ex) {
             throw unavailable();
         } catch (RuntimeException ex) {
