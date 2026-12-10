@@ -24,9 +24,9 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 @Transactional
 public class SidewalkService {
-    enum Shape { CONTOUR, PATH }
-    enum Scope { PROPERTY, EXTERIOR }
-    enum Measure { PROJECTED_AREA, DEVELOPED_AREA, VOLUME, LENGTH }
+    public enum Shape { CONTOUR, PATH }
+    public enum Scope { PROPERTY, EXTERIOR }
+    public enum Measure { PROJECTED_AREA, DEVELOPED_AREA, VOLUME, LENGTH }
     public record Slope(@NotNull @DecimalMin("0") @Digits(integer=3,fraction=4) BigDecimal percent,
                         @DecimalMin("0") @DecimalMax(value="360",inclusive=false) @Digits(integer=3,fraction=2) BigDecimal direction) {}
     public record Part(@Positive Long id, @NotBlank @Size(max=70) String name, @NotNull Measure measure,
@@ -40,7 +40,7 @@ public class SidewalkService {
         @Positive @Digits(integer=4,fraction=4) BigDecimal width,
         @Digits(integer=6,fraction=4) BigDecimal elevation, @Valid Slope slope,
         @NotNull @Size(max=50) List<@NotNull @Valid Part> parts,
-        @NotNull @PositiveOrZero Long expectedRevision, boolean confirmCurbEdges) {}
+        @NotNull @PositiveOrZero Long expectedRevision, Boolean confirmCurbEdges) {}
     private record Definition(Shape shape, Scope scope, String location, List<Point> points, BigDecimal width,
                               BigDecimal elevation, Slope slope, List<Part> parts) {}
     public record Result(long id, String name, Long levelId, Shape shape, Scope scope, String location, List<Point> points,
@@ -93,7 +93,7 @@ public class SidewalkService {
         validate(level, id, input, shape);
         var metrics = measures(input, shape);
         if (old!=null && old.parts().stream().anyMatch(part -> part.measure()==Measure.LENGTH)
-            && !old.outline().equals(outline(shape)) && !input.confirmCurbEdges())
+            && !old.outline().equals(outline(shape)) && !Boolean.TRUE.equals(input.confirmCurbEdges()))
             throw conflict("Cambió el contorno. Revisa los bordes de las guarniciones y confirma su nueva ubicación.");
         Set<Long> current = old == null ? Set.of() : old.parts().stream().map(Part::id).collect(java.util.stream.Collectors.toSet());
         var retained = new HashSet<Long>();

@@ -113,7 +113,9 @@ export function SidewalkPanel({ state, level, canEdit, onPick, onChanged }: {
   function save(review: boolean) {
     if (!draft) return;
     void run(async () => {
-      const payload = {...draft, expectedRevision:draft.revision};
+      const { name, levelId, shape, scope, location, points, width, elevation, slope, parts, revision, confirmCurbEdges } = draft;
+      const payload = { name, levelId, shape, scope, location, points, width, elevation, slope, parts,
+        expectedRevision:revision, confirmCurbEdges };
       if (review) {
         state.setPreview(await api<Preview>(`${state.root}/preview${draft.id ? `?id=${draft.id}` : ""}`,"POST",payload));
       } else {
