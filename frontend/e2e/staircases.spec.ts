@@ -34,7 +34,7 @@ test("links a stair to an existing opening and quotes it once across both plants
     expect(adjusted.netArea).toBe(30.68);
     await page.goto(`/floor-plan/${project.id}`);
     await expect(page.getByTestId("stair-flight")).toHaveCount(1);
-    await page.getByLabel("Planta activa",{exact:true}).selectOption(String(upper.id));
+    await page.getByRole("combobox",{name:"Planta activa",exact:true}).selectOption(String(upper.id),{timeout:10000});
     await expect(page.getByTestId("stair-flight")).toHaveCount(1);
     const invalidRemoval=await request.put(path+`/surfaces/${slab.id}`,{data:{...surface,attachments:[{...surface.attachments[0],id:slab.attachments[0].id}]}});
     expect(invalidRemoval.status(),await invalidRemoval.text()).toBe(409);
