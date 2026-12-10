@@ -43,14 +43,14 @@ public class PlanValidationService {
             var related=walls.findByRoomIdOrderById(room.getId());
             if(related.isEmpty()) continue;
             try {physicalWalls.validateForPlan(room,related);}
-            catch(InvalidTemplateApplicationException | PhysicalWallConflictException ex) {
+            catch(InvalidTemplateApplicationException | PhysicalWallConflictException | org.springframework.web.server.ResponseStatusException ex) {
                 issues.add(issue("WALL_GEOMETRY",Severity.ERROR,"Muros "+related.stream().map(w -> "#"+w.getId()).toList()+" de "+name(room)+": "+ex.getMessage(),levelId(room),ids(room),related.stream().map(PhysicalWall::getId).toList(),List.of()));
             }
         }
         var allSurfaces=surfaces.findByProjectIdOrderById(projectId);
         for(HorizontalSurface surface:allSurfaces) {
             try {horizontalSurfaces.validateForPlan(surface,allSurfaces);}
-            catch(HorizontalSurfaceConflictException | InvalidTemplateApplicationException ex) {
+            catch(HorizontalSurfaceConflictException | InvalidTemplateApplicationException | org.springframework.web.server.ResponseStatusException ex) {
                 issues.add(issue("SURFACE_GEOMETRY",Severity.ERROR,"Superficie «"+surface.getName()+"» (#"+surface.getId()+"): "+ex.getMessage(),null,surface.getAttachments().stream().map(a -> a.getRoom().getId()).distinct().toList(),List.of(),List.of(surface.getId())));
             }
         }

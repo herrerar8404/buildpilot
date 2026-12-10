@@ -149,7 +149,9 @@ public class RecipeService {
                 case LENGTH -> q=e.getPhysicalWall()!=null?e.getPhysicalWall().getLength():e.getUnitMeasure()==com.acdiorr.buildpilot.entity.enums.UnitMeasure.M?e.getQuantity():null;
                 case VOLUME -> {
                     if (e.getExteriorLevel()!=null) {
-                        q=sql.queryForObject("SELECT volume FROM sidewalk_components WHERE element_id=?",BigDecimal.class,e.getId());
+                        String measures = e.getElementType()==com.acdiorr.buildpilot.entity.enums.ElementType.STAIR_COMPONENT
+                            ? "SELECT volume FROM stair_components WHERE element_id=?" : "SELECT volume FROM sidewalk_components WHERE element_id=?";
+                        q=sql.queryForObject(measures,BigDecimal.class,e.getId());
                         break;
                     }
                     if (isTrim(e)) {

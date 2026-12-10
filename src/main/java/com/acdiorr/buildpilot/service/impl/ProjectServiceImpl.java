@@ -29,6 +29,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final com.acdiorr.buildpilot.service.PlanValidationService planValidation;
     private final com.acdiorr.buildpilot.service.StructuralChangeTracker structuralChanges;
     private final com.acdiorr.buildpilot.sidewalk.SidewalkFootprints sidewalks;
+    private final com.acdiorr.buildpilot.stair.StairObstacles stairs;
 
     @Override
     @Transactional
@@ -83,6 +84,9 @@ public class ProjectServiceImpl implements ProjectService {
     public void deleteProject(Long id) {
         log.info("Deleting project with id: {}", id);
         Project project = levels.lockProject(id);
+        if (!stairs.list(id).isEmpty())
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                "Retira las escaleras del proyecto antes de eliminarlo.");
         if (!sidewalks.list(id).isEmpty())
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
                 "Retira las banquetas del proyecto antes de eliminarlo.");
