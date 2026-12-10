@@ -23,6 +23,7 @@ public class HorizontalSurfaceService {
     private final ConstructionElementMapper mapper;
     private final QuotationService quotations;
     private final StructuralChangeTracker structuralChanges;
+    private final com.acdiorr.buildpilot.trim.TrimSupportGuard trimSupports;
 
     private void lock(Long projectId) { projects.findLockedById(projectId).orElseThrow(() -> new ProjectNotFoundException(projectId)); }
     private HorizontalSurface find(Long projectId,Long id) {
@@ -49,6 +50,7 @@ public class HorizontalSurfaceService {
     @Transactional
     public HorizontalSurfaceResponseDto update(Long projectId,Long id,HorizontalSurfaceRequestDto request,boolean deleteMaterials) {
         lock(projectId); structuralChanges.changed(projectId); HorizontalSurface surface=find(projectId,id);
+        trimSupports.surface(id);
         apply(surface,request,deleteMaterials);
         validate(surface,surfaces.findByProjectIdOrderById(projectId));
         surfaces.flush(); synchronize(surface,false); surfaces.flush();
@@ -61,6 +63,7 @@ public class HorizontalSurfaceService {
     @Transactional
     public void unlink(Long projectId,Long id,Long attachmentId,boolean deleteMaterials) {
         lock(projectId); structuralChanges.changed(projectId); HorizontalSurface surface=find(projectId,id);
+        trimSupports.surface(id);
         SurfaceAttachment attachment=surface.getAttachments().stream().filter(a -> a.getId().equals(attachmentId)).findFirst()
                 .orElseThrow(() -> conflict("La relación no pertenece a esta superficie."));
         if(surface.getAttachments().size()==1) remove(surface,deleteMaterials);
@@ -96,6 +99,7 @@ public class HorizontalSurfaceService {
                 .min(Comparator.comparing(Room::getId)).orElseThrow(() -> conflict("La superficie necesita al menos una relación con una habitación.")));
     }
     private void remove(HorizontalSurface surface,boolean confirmed) {
+        trimSupports.surface(surface.getId());
         var current=elements.findByHorizontalSurfaceIdOrderById(surface.getId());
         if(!confirmed && current.stream().anyMatch(e -> (materials.existsByConstructionElementId(e.getId())||elements.existsRecipeUse(e.getId()))))
             throw conflict("La superficie tiene materiales. Confirma deleteMaterials=true para eliminarla con sus acabados.");

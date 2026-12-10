@@ -25,6 +25,7 @@ public class PhysicalWallService {
     private final ConstructionElementMapper mapper;
     private final QuotationService quotations;
     private final StructuralChangeTracker structuralChanges;
+    private final com.acdiorr.buildpilot.trim.TrimSupportGuard trimSupports;
 
     private Room lockRoom(Long roomId) {
         mutationLock.lockProjectForRoom(roomId);
@@ -89,6 +90,8 @@ public class PhysicalWallService {
             var openings=reversed?mirrorInputs(request.openings(),request.length()):request.openings();
             request=new PhysicalWallRequestDto(request.name(),wall.getSideNumber(),offset,request.length(),request.height(),request.thickness(),request.structuralRole(),openings);
         }
+        if (!wall.getSideNumber().equals(request.sideNumber()) || wall.getOffset().compareTo(request.offset()) != 0
+            || wall.getLength().compareTo(request.length()) != 0 || wall.getHeight().compareTo(request.height()) != 0) trimSupports.wall(wallId);
         apply(wall,request);
         if(wall.getSharedRoom()!=null) {
             var source=PlanGeometry.roomEdge(wall.getRoom(),wall.getSideNumber());var target=PlanGeometry.roomEdge(wall.getSharedRoom(),wall.getSharedSideNumber());
@@ -105,6 +108,7 @@ public class PhysicalWallService {
         structuralChanges.changed(room.getProject());
         requirePhysical(room);
         PhysicalWall wall = walls.findByIdAndRoomId(wallId, roomId).orElseThrow(() -> new PhysicalWallNotFoundException(wallId));
+        trimSupports.wall(wallId);
         if (wall.getSharedRoom() != null)
             throw new PhysicalWallConflictException("Desvincula primero el muro compartido; eliminarlo afectaría a otra habitación.");
         var components = elements.findByPhysicalWallIdOrderById(wallId);
@@ -267,6 +271,7 @@ public class PhysicalWallService {
 
     /** Caller holds the project lock. Remove memberships before room/level/project cascades run. */
     public void prepareRoomDeletion(Set<Long> deleting) {
+        deleting.forEach(trimSupports::room);
         if (deleting.isEmpty()) return;
         Long projectId = rooms.findProjectIdById(deleting.iterator().next()).orElseThrow();
         Set<Room> survivors = new HashSet<>();
@@ -354,6 +359,7 @@ public class PhysicalWallService {
     /** The selected middle segment keeps its IDs; remaining segments retain measured openings and recipes. */
     private void split(PhysicalWall selected, BigDecimal from, BigDecimal length) {
         if (from.signum() == 0 && length.compareTo(selected.getLength()) == 0) return;
+        trimSupports.wall(selected.getId());
         BigDecimal end = from.add(length), oldLength = selected.getLength(), oldOffset = selected.getOffset();
         for (WallOpening opening : selected.getOpenings()) {
             BigDecimal stop = opening.getX().add(opening.getWidth());

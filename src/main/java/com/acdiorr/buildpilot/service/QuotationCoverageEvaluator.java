@@ -52,6 +52,7 @@ public final class QuotationCoverageEvaluator {
                         if(e.equipment()!=null && Boolean.TRUE.equals(e.equipment().required()))
                             equipment=equipment.add(resource(e.equipment(), "equipo adicional", issues));
                     } else {
+                        if ("DECORATIVE_TRIM".equals(element.elementType())) issues.add("Aplica una receta a la cornisa o moldura.");
                         if (e.materialsRequired() == null) issues.add("Define si requiere materiales.");
                         if (Boolean.TRUE.equals(e.materialsRequired()) && element.materials().isEmpty())
                             issues.add("Faltan materiales asignados.");

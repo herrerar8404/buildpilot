@@ -1,3 +1,4 @@
+import { DecorativeTrimLayer, DecorativeTrimPanel, useDecorativeTrims } from "./DecorativeTrims";
 import { useProjectRole } from "../access/useProjectRole";
 import { usePlanGeometryEditor } from "../hooks/usePlanGeometryEditor";
 import { PlanDrawingLayer, planWidth, planHeight } from "./PlanDrawingLayer";
@@ -86,6 +87,8 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const [showAddRoomModal, setShowAddRoomModal] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const trims = useDecorativeTrims(projectId, selectedLevelId, loadVersion.current);
 
   const loadFloorPlan = useCallback(async (targetProjectId: number, preferredLevelId?: number): Promise<void> => {
     const version = ++loadVersion.current;
@@ -513,6 +516,7 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
                 .map(({ wall }) => <text key={wall.id} x={layout.landX + (wall.startX! + wall.endX!) * layout.scale / 2}
                   y={layout.landY + (wall.startY! + wall.endY!) * layout.scale / 2 - 10}
                   textAnchor="middle" fontSize={10} fill="#854d0e" pointerEvents="none">Carga propuesta · sin revisión</text>)}
+              <DecorativeTrimLayer state={trims} map={editor.project} />
               <PlanDrawingLayer tool={editor.tool} draft={editor.draft} vertices={editor.vertices} selected={editor.selected}
                 rejected={Boolean(editor.error)} project={editor.project} onStart={editor.start}
                 onMove={editor.move} onFinish={editor.finish} onCancel={editor.cancelGesture} />
@@ -585,6 +589,8 @@ export function FloorPlanViewer({ projectId }: FloorPlanViewerProps) {
           onChanged={refreshFloorPlan} editRequest={editRequest} wallFormHost={wallFormHost} />
       </div>}
 
+      <DecorativeTrimPanel state={trims} rooms={activeRooms} canEdit={canEdit} onChanged={refreshFloorPlan}
+        onPick={() => { editor.choose("select"); editor.svg.current?.scrollIntoView({ block: "center" }); }} />
       {canEdit && <HorizontalSurfacesPanel key={`surfaces-${projectId}`} projectId={projectId} rooms={data.rooms} levels={data.levels} surfaces={data.surfaces ?? []} selectedRoom={selectedRoom} onChanged={refreshFloorPlan} />}
 
       {canEdit && <AddRoomModal key={`add-room-level-${selectedLevelId}-${showAddRoomModal}`} drawnValues={drawnRoom} open={showAddRoomModal} onClose={() => setShowAddRoomModal(false)} onSubmit={handleCreateRoom} />}
