@@ -5,6 +5,7 @@ public enum UnitMeasure {
     BAG,
     KG,
     TON,
+    M,
     M2,
     M3,
     LITER,

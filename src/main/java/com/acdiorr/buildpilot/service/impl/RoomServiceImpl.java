@@ -32,6 +32,8 @@ public class RoomServiceImpl implements RoomService {
     private final com.acdiorr.buildpilot.service.PlanValidationService planValidation;
     private final com.acdiorr.buildpilot.service.StructuralChangeTracker structuralChanges;
 
+    private final com.acdiorr.buildpilot.trim.TrimSupportGuard trimSupports;
+
     @Override
     @Transactional
     public RoomResponseDto createRoom(Long projectId, RoomRequestDto request) {
@@ -82,6 +84,7 @@ public class RoomServiceImpl implements RoomService {
         existing.setEditRevision(existing.getEditRevision() + 1);
         if (request.getGeometryMode() != null && request.getGeometryMode() != existing.getGeometryMode())
             throw new com.acdiorr.buildpilot.exception.PhysicalWallConflictException("Usa la adopción explícita del modelo físico; no se convierte la estimación existente mediante CRUD");
+        if (request.getLevelId() != null && !request.getLevelId().equals(existing.getLevel().getId())) trimSupports.room(id);
         if (request.getLevelId() != null) existing.setLevel(levels.resolve(existing.getProject(), request.getLevelId()));
         boolean geometryChanged = different(existing.getWidth(), request.getWidth())
                 || different(existing.getLength(), request.getLength())

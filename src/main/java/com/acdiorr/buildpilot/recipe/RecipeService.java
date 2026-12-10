@@ -147,8 +147,12 @@ public class RecipeService {
             String origin=w.source()+" del elemento #"+id+" ("+e.getName()+")";
             switch(w.source()) {
                 case AREA -> q=e.getCalculatedArea()!=null?e.getCalculatedArea():e.getUnitMeasure()!=null&&e.getUnitMeasure().name().equals("M2")?e.getQuantity():null;
-                case LENGTH -> q=e.getPhysicalWall()!=null?e.getPhysicalWall().getLength():null;
+                case LENGTH -> q=e.getPhysicalWall()!=null?e.getPhysicalWall().getLength():e.getUnitMeasure()==com.acdiorr.buildpilot.entity.enums.UnitMeasure.M?e.getQuantity():null;
                 case VOLUME -> {
+                    if (isTrim(e)) {
+                        q = trimMeasure(e.getId(), false);
+                        break;
+                    }
                     var area=e.getCalculatedArea();
                     if(!face&&area!=null) {
                         if(e.getPhysicalWall()!=null) q=area.multiply(e.getPhysicalWall().getThickness());
@@ -156,7 +160,7 @@ public class RecipeService {
                         else if(e.getUnitMeasure()!=null&&e.getUnitMeasure().name().equals("M3")) q=e.getQuantity();
                     } else if(e.getUnitMeasure()!=null&&e.getUnitMeasure().name().equals("M3")) q=e.getQuantity();
                 }
-                case PIECES -> { if(e.getUnitMeasure()!=null&&Set.of("PIECE","UNIT").contains(e.getUnitMeasure().name())) q=e.getQuantity(); }
+                case PIECES -> { if (isTrim(e)) q=trimMeasure(e.getId(),true); else if(e.getUnitMeasure()!=null&&Set.of("PIECE","UNIT").contains(e.getUnitMeasure().name())) q=e.getQuantity(); }
                 case MANUAL -> { if(b!=null&&b.provenance()!=null&&!b.provenance().isBlank()) { q=b.manualQuantity();origin="Captura manual: "+b.provenance()+"; elemento #"+id; } }
                 case STRUCTURAL -> origin="resultado estructural verificado no disponible para "+w.name();
             }
@@ -165,6 +169,30 @@ public class RecipeService {
         }
         return List.copyOf(result);
     }
+    private boolean isTrim(ConstructionElement element) {
+        return element.getGenerationKey() != null && element.getGenerationKey().startsWith("TRIM:");
+    }
+
+    private BigDecimal trimMeasure(long elementId, boolean pieces) {
+        String expression = pieces ? "ceil(e.quantity / t.unit_length)" : "e.quantity * t.section_area";
+        return sql.query("SELECT " + expression + " FROM decorative_trims t JOIN construction_elements e ON e.id=t.element_id WHERE e.id=?",
+            (rs, row) -> java.util.Optional.ofNullable(rs.getBigDecimal(1)), elementId)
+            .stream().findFirst().flatMap(value -> value).orElse(null);
+    }
+
+    /** Recalculate derived trim quantities using the applied definition and its saved prices. */
+    public void refreshTrim(long elementId) {
+        var previous = application(elementId);
+        if (previous == null) return;
+        var snapshot = previous.snapshot();
+        var newBases = bases(target(elementId, false), snapshot.definition(), snapshot.bindings(), false);
+        var updated = new Snapshot(snapshot.versionId(), snapshot.definition(), snapshot.bindings(),
+            calculate(snapshot.definition(), newBases), snapshot.adjusted());
+        if (!hash(snapshot).equals(hash(updated))) sql.update("""
+            UPDATE work_recipe_applications SET snapshot=?::jsonb, revision=revision+1, updated_at=now() WHERE element_id=?
+            """, write(updated), elementId);
+    }
+
     @Transactional(readOnly=true)
     public Application application(Long elementId) {
         var rows=sql.query("select * from work_recipe_applications where element_id=?",(r,n)->new Application(elementId,r.getLong("recipe_id"),r.getLong("revision"),read(r.getString("snapshot"),Snapshot.class),List.of()),elementId);

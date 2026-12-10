@@ -62,7 +62,7 @@ public class ConstructionElement {
     private LocalDateTime updatedAt;
 
     /** Stable slot owned by the rectangular estimator; null for existing/manual elements. */
-    @Column(name = "generation_key", length = 20)
+    @Column(name = "generation_key", length = 25)
     private String generationKey;
 
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "physical_wall_id")

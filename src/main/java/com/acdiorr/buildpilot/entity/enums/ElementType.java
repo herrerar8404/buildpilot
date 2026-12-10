@@ -10,6 +10,7 @@ public enum ElementType {
     WINDOW,
     STAIRS,
     CEILING,
+    DECORATIVE_TRIM,
     OTHER
 }
 
