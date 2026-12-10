@@ -31,7 +31,7 @@ test("quotes exterior pavement without a room and measures a single curb edge", 
 
     const entries=saved.parts.map((p:{id:number},i:number)=>({elementId:p.id,disposition:"INCLUDED",basisQuantity:i===0?0.6:5,materialsRequired:null}));
     await post(projectPath+"/quotation",{laborCost:0,indirectCost:0,profitMargin:0,coverageScope:{description:"Exterior",entries}});
-    for(const [part,source,unit,quantity] of [[layer,"VOLUME","M3",0.6],[curb,"LENGTH","M",5]] as const){
+    for(const [part,source,unit,quantity] of [[layer,"VOLUME","M3",0.6],[curb,"LENGTH","ML",5]] as const){
       const recipe=await post(root+"/recipes",{expectedRevision:0,definition:{name:`Banqueta ${project.name} ${unit}`,unit,works:[{
         key:"work",name:"Recursos",unit,source,component:"COMMON",resources:[{
           key:"material",kind:"MATERIAL",catalogId:project.materialId,mode:"CONSUMPTION",consumption:1,waste:0,covers:[],
