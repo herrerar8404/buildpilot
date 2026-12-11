@@ -58,6 +58,7 @@ public class MasonryDossierService {
    if(!confinementIds.add(c.physicalId().trim()))throw invalid("Identificador de confinamiento repetido; vincula el mismo cuerpo a sus muros.");
    Set<Long> used=new HashSet<>();for(Long wallId:c.wallIds())if(!panels.containsKey(wallId) || !used.add(wallId))throw invalid("El confinamiento debe vincular muros capturados sin repetirlos.");
    provenance(sources,c.sourceId(),c.provenance(),c.assumptionReason());
+   validateAxis(c);
   }
   List<PanelStatus> statuses=new ArrayList<>();
   for(var wall:walls){var panel=panels.get(wall.id());List<String> missing=new ArrayList<>();
@@ -74,16 +75,26 @@ public class MasonryDossierService {
   if(input.panels().isEmpty())pending.add("Sin muros de mampostería declarados.");
   for(var c:input.confinement()){
    if(c.length()==null || c.sectionWidth()==null || c.sectionDepth()==null)pending.add("Geometría de confinamiento incompleta: "+c.physicalId());
+   if(c.axis()==null)pending.add("Ubicación del eje pendiente: "+c.physicalId());
    if(blank(c.detailReference()))pending.add("Detalle de armado, anclaje y conexiones pendiente: "+c.physicalId());
   }
   if(input.panels().stream().anyMatch(p->p.provenance()==Provenance.PRELIMINARY_ASSUMPTION) || input.confinement().stream().anyMatch(c->c.provenance()==Provenance.PRELIMINARY_ASSUMPTION))pending.add("El expediente contiene supuestos preliminares.");
   if(loadId==null)pending.add("No hay inventario de cargas vinculado.");
   pending.add("Falta análisis global ejecutado y validado de BP-012; un inventario de cargas no contiene demandas de diseño.");
   pending.add("Faltan perfil normativo, método CM1 y referencias independientes con revisión especializada. No se dimensionó ni comprobó capacidad, separación, esbeltez, confinamiento, refuerzo o cimentación.");
-  pending.add("No hay despiece ni cantidades de obra: faltan geometría situada, intersecciones y detalles; no se altera presupuesto ni se duplican cuerpos de muro.");
+  pending.add("No hay despiece ni cantidades de obra: falta verificar geometría, intersecciones y detalles; no se altera presupuesto ni se duplican cuerpos de muro.");
   if(revision.input().system()==SystemType.MX1)pending.add("La interfaz con marcos y compatibilidad del sistema mixto requieren BP-014/BP-015; este expediente no valida MX1.");
   return new Report(walls,List.copyOf(statuses),List.copyOf(pending));
  }
+ private void validateAxis(Confinement member) {
+  if(member.axis()==null)return;
+  Point start=member.axis().start(),end=member.axis().end();
+  if(!complete(start) || !complete(end))throw invalid("Captura las coordenadas X, Y y Z en ambos extremos del eje.");
+  if(start.x().compareTo(end.x())==0 && start.y().compareTo(end.y())==0 && start.z().compareTo(end.z())==0){
+   throw invalid("El inicio y el fin del eje deben ser distintos: "+member.physicalId());
+  }
+ }
+ private boolean complete(Point point){return point!=null && point.x()!=null && point.y()!=null && point.z()!=null;}
  private void provenance(Set<String> sources,String source,Provenance provenance,String reason){if(!sources.contains(source))throw invalid("Fuente ajena a la captura estructural.");if(provenance==Provenance.PRELIMINARY_ASSUMPTION && blank(reason))throw invalid("Explica el supuesto preliminar.");}
  private boolean blank(String value){return value==null || value.isBlank();}
  @SuppressWarnings("unchecked") private List<Wall> walls(Map<String,Object> architecture){Map<Long,Wall> result=new TreeMap<>();for(var room:(List<Map<String,Object>>)architecture.getOrDefault("rooms",List.of()))for(var wall:(List<Map<String,Object>>)room.getOrDefault("walls",List.of())){long id=((Number)wall.get("id")).longValue();result.putIfAbsent(id,new Wall(id,((Number)room.get("levelId")).longValue(),String.valueOf(wall.get("structuralRole")),((List<?>)wall.getOrDefault("openings",List.of())).size()));}return List.copyOf(result.values());}
