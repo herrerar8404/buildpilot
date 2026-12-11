@@ -1,0 +1,36 @@
+import { test, expect } from "./fixtures";
+
+const backend = process.env.E2E_API_URL ?? "http://127.0.0.1:8080";
+
+test("compares preliminary axes and preserves a protected room", async ({ page, request, project }) => {
+  const created = await request.post(`${backend}/api/v1/projects/${project.id}/rooms`, {
+    data: { name: "Cochera", roomType: "GARAGE", width: 4, length: 4, height: 3, positionX: 0, positionY: 0 },
+  });
+  expect(created.ok()).toBeTruthy();
+  const room = await created.json();
+  for (const sideNumber of [1, 2]) {
+    const wall = await request.post(`${backend}/api/v1/rooms/${room.id}/walls`, {
+      data: { name: `Muro ${sideNumber}`, sideNumber, offset: 0, length: 4, height: 3, thickness: 0.15,
+        structuralRole: "UNDETERMINED", openings: [] },
+    });
+    expect(wall.ok(), await wall.text()).toBeTruthy();
+  }
+  await page.goto(`/structure/${project.id}`);
+  await page.getByLabel("Responsable de captura (uso local)").fill("Local E2E");
+  await page.getByLabel("Sistema propuesto").selectOption("RC1");
+  await page.getByLabel("Uso y ocupación", { exact: true }).fill("Casa");
+  await page.getByLabel("Ubicación del proyecto", { exact: true }).fill("Sitio de prueba");
+  await page.getByRole("button", { name: "Guardar nueva versión estructural", exact: true }).click();
+
+  const panel = page.getByRole("region", { name: "Anteproyecto estructural", exact: true });
+  await panel.getByRole("button", { name: "Generar alternativas preliminares" }).click();
+  await expect(panel.getByRole("heading", { name: "Dirección X" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Dirección Y" })).toBeVisible();
+  await expect(panel.getByText("Estimación preliminar para presupuesto. Requiere revisión estructural antes de construir.")).toBeVisible();
+
+  await panel.getByRole("checkbox", { name: new RegExp(`Cochera #${room.id}`) }).check();
+  await expect(panel.getByRole("heading", { name: "Dirección X" })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Recalcular alternativas" }).click();
+  await expect(panel.getByText(/La búsqueda no encontró tramos/)).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Dirección Y" })).toHaveCount(0);
+});
