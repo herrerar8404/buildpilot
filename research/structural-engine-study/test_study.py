@@ -40,6 +40,27 @@ class ReferenceTests(unittest.TestCase):
             expected=(b+sign*math.sqrt(b*b-4*a*c))/(2*a)
             self.assertTrue(math.isclose(r[name],expected,rel_tol=1e-12))
 
+    def test_eccentric_diaphragms_reference_from_storey_equilibrium(self):
+        case = CASES["eccentric_diaphragms"]
+        p, reference = case["inputs"], case["expected"]
+        b = p["half_width"]
+        total_x = 0.0
+        total_rz = 0.0
+        floor_moments = [-f * y for f, y in zip(p["load_x_kN"], p["load_y_m"])]
+        for index, k in enumerate(p["spring_stiffness_kN_m"]):
+            # Equal springs make the translation and torsion stiffness terms diagonal.
+            total_x += sum(p["load_x_kN"][index:]) / (2 * k)
+            total_rz += sum(floor_moments[index:]) / (2 * k * b**2)
+            self.assertAlmostEqual(reference[f"floor{index + 1}_x_m"], total_x)
+            self.assertAlmostEqual(reference[f"floor{index + 1}_rz_rad"], total_rz)
+
+        negative = reference["base_negative_y_rx_kN"]
+        positive = reference["base_positive_y_rx_kN"]
+        self.assertAlmostEqual(negative + positive, -sum(p["load_x_kN"]))
+        self.assertAlmostEqual(b * (negative - positive), -sum(floor_moments))
+        self.assertAlmostEqual(reference["base_mz_kNm"], -sum(floor_moments))
+        self.assertNotEqual(negative, positive)
+
     def test_wrong_or_missing_measurements_are_not_passes(self):
         case=CASES["axial"]
         self.assertFalse(all(compare(case,{"u_m":0,"reaction_kN":-100},1e-7,1e-10).values()))

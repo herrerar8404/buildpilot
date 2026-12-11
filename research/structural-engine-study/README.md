@@ -23,13 +23,19 @@ El runner inicia un proceso por combinación motor/caso y da 30 s por proceso. U
 
 Las cuatro comprobaciones estáticas usan ambos motores. La modal usa OpenSees y el polinomio independiente de un sistema de dos grados de libertad. Ambos motores deben detectar el mecanismo inestable. La prueba de pisos es un modelo abstracto concentrado: las posiciones de los resortes no son un edificio ni se asignan a habitaciones.
 
+### Torsión con una fuerza excéntrica
+
+El caso `eccentric_diaphragms` agrega dos diafragmas horizontales a elevaciones distintas en OpenSees. El diafragma tiene traslación en X y rotación alrededor de Z. Dos resortes elásticos iguales por entrepiso, colocados a ±b, resisten la carga en X. La fuerza del segundo nivel se aplica en un nodo a distancia del centro. El solucionador obtiene los giros, desplazamientos y reacciones individuales en apoyos.
+
+La referencia se obtiene por equilibrio. Para cada entrepiso, el incremento de desplazamiento es la suma de fuerzas por encima dividida por la rigidez total `2k`. El incremento de giro es el momento torsional acumulado dividido por `2kb²`. Se comparan siete magnitudes con signo, incluidas las dos reacciones y el par que forman. La hipótesis de diafragma rígido y la rigidez de los resortes pertenecen a este caso académico. La validación GLOB-01 de un edificio completo sigue pendiente.
+
 Un proceso fallido, timeout, JSON inválido, caso equivocado, medición fuera de tolerancia o ausencia de librería hace fallar el estudio. No se admite `skip` para fingir aprobación. El caso inestable solo aprueba si el motor registra el fallo esperado; no se cuenta como un análisis estructural válido.
 
 La comparación es `math.isclose` con tolerancia relativa 1e-7 y absoluta 1e-10 en la unidad de cada magnitud; no es un límite normativo ni el EPS geométrico de BP-009. Solo la magnitud del momento de centro de viga se compara sin signo, y su nombre lo hace explícito; desplazamientos y reacciones conservan signo.
 
 ## Evidencia y CI
 
-`evidence/local-baseline.json` registra **11 corridas, 28 comprobaciones y resultado aprobado**, versiones, sistema/Python, hashes de casos/código/lock y licencias, stdout/stderr por corrida. Ocho pruebas de referencias/verificador aprobaron. Los campos `professionally_reviewed=false` y `production_capabilities_enabled=[]` son explícitos; un resultado aprobado del estudio no cambia esos estados.
+`evidence/local-baseline.json` registra **11 corridas, 28 comprobaciones y resultado aprobado**, versiones, sistema/Python, hashes de casos/código/lock y licencias, stdout/stderr por corrida. Ocho pruebas de referencias/verificador aprobaron en ese baseline. Con el caso de torsión, CI ejecuta 12 corridas, 35 comparaciones y nueve pruebas unitarias. Los campos `professionally_reviewed=false` y `production_capabilities_enabled=[]` son explícitos; un resultado aprobado del estudio no cambia esos estados.
 
 El job `structural-research` de GitHub Actions instala desde el lock con hashes en Ubuntu 24.04/Python 3.12, ejecuta pruebas y estudio y conserva el JSON de esa ejecución como artefacto. La construcción de contenedores depende también de ese job. Los resultados CI se generan en `results/`, que no se versiona; el baseline local no se sobrescribe por cada CI. No se necesitan credenciales, base de datos ni endpoint del producto para ejecutar el experimento.
 

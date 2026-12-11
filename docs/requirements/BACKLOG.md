@@ -156,6 +156,8 @@ Criterios de aceptación:
 
 ## BP-010 Especificación del motor estructural
 
+Avance de investigación: [evidencia de Sombrerete y referencias de análisis](../BP-010.md#avance-del-10-de-diciembre-de-2026). Perfil y revisión especializada pendientes.
+
 **Resultado:** resolver la investigación técnica necesaria para implementar cálculos reales sin inventar fórmulas, requisitos normativos o propiedades del terreno.
 
 Entregables y criterios de aceptación:
