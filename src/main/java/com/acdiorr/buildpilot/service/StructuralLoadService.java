@@ -31,6 +31,10 @@ public class StructuralLoadService {
  public List<PhysicalTarget> targets(Long projectId,Long revisionId){return targets(structure.get(projectId,revisionId).architecture());}
  @Transactional(readOnly=true)
  public List<Response> list(Long projectId,Long revisionId){var revision=structure.get(projectId,revisionId);var all=packages.findByStructuralRevisionIdOrderByRevisionNumberDesc(revisionId);return all.stream().map(p->response(p,revision,all.get(0).getId())).toList();}
+ Optional<Response> latest(StructuralRevisionResponse revision){
+  return packages.findFirstByStructuralRevisionIdOrderByRevisionNumberDesc(revision.id())
+   .map(p -> response(p,revision,p.getId()));
+ }
  @Transactional
  public Response create(Long projectId,Long revisionId,StructuralLoadRequest request){
   projects.findLockedById(projectId).orElseThrow(()->new ProjectNotFoundException(projectId));
