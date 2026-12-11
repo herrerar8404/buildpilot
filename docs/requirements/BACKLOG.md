@@ -201,7 +201,7 @@ Criterios de aceptación:
 
 ## BP-013 Diseño de mampostería confinada
 
-Avance parcial: [expediente de mampostería](../BP-013.md). Captura y trazabilidad; dimensionamiento y comprobaciones continúan pendientes.
+Avance parcial: [expediente de mampostería](../BP-013.md). Captura, ubicación declarada de castillos y cadenas, e historial. El dimensionamiento y las comprobaciones siguen pendientes.
 
 **Resultado:** dimensionar y comprobar la solución de mampostería confinada dentro del alcance verificado.
 

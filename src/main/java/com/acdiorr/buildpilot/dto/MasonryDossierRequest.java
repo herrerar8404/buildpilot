@@ -1,4 +1,5 @@
 package com.acdiorr.buildpilot.dto;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -14,11 +15,17 @@ public record MasonryDossierRequest(
   @Size(max=1000) String pieceSpecification,@Size(max=1000) String mortarSpecification,@Size(max=1000) String assemblyReference,
   @Size(max=2000) String slabConnection,@Size(max=2000) String foundationConnection,
   @NotBlank @Size(max=80) String sourceId,@NotNull Provenance provenance,@Size(max=1000) String assumptionReason) {}
+ public record Point(
+  @NotNull @Digits(integer=8,fraction=8) BigDecimal x,
+  @NotNull @Digits(integer=8,fraction=8) BigDecimal y,
+  @NotNull @Digits(integer=8,fraction=8) BigDecimal z) {}
+ public record Axis(@NotNull @Valid Point start, @NotNull @Valid Point end) {}
  public record Confinement(@NotBlank @Size(max=80) String physicalId,@NotNull Kind kind,
   @NotEmpty @Size(max=100) List<@NotNull @Positive Long> wallIds,
   @Positive @Digits(integer=8,fraction=8) BigDecimal length,
   @Positive @Digits(integer=8,fraction=8) BigDecimal sectionWidth,
   @Positive @Digits(integer=8,fraction=8) BigDecimal sectionDepth,
   @Size(max=2000) String detailReference,@NotBlank @Size(max=80) String sourceId,
-  @NotNull Provenance provenance,@Size(max=1000) String assumptionReason) {}
+  @NotNull Provenance provenance,@Size(max=1000) String assumptionReason,
+  @JsonInclude(JsonInclude.Include.NON_NULL) @Valid Axis axis) {}
 }
