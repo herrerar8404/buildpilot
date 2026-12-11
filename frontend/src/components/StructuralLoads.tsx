@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/estimationService";
+import { StructuralPreparation } from "./StructuralPreparation";
 import type { StructuralRevision } from "../types/structure";
 type Target = { target: string; id: number; measure: number | null; unit: string };
 type Case = { id: string; name: string; kind: string; sourceId: string };
@@ -26,6 +27,8 @@ export function StructuralLoads({ projectId, revision }: { projectId: number; re
   <h3 className="text-lg font-semibold">Inventario de cargas · captura estructural {revision.revisionNumber}</h3>
   <p>Registra cargas conocidas y combinaciones con fuente. Los muros compartidos y las superficies aparecen una sola vez por cuerpo físico. No ejecuta el análisis del edificio.</p>
   <p className="text-sm">X/Y horizontales; Z vertical positiva hacia arriba. Usa signo negativo hacia abajo. No se agregan peso propio ni factores normativos. Para agregar fuentes, guarda una captura estructural nueva.</p>
+  <StructuralPreparation key={`${revision.id}-${revision.stale}-${history[0]?.id ?? "sin-cargas"}`}
+    projectId={projectId} revisionId={revision.id} />
   {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
   {revision.stale && <p>Captura desactualizada: guarda una captura estructural nueva antes de registrar cargas.</p>}
   <form onSubmit={e => { e.preventDefault(); void save(); }}><fieldset disabled={busy || revision.stale} className="space-y-3"><legend>Registro de cargas declaradas</legend>

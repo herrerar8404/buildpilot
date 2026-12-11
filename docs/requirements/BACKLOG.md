@@ -187,7 +187,7 @@ Criterios de aceptación:
 
 ## BP-012 Análisis global y cargas
 
-Avance parcial: [inventario de cargas](../BP-012.md). No ejecuta el modelo global; el requerimiento permanece abierto.
+Avance parcial: [inventario de cargas y revisión previa por captura](../BP-012.md). El análisis global sigue pendiente.
 
 **Resultado:** analizar el edificio completo mediante el motor especificado en BP-010.
 
