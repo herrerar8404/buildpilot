@@ -44,8 +44,8 @@ Estado al 4 de diciembre de 2026: BP-004 a BP-011 están integrados en main; BP-
 | BP-013 | Diseño de mampostería confinada | BP-012 | Condicionado |
 | BP-014 | Diseño de marcos de concreto armado | BP-012 | Condicionado |
 | BP-015 | Diseño de estructuras mixtas | BP-013, BP-014 | Condicionado |
-| BP-016 | Generación y comparación de propuestas | BP-015 | Condicionado |
-| BP-017 | Cuantificación y cotización de la propuesta estructural | BP-007, BP-016 | Condicionado |
+| BP-016 | Generación y comparación de propuestas | Anteproyecto: BP-009, BP-011; diseño validado: BP-015 | Anteproyecto adelantable; diseño condicionado |
+| BP-017 | Cuantificación y cotización de la propuesta estructural | BP-007, BP-016 en la modalidad correspondiente | Cotización preliminar adelantable; entrega validada condicionada |
 | BP-018 | Cobertura y completitud del presupuesto | BP-003 | Implementación en revisión |
 | BP-019 | Recetas con materiales, mano de obra y equipo | BP-003 | Implementable |
 | BP-020 | Operaciones manuales y ajustes a propuestas | BP-005, BP-019 | Implementable |
@@ -60,7 +60,7 @@ Estado al 4 de diciembre de 2026: BP-004 a BP-011 están integrados en main; BP-
 | BP-029 | Revisión de cotizaciones con Spring AI | BP-018, BP-019 | En revisión |
 | BP-030 | Diseño visual y usabilidad de la aplicación | BP-003, BP-018, BP-020 | Implementable |
 
-BP-013 y BP-014 pueden desarrollarse en cualquier orden después de BP-012. La propuesta completa de la primera versión requiere ambos y BP-015. No se ofrecen sistemas mixtos mediante una simple combinación de resultados independientes.
+BP-013 y BP-014 pueden desarrollarse en cualquier orden después de BP-012. La propuesta estructural validada requiere ambos y BP-015. El anteproyecto para presupuesto puede adelantarse con BP-016 y BP-017. No se ofrecen sistemas mixtos mediante una simple combinación de resultados independientes.
 
 ## BP-004 Proyecto por niveles y plano por planta
 
@@ -241,31 +241,30 @@ Criterios de aceptación:
 
 ## BP-016 Propuesta estructural desde el plano
 
-**Resultado:** que el usuario pueda solicitar una estructura sin dibujar previamente todas las columnas y trabes.
+**Resultado:** comparar opciones de ubicación para la estructura de una vivienda de una o dos plantas desde el plano arquitectónico.
 
-Criterios de aceptación:
+### Anteproyecto para presupuesto
 
-- El usuario diseña ambas plantas, muros, aberturas, pisos, cubiertas y preferencias; puede señalar restricciones, como mantener libre una cochera.
-- BuildPilot genera alternativas dentro de los sistemas soportados y propone ubicación, función estructural, dimensiones y refuerzos de los elementos necesarios.
-- Cada alternativa pasa por análisis y comprobación; una propuesta preliminar o incumplida se identifica como tal. Una imagen o lista de elementos sin cálculo no satisface el alcance calculado.
-- Si una alternativa requiere cambiar la distribución o ubicar un apoyo dentro de un espacio, se explica y solicita aceptar ese cambio concreto antes de modificar el proyecto.
-- Se muestran restricciones satisfechas, incumplimientos y diferencias entre alternativas. Si no hay solución dentro de la búsqueda soportada, se informa ese límite; no se afirma que sea imposible construir cualquier solución.
-- Aceptar una alternativa materializa una sola versión con identidades estables. Repetir la operación no duplica estructura ni cantidades.
-- La ausencia de datos obligatorios permite seguir diseñando y, cuando corresponda, explorar supuestos preliminares explícitos; no produce una solución final supuestamente comprobada.
+- Generar alternativas de ubicación y función para elementos como columnas y trabes a partir de una captura versionada. Considerar muros, aberturas, pisos, cubiertas y restricciones declaradas, como mantener libre una cochera.
+- Mostrar por alternativa las comprobaciones geométricas y de consistencia ejecutadas, por ejemplo, conexiones entre extremos e interferencias con aberturas. Identificar datos faltantes y restricciones que impiden proponer una ubicación.
+- Mostrar secciones tentativas únicamente cuando haya una base técnica documentada. Registrar el origen de los datos, los supuestos y la regla versionada. Si faltan datos o fundamento, dejar la sección pendiente.
+- Mostrar el estado preliminar y las comprobaciones estructurales pendientes en cada alternativa. Consultar, comparar o seleccionar una opción para presupuesto puede hacerse con el perfil normativo pendiente en BuildPilot. La selección para presupuesto conserva intacto el plano arquitectónico.
 
-## BP-017 Cuantificación cotización y entrega estructural
+### Diseño estructural validado
 
-**Resultado:** integrar la propuesta seleccionada al presupuesto existente y exportar su alcance de forma clara.
+- Evaluar las alternativas dentro de las capacidades aprobadas en BP-010 a BP-015. Las dimensiones y los refuerzos de una propuesta ejecutiva requieren análisis, comprobaciones y revisión especializada.
+- Explicar restricciones satisfechas, incumplimientos y diferencias entre alternativas. Si se agotan las opciones, informar los límites de la búsqueda.
+- Pedir aceptación explícita antes de materializar una alternativa que cambie la distribución o ubique un apoyo dentro de un espacio. La aceptación crea una sola versión con identidades estables. Repetirla no duplica elementos ni cantidades.
 
-Criterios de aceptación:
+## BP-017 Cuantificación, cotización y entrega estructural
 
-- Obtener cantidades de materiales y refuerzos desde geometría y especificaciones de la propuesta, con unidades, reglas y procedencia trazables.
-- No estimar refuerzos mediante porcentajes arbitrarios cuando la solución requiera despiece calculado. Las cantidades no soportadas se marcan pendientes.
-- Cimentaciones, columnas, trabes, muros y losas físicos se cuentan una vez. Los componentes comunes se asignan completos a una habitación responsable estable; los acabados se asignan a su cara/espacio.
-- Si un elemento estructural de proyecto no tiene habitación aplicable, se muestra en una partida explícita del proyecto para que ningún costo desaparezca. Esto no cambia el acuerdo de asignar a una habitación los muros compartidos.
-- Totales por habitación más partidas de proyecto concilian con el total general. La transición desde elementos arquitectónicos presupuestados a la estructura aceptada exige conciliar reemplazos, sin sumarlos dos veces.
-- Exportar presupuesto y memoria de cálculo vinculados a la misma versión. Identificar supuestos, exclusiones, materiales sin precio y resultados desactualizados.
-- Permitir cotizar un anteproyecto identificándolo como preliminar; el presupuesto no equivale a validación estructural ni habilita por sí mismo una versión revisada.
+**Resultado:** cotizar la alternativa seleccionada con trazabilidad al plano, la propuesta y las tarifas de esa versión.
+
+- En el anteproyecto, calcular las cantidades y los costos que permita la información declarada. Identificar partidas pendientes, supuestos, exclusiones, materiales sin precio y resultados desactualizados. El acero que requiera despiece queda pendiente mientras falte el detalle.
+- En pantalla y en el PDF, mostrar **Estimación preliminar para presupuesto. Requiere revisión estructural antes de construir.** Vincular la cotización a la versión del anteproyecto. Seleccionarla o cotizarla mantiene su estado preliminar.
+- Contar una sola vez cada cimentación, columna, trabe, muro y losa. Asignar los componentes comunes a una habitación responsable estable y los acabados a su cara o espacio. Si no aplica ninguna habitación, usar una partida explícita de proyecto.
+- Conciliar los totales por habitación y por proyecto. Al sustituir elementos ya presupuestados, identificar los reemplazos para evitar cargos duplicados.
+- Para la entrega validada, exportar presupuesto y memoria de cálculo de la misma versión, con unidades, reglas, cantidades de material y refuerzo sustentadas en sus especificaciones, y su procedencia.
 
 ## Orden de implementación de los módulos comerciales
 
