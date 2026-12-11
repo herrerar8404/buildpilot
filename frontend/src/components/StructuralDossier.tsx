@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FrameDossierPanel } from "./FrameDossierPanel";
 import { MasonryDossierPanel } from "./MasonryDossierPanel";
 import { StructuralLoads } from "./StructuralLoads";
 import { Link } from "react-router-dom";
@@ -100,6 +101,8 @@ export function StructuralDossier({ projectId, contextRevision = 0 }: { projectI
       </div>}
     </section>
     {selected && <StructuralLoads key={`loads-${selected.id}`} projectId={projectId} revision={selected} />}
+    {selected && (selected.input.system === "RC1" || selected.input.system === "MX1")
+      && <FrameDossierPanel key={`frames-${selected.id}`} projectId={projectId} revision={selected} />}
     {selected && <MasonryDossierPanel key={`masonry-${selected.id}`} projectId={projectId} revision={selected} />}
   </section>;
 }

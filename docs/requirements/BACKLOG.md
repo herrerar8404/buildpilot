@@ -215,6 +215,8 @@ Criterios de aceptación:
 
 ## BP-014 Diseño de marcos de concreto armado
 
+Avance parcial: [expediente de marcos](../BP-014.md) con nodos, columnas, trabes e historial. El análisis y el dimensionamiento siguen pendientes.
+
 **Resultado:** dimensionar y comprobar marcos de concreto armado dentro del alcance verificado.
 
 Criterios de aceptación:
