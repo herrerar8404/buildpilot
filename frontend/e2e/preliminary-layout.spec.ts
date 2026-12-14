@@ -28,9 +28,20 @@ test("compares preliminary axes and preserves a protected room", async ({ page, 
   await expect(panel.getByRole("heading", { name: "Dirección Y" })).toBeVisible();
   await expect(panel.getByText("Estimación preliminar para presupuesto. Requiere revisión estructural antes de construir.")).toBeVisible();
 
+  const save = panel.getByRole("button", { name: "Guardar dirección X para presupuesto" });
+  const history = panel.getByRole("region", { name: "Alternativas guardadas", exact: true });
+  await save.click();
+  await expect(history.getByText(/Alternativa #\d+ · Dirección X/)).toBeVisible();
+  await save.click();
+  await expect(panel.getByRole("status")).toHaveText(/Alternativa #\d+ guardada/);
+  await expect(history.getByRole("listitem")).toHaveCount(1);
+
   await panel.getByRole("checkbox", { name: new RegExp(`Cochera #${room.id}`) }).check();
   await expect(panel.getByRole("heading", { name: "Dirección X" })).toHaveCount(0);
   await panel.getByRole("button", { name: "Recalcular alternativas" }).click();
   await expect(panel.getByText(/La búsqueda no encontró tramos/)).toBeVisible();
   await expect(panel.getByRole("heading", { name: "Dirección Y" })).toHaveCount(0);
+  await page.reload();
+  await expect(history.getByText(/Alternativa #\d+ · Dirección X/)).toBeVisible();
+  await expect(history.getByRole("listitem")).toHaveCount(1);
 });

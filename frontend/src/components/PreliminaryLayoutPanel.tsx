@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../services/estimationService";
 import type { StructuralRevision } from "../types/structure";
 
@@ -19,6 +19,29 @@ type Preview = {
   findings: string[];
   pending: string[];
 };
+
+type Saved = {
+  id: number;
+  structuralRevisionId: number;
+  revisionNumber: number;
+  structuralSnapshotHash: string;
+  selectionHash: string;
+  createdAt: string;
+  stale: boolean;
+  snapshot: {
+    rule: string;
+    notice: string;
+    keptClearRoomIds: number[];
+    alternative: Alternative;
+    findings: string[];
+    pending: string[];
+  };
+};
+
+function mergeSaved(current: Saved[], received: Saved[]) {
+  return [...new Map([...current, ...received].map(entry => [entry.id, entry])).values()]
+    .sort((a, b) => b.id - a.id);
+}
 
 const roomTypes: Record<string, string> = {
   BEDROOM: "Habitación", KITCHEN: "Cocina", LIVING_ROOM: "Sala", BATHROOM: "Baño",
@@ -50,8 +73,22 @@ export function PreliminaryLayoutPanel({ projectId, revision }: { projectId: num
   const [preview, setPreview] = useState<Preview | null>(null);
   const [keptClear, setKeptClear] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<Saved[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [historyError, setHistoryError] = useState("");
   const [error, setError] = useState("");
   const path = `/projects/${projectId}/structural-revisions/${revision.id}/preliminary-layout`;
+  const selectionsPath = `${path}/selections`;
+  useEffect(() => {
+    let active = true;
+    api<Saved[]>(selectionsPath).then(entries => {
+      if (active) setSaved(current => mergeSaved(current, entries));
+    }).catch(() => {
+      if (active) setHistoryError("No se pudo consultar el historial. Recarga la página para volver a intentarlo.");
+    });
+    return () => { active = false; };
+  }, [selectionsPath]);
   const current = preview?.keptClearRoomIds.length === keptClear.length
     && keptClear.every(id => preview.keptClearRoomIds.includes(id));
   const allPoints = preview?.alternatives.flatMap(option => option.columnAxes) ?? [];
@@ -70,11 +107,29 @@ export function PreliminaryLayoutPanel({ projectId, revision }: { projectId: num
     }
   }
 
-  function download(result: Preview) {
+  async function save(direction: Alternative["direction"]) {
+    if (!preview || !current || preview.stale || revision.stale) return;
+    setSaving(true);
+    setMessage("");
+    setError("");
+    try {
+      const entry = await api<Saved>(selectionsPath, "POST", {
+        direction, rule: preview.rule, keptClearRoomIds: preview.keptClearRoomIds,
+      });
+      setSaved(entries => mergeSaved(entries, [entry]));
+      setMessage(`Alternativa #${entry.id} guardada para presupuesto.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar la alternativa.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function download(result: Preview | Saved) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `anteproyecto-${projectId}-estructura-${result.revisionNumber}.json`;
+    link.download = "snapshot" in result ? `alternativa-${projectId}-${result.id}.json` : `anteproyecto-${projectId}-estructura-${result.revisionNumber}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -82,7 +137,7 @@ export function PreliminaryLayoutPanel({ projectId, revision }: { projectId: num
   return <section aria-label="Anteproyecto estructural" className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
     <h3 className="text-lg font-semibold">Alternativas de anteproyecto</h3>
     <p className="text-sm">Compara ejes de columnas y trabes sobre tramos de muro sin aberturas y alineados entre las plantas. Se usa el plano de la captura v{revision.revisionNumber}.</p>
-    {preview && preview.spaces.length > 0 && <fieldset disabled={busy} className="space-y-1 rounded border p-3">
+    {preview && preview.spaces.length > 0 && <fieldset disabled={busy || saving} className="space-y-1 rounded border p-3">
       <legend className="px-1 font-medium">Espacios que deben quedar libres</legend>
       <p className="text-sm">Los ejes se excluyen también cuando tocan el perímetro de un espacio seleccionado.</p>
       {preview.spaces.map(space => <label key={space.id} className="flex items-center gap-2">
@@ -94,10 +149,11 @@ export function PreliminaryLayoutPanel({ projectId, revision }: { projectId: num
       </label>)}
       {keptClear.length >= MAX_CLEAR_SPACES && <p className="text-sm">Seleccionaste el máximo de 30 espacios.</p>}
     </fieldset>}
-    <button className={button} type="button" disabled={busy} onClick={() => void generate()}>
+    <button className={button} type="button" disabled={busy || saving} onClick={() => void generate()}>
       {preview ? "Recalcular alternativas" : "Generar alternativas preliminares"}
     </button>
     {busy && <p role="status">Consultando el plano de la captura…</p>}
+    {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
     {preview && !current && <p>Recalcula las alternativas para aplicar la selección de espacios.</p>}
     {preview && current && <div className="space-y-3">
@@ -118,11 +174,27 @@ export function PreliminaryLayoutPanel({ projectId, revision }: { projectId: num
                 </li>)}
               </ul>
             </details>
+            <button type="button" className={button} disabled={busy || saving || preview.stale || revision.stale}
+              onClick={() => void save(option.direction)}>Guardar dirección {option.direction} para presupuesto</button>
           </article>)}
         </div>
       </>}
       <ul className="list-disc pl-5 text-sm">{preview.pending.map(item => <li key={item}>{item}</li>)}</ul>
       <button className={button} type="button" onClick={() => download(preview)}>Descargar anteproyecto JSON</button>
     </div>}
+    {historyError && <p role="alert">{historyError}</p>}
+    {saved.length > 0 && <section aria-label="Alternativas guardadas" className="space-y-2 rounded border p-3">
+      <h4 className="font-semibold">Alternativas guardadas para presupuesto</h4>
+      {(!preview || !current) && <p className="text-sm">{saved[0].snapshot.notice}</p>}
+      <ul className="space-y-2">
+        {saved.map(entry => <li key={entry.id} className="space-y-1 border-b pb-2 last:border-0">
+          <p>Alternativa #{entry.id} · Dirección {entry.snapshot.alternative.direction} · Captura v{entry.revisionNumber}
+            {(entry.stale || revision.stale) && " · Desactualizada"}</p>
+          <p className="text-sm">{entry.snapshot.keptClearRoomIds.length
+            ? `Espacios libres: ${entry.snapshot.keptClearRoomIds.map(id => `#${id}`).join(", ")}` : "Sin espacios reservados"}</p>
+          <button type="button" className={button} onClick={() => download(entry)}>Descargar alternativa #{entry.id} JSON</button>
+        </li>)}
+      </ul>
+    </section>}
   </section>;
 }

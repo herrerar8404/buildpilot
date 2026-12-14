@@ -10,9 +10,14 @@ import com.acdiorr.buildpilot.entity.PhysicalWall.StructuralRole;
 import com.acdiorr.buildpilot.entity.RoomOpening.OpeningType;
 import com.acdiorr.buildpilot.entity.enums.ProjectStatus;
 import com.acdiorr.buildpilot.exception.StructuralConflictException;
+import com.acdiorr.buildpilot.service.PreliminaryLayoutSelectionService.Request;
+import com.acdiorr.buildpilot.service.PreliminaryLayoutService.Direction;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -22,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 class PreliminaryLayoutIntegrationTest {
     @Autowired private PreliminaryLayoutService layouts;
+    @Autowired private PreliminaryLayoutSelectionService selections;
+    @Autowired private JdbcTemplate sql;
     @Autowired private ProjectService projects;
     @Autowired private ProjectLevelService levels;
     @Autowired private RoomService rooms;
@@ -83,6 +90,43 @@ class PreliminaryLayoutIntegrationTest {
         assertTrue(layouts.preview(project, revision, List.of(room)).alternatives().isEmpty());
         assertThrows(StructuralConflictException.class, () -> layouts.preview(project, revision, List.of(Long.MAX_VALUE)));
         assertTrue(layouts.preview(project, capture(1, SystemType.CM1), List.of()).alternatives().isEmpty());
+    }
+
+    @Test
+    void savesOnlyAvailableOptionsAndReusesTheSameImmutableSelection() {
+        Long sourceRoom = rooms.createRoom(project, room(ground)).getId();
+        var other = room(ground);
+        other.setPositionX(d("8"));
+        Long protectedRoom = rooms.createRoom(project, other).getId();
+        wall(sourceRoom, 1, List.of());
+        Long revision = capture(1, SystemType.RC1);
+        var preview = layouts.preview(project, revision, List.of(protectedRoom));
+
+        var request = new Request(Direction.X, preview.rule(), List.of(protectedRoom));
+        var saved = selections.save(project, revision, request);
+        assertEquals(saved, selections.get(project, revision, saved.id()));
+        assertEquals(saved, selections.save(project, revision,
+                new Request(Direction.X, preview.rule(), List.of(protectedRoom, protectedRoom))));
+        assertEquals(preview.alternatives().get(0), saved.snapshot().alternative());
+        assertEquals(List.of(protectedRoom), saved.snapshot().keptClearRoomIds());
+        assertEquals(preview.snapshotHash(), saved.structuralSnapshotHash());
+        assertEquals(preview.notice(), saved.snapshot().notice());
+        assertEquals(List.of(saved), selections.list(project, revision));
+
+        var withoutRestriction = selections.save(project, revision, new Request(Direction.X, preview.rule(), List.of()));
+        assertNotEquals(saved.id(), withoutRestriction.id());
+        assertThrows(StructuralConflictException.class,
+                () -> selections.save(project, revision, new Request(Direction.X, "older-rule", List.of())));
+        assertThrows(StructuralConflictException.class,
+                () -> selections.save(project, revision, new Request(Direction.X, preview.rule(), List.of(sourceRoom))));
+        assertThrows(DataAccessException.class, () ->
+                sql.update("UPDATE preliminary_layout_selections SET snapshot_json = '{}' WHERE id = ?", saved.id()));
+
+        Long current = capture(1, SystemType.RC1);
+        assertThrows(ResponseStatusException.class, () -> selections.get(project, current, saved.id()));
+        assertTrue(selections.get(project, revision, saved.id()).stale());
+        assertThrows(StructuralConflictException.class, () -> selections.save(project, revision, request));
+        assertEquals(saved.selectionHash(), selections.get(project, revision, saved.id()).selectionHash());
     }
 
     private Long capture(int declaredLevels, SystemType type) {
