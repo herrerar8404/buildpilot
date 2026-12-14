@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PreliminaryStructuralBudget } from "./PreliminaryStructuralBudget";
 import { api } from "../services/estimationService";
 import type { StructuralRevision } from "../types/structure";
 
@@ -73,6 +74,7 @@ export function PreliminaryLayoutPanel({ projectId, revision }: { projectId: num
   const [preview, setPreview] = useState<Preview | null>(null);
   const [keptClear, setKeptClear] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
+  const [budgetId, setBudgetId] = useState<number | null>(null);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -193,6 +195,13 @@ export function PreliminaryLayoutPanel({ projectId, revision }: { projectId: num
           <p className="text-sm">{entry.snapshot.keptClearRoomIds.length
             ? `Espacios libres: ${entry.snapshot.keptClearRoomIds.map(id => `#${id}`).join(", ")}` : "Sin espacios reservados"}</p>
           <button type="button" className={button} onClick={() => download(entry)}>Descargar alternativa #{entry.id} JSON</button>
+          <button type="button" className={button} aria-expanded={budgetId === entry.id}
+            onClick={() => setBudgetId(budgetId === entry.id ? null : entry.id)}>
+            Presupuesto preliminar de la alternativa #{entry.id}
+          </button>
+          {budgetId === entry.id && <PreliminaryStructuralBudget path={selectionsPath} selectionId={entry.id}
+            stale={entry.stale || revision.stale} />}
+
         </li>)}
       </ul>
     </section>}
