@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PreliminaryLayoutPanel } from "./PreliminaryLayoutPanel";
 import { FrameDossierPanel } from "./FrameDossierPanel";
 import { MasonryDossierPanel } from "./MasonryDossierPanel";
 import { StructuralLoads } from "./StructuralLoads";
@@ -100,6 +101,8 @@ export function StructuralDossier({ projectId, contextRevision = 0 }: { projectI
         <button className={buttonClass} onClick={() => download(selected)}>Descargar instantánea JSON</button>
       </div>}
     </section>
+    {selected && (selected.input.system === "RC1" || selected.input.system === "MX1")
+      && <PreliminaryLayoutPanel key={`layout-${selected.id}`} projectId={projectId} revision={selected} />}
     {selected && <StructuralLoads key={`loads-${selected.id}`} projectId={projectId} revision={selected} />}
     {selected && (selected.input.system === "RC1" || selected.input.system === "MX1")
       && <FrameDossierPanel key={`frames-${selected.id}`} projectId={projectId} revision={selected} />}

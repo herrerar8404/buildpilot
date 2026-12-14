@@ -245,6 +245,8 @@ Criterios de aceptación:
 
 ### Anteproyecto para presupuesto
 
+Avance parcial: [alternativas geométricas por captura](../BP-016.md). El predimensionamiento y la selección para cotizar siguen pendientes.
+
 - Generar alternativas de ubicación y función para elementos como columnas y trabes a partir de una captura versionada. Considerar muros, aberturas, pisos, cubiertas y restricciones declaradas, como mantener libre una cochera.
 - Mostrar por alternativa las comprobaciones geométricas y de consistencia ejecutadas, por ejemplo, conexiones entre extremos e interferencias con aberturas. Identificar datos faltantes y restricciones que impiden proponer una ubicación.
 - Mostrar secciones tentativas únicamente cuando haya una base técnica documentada. Registrar el origen de los datos, los supuestos y la regla versionada. Si faltan datos o fundamento, dejar la sección pendiente.
