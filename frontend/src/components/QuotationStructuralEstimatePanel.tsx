@@ -63,7 +63,7 @@ export function QuotationStructuralEstimatePanel({ projectId, estimateId, value,
     {estimate && value && <>
       <p>Presupuesto #{estimate.id} · Alternativa #{estimate.selectionId} · Captura v{estimate.revisionNumber}</p>
       <p className="text-sm">{estimate.snapshot.notice}</p>
-      <ul className="list-disc pl-5 text-sm">{estimate.snapshot.lines.map(line => <li key={line.label}>
+      <ul aria-label="Partidas del presupuesto vinculado" className="list-disc pl-5 text-sm">{estimate.snapshot.lines.map(line => <li key={line.label}>
         {line.label} · {line.quantity} {line.unit} · {line.subtotal === null ? "Tarifa pendiente" : money.format(line.subtotal)}
       </li>)}</ul>
       <p className="text-sm">{statusText[value.status]}</p>

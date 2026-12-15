@@ -211,7 +211,7 @@ export function QuotationsPage() {
           </ul>}
         </aside>
       </div>}
-      {quotation && loadedProjectId && <QuotationStructuralEstimatePanel key={loadedProjectId}
+      {quotation && loadedProjectId && <QuotationStructuralEstimatePanel key={`structural-estimate-${loadedProjectId}`}
         projectId={loadedProjectId} estimateId={params.get("projectId") === String(loadedProjectId)
           ? Number(params.get("structuralEstimateId")) || null : null}
         value={quotation.structuralEstimate ?? null} editable={canEdit}

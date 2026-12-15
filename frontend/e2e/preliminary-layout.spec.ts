@@ -65,7 +65,7 @@ test("compares preliminary axes and preserves a protected room", async ({ page, 
   await integration.getByRole("checkbox", { name: /Confirmo que estas partidas/ }).check();
   await integration.getByRole("button", { name: "Vincular al total de planeación" }).click();
   await expect(integration.getByText(/Total preliminar de planeación/)).toContainText("1,400");
-  await expect(integration.getByText(/Ejes de columna.*Tarifa pendiente/)).toBeVisible();
+  await expect(integration.getByRole("list", { name: "Partidas del presupuesto vinculado" }).getByRole("listitem").filter({ hasText: "Ejes de columna" })).toContainText("Tarifa pendiente");
   await page.reload();
   await expect(integration.getByText(/Total preliminar de planeación/)).toContainText("1,400");
 
