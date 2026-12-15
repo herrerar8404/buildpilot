@@ -3,6 +3,7 @@ import { authFetch } from "../services/sessionService";
 import { ProjectWorkspaceNav } from "../components/ProjectWorkspaceNav";
 import { CommercialFinancePanel } from "../components/CommercialFinancePanel";
 import { QuotationHistoryPanel } from "../components/QuotationHistoryPanel";
+import { QuotationStructuralEstimatePanel } from "../components/QuotationStructuralEstimatePanel";
 import { QuotationReviewPanel } from "../components/QuotationReviewPanel";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -210,6 +211,14 @@ export function QuotationsPage() {
           </ul>}
         </aside>
       </div>}
+      {quotation && loadedProjectId && <QuotationStructuralEstimatePanel key={loadedProjectId}
+        projectId={loadedProjectId} estimateId={params.get("projectId") === String(loadedProjectId)
+          ? Number(params.get("structuralEstimateId")) || null : null}
+        value={quotation.structuralEstimate ?? null} editable={canEdit}
+        blocked={dirty || Boolean(busy)} onSaved={setQuotation} />}
+      {!quotation && loadedProjectId && params.get("structuralEstimateId") && <p className="text-sm">
+        Guarda una cotización comercial para poder vincular el presupuesto estructural.
+      </p>}
       {loadedProjectId && <QuotationReviewPanel key={loadedProjectId} projectId={loadedProjectId} dirty={dirty}
         onOpenPart={quotation && canEdit ? openPending : undefined} />}
       <form

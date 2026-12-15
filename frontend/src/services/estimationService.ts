@@ -86,8 +86,23 @@ export interface QuoteCoverageSummary {
     reason: string | null;
   }[];
 }
+export interface QuotationStructuralEstimate {
+  estimate: {
+    id: number;
+    selectionId: number;
+    revisionNumber: number;
+    snapshot: {
+      notice: string;
+      subtotal: number | null;
+      lines: { label: string; quantity: number; unit: string; subtotal: number | null }[];
+    };
+  };
+  status: "INCLUDED" | "NO_RATES" | "REVIEW_SCOPE" | "STALE_PLAN";
+  planningTotal: number | null;
+}
 export interface Quotation {
   commercialPricing?: unknown;
+  structuralEstimate?: QuotationStructuralEstimate | null;
   basisVersionId?: number | null;
   basisWarnings?: string[];
   equipmentCost?: number;

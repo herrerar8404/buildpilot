@@ -40,8 +40,10 @@ class QuotationValidationHttpTest {
 
     @BeforeEach
     void setUp() {
+        var structuralEstimates = mock(com.acdiorr.buildpilot.service.QuotationStructuralEstimateService.class);
+        when(structuralEstimates.present(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
         var service = new QuotationServiceImpl(quotations, projects,
-                mock(ElementMaterialRepository.class), mapper, details);
+                mock(ElementMaterialRepository.class), mapper, details, structuralEstimates);
         mvc = standaloneSetup(new QuotationController(service, mock(QuotationPdfService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         var project = Project.builder().id(1L).build();

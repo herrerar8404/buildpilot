@@ -13,6 +13,7 @@ import com.acdiorr.buildpilot.repository.ElementMaterialRepository;
 import com.acdiorr.buildpilot.repository.ProjectRepository;
 import com.acdiorr.buildpilot.repository.QuotationRepository;
 import com.acdiorr.buildpilot.service.QuotationService;
+import com.acdiorr.buildpilot.service.QuotationStructuralEstimateService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,7 @@ public class QuotationServiceImpl implements QuotationService {
     private final ElementMaterialRepository elementMaterialRepository;
     private final QuotationMapper quotationMapper;
     private final com.acdiorr.buildpilot.service.QuotationDetailService details;
+    private final QuotationStructuralEstimateService structuralEstimates;
 
     @Override
     @Transactional
@@ -109,7 +111,7 @@ public class QuotationServiceImpl implements QuotationService {
         if (quotation.getCoverageScope() == null && quotation.getCommercialSettings() == null) {
             applyFinancialCalculations(quotation, elementMaterialRepository.sumCalculatedCostByProjectId(projectId),
                     quotation.getLaborCost(), BigDecimal.ZERO);
-            return quotationMapper.toResponseDto(quotationRepository.save(quotation));
+            return structuralEstimates.present(projectId, quotationMapper.toResponseDto(quotationRepository.save(quotation)));
         }
         var rooms = details.getRooms(projectId);
         if (validateScope) {
@@ -133,10 +135,10 @@ public class QuotationServiceImpl implements QuotationService {
             quotation.setTotalCost(pricing.total());
             var dto = quotationMapper.toResponseDto(quotationRepository.save(quotation), rooms, eval);
             com.acdiorr.buildpilot.finance.CommercialPricing.present(dto, quotation.getCommercialSettings(), pricing);
-            return dto;
+            return structuralEstimates.present(projectId, dto);
         }
         applyFinancialCalculations(quotation, eval.materialCost(), eval.laborCost(), eval.equipmentCost());
-        return quotationMapper.toResponseDto(quotationRepository.save(quotation), rooms, eval);
+        return structuralEstimates.present(projectId, quotationMapper.toResponseDto(quotationRepository.save(quotation), rooms, eval));
     }
 
     private void applyFinancialCalculations(Quotation quotation, BigDecimal materialCost, BigDecimal scopedLabor, BigDecimal equipmentCost) {
