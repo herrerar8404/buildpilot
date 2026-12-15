@@ -12,6 +12,10 @@ import com.acdiorr.buildpilot.entity.enums.ProjectStatus;
 import com.acdiorr.buildpilot.exception.StructuralConflictException;
 import com.acdiorr.buildpilot.service.PreliminaryLayoutSelectionService.Request;
 import com.acdiorr.buildpilot.service.PreliminaryLayoutService.Direction;
+import com.acdiorr.buildpilot.service.PreliminaryStructuralEstimateService.Rate;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfReader;
+import com.itextpdf.kernel.pdf.canvas.parser.PdfTextExtractor;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +23,8 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -28,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PreliminaryLayoutIntegrationTest {
     @Autowired private PreliminaryLayoutService layouts;
     @Autowired private PreliminaryLayoutSelectionService selections;
+    @Autowired private PreliminaryStructuralEstimateService estimates;
     @Autowired private JdbcTemplate sql;
     @Autowired private ProjectService projects;
     @Autowired private ProjectLevelService levels;
@@ -127,6 +134,46 @@ class PreliminaryLayoutIntegrationTest {
         assertTrue(selections.get(project, revision, saved.id()).stale());
         assertThrows(StructuralConflictException.class, () -> selections.save(project, revision, request));
         assertEquals(saved.selectionHash(), selections.get(project, revision, saved.id()).selectionHash());
+    }
+
+    @Test
+    void pricesOnlyKnownGeometryAndKeepsTheOriginalTariffsAndPdf() throws IOException {
+        Long upper = levels.create(project, new ProjectLevelRequestDto("Alta", d("3"), d("3"))).id();
+        wall(rooms.createRoom(project, room(ground)).getId(), 1, List.of());
+        wall(rooms.createRoom(project, room(upper)).getId(), 1, List.of());
+        Long revision = capture(2, SystemType.RC1);
+        var rule = layouts.preview(project, revision, List.of()).rule();
+        var chosen = selections.save(project, revision, new Request(Direction.X, rule, List.of()));
+        var blank = new PreliminaryStructuralEstimateService.Request(null, null);
+        assertNull(estimates.create(project, revision, chosen.id(), blank).snapshot().subtotal());
+
+        var request = new PreliminaryStructuralEstimateService.Request(null, new Rate(d("125.25"), "Proveedor A"));
+        var partial = estimates.create(project, revision, chosen.id(), request);
+        assertEquals(partial.id(), estimates.create(project, revision, chosen.id(), request).id());
+        assertEquals(0, d("2").compareTo(partial.snapshot().lines().get(0).quantity()));
+        assertNull(partial.snapshot().lines().get(0).subtotal());
+        assertEquals(0, d("8").compareTo(partial.snapshot().lines().get(1).quantity()));
+        assertEquals(0, d("1002").compareTo(partial.snapshot().subtotal()));
+        var fullyPriced = estimates.create(project, revision, chosen.id(),
+                new PreliminaryStructuralEstimateService.Request(new Rate(d("0"), "Cortesía expresa"),
+                        new Rate(d("150"), "Proveedor B")));
+        assertEquals(0, d("1200").compareTo(fullyPriced.snapshot().subtotal()));
+        assertEquals(3, estimates.list(project, revision, chosen.id()).size());
+
+        capture(2, SystemType.RC1);
+        assertThrows(StructuralConflictException.class, () -> estimates.create(project, revision, chosen.id(), request));
+        var historical = estimates.get(project, revision, chosen.id(), partial.id());
+        assertTrue(historical.stale());
+        assertEquals(partial.snapshot(), historical.snapshot());
+        assertThrows(DataAccessException.class, () ->
+                sql.update("UPDATE preliminary_structural_estimates SET snapshot_json = '{}' WHERE id = ?", partial.id()));
+        try (var document = new PdfDocument(new PdfReader(new ByteArrayInputStream(PreliminaryStructuralEstimatePdf.generate(historical))))) {
+            var contents = PdfTextExtractor.getTextFromPage(document.getFirstPage()).replaceAll("\\s+", " ");
+            assertTrue(contents.contains("Requiere revisión estructural antes de construir."));
+            assertTrue(contents.contains("Captura desactualizada"));
+            assertTrue(contents.contains("Proveedor A"));
+            assertTrue(contents.contains("1002"));
+        }
     }
 
     private Long capture(int declaredLevels, SystemType type) {

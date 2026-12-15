@@ -44,4 +44,15 @@ test("compares preliminary axes and preserves a protected room", async ({ page, 
   await page.reload();
   await expect(history.getByText(/Alternativa #\d+ · Dirección X/)).toBeVisible();
   await expect(history.getByRole("listitem")).toHaveCount(1);
+  await history.getByRole("button", { name: /Presupuesto preliminar de la alternativa/ }).click();
+  const budget = history.getByRole("region", { name: "Presupuesto estructural preliminar" });
+  await budget.getByLabel("Tarifa por metro de trabe", { exact: true }).fill("125");
+  await budget.getByLabel("Fuente de tarifa por metro de trabe", { exact: true }).fill("Proveedor prueba");
+  await budget.getByRole("button", { name: "Guardar presupuesto preliminar" }).click();
+  await expect(budget.getByRole("row", { name: /Ejes de columna/ })).toContainText("Pendiente");
+  await expect(budget.getByText(/Subtotal de partidas con tarifa/)).toContainText("500");
+  const download = page.waitForEvent("download");
+  await budget.getByRole("button", { name: "Descargar presupuesto preliminar PDF" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^presupuesto-preliminar-\d+\.pdf$/);
+
 });
