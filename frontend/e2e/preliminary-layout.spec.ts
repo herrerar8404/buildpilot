@@ -55,4 +55,18 @@ test("compares preliminary axes and preserves a protected room", async ({ page, 
   await budget.getByRole("button", { name: "Descargar presupuesto preliminar PDF" }).click();
   expect((await download).suggestedFilename()).toMatch(/^presupuesto-preliminar-\d+\.pdf$/);
 
+  const quotation = await request.post(`${backend}/api/v1/projects/${project.id}/quotation`, {
+    data: { laborCost: 900, indirectCost: 0, profitMargin: 0 },
+  });
+  expect(quotation.ok(), await quotation.text()).toBeTruthy();
+  await budget.getByRole("link", { name: "Revisar en cotización comercial" }).click();
+  const integration = page.getByRole("region", { name: "Estructura en la cotización" });
+  await integration.getByRole("button", { name: /Revisar presupuesto estructural/ }).click();
+  await integration.getByRole("checkbox", { name: /Confirmo que estas partidas/ }).check();
+  await integration.getByRole("button", { name: "Vincular al total de planeación" }).click();
+  await expect(integration.getByText(/Total preliminar de planeación/)).toContainText("1,400");
+  await expect(integration.getByRole("list", { name: "Partidas del presupuesto vinculado" }).getByRole("listitem").filter({ hasText: "Ejes de columna" })).toContainText("Tarifa pendiente");
+  await page.reload();
+  await expect(integration.getByText(/Total preliminar de planeación/)).toContainText("1,400");
+
 });

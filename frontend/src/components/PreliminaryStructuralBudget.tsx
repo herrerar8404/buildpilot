@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { API_BASE, api } from "../services/estimationService";
 import { authFetch } from "../services/sessionService";
 
@@ -32,7 +33,7 @@ function RateFields({ label, value, onChange }: { label: string; value: DraftRat
   </div>;
 }
 
-export function PreliminaryStructuralBudget({ path, selectionId, stale }: { path: string; selectionId: number; stale: boolean }) {
+export function PreliminaryStructuralBudget({ projectId, path, selectionId, stale }: { projectId: number; path: string; selectionId: number; stale: boolean }) {
   const [estimates, setEstimates] = useState<Estimate[]>([]);
   const [selectedId, setSelectedId] = useState<number>();
   const [columnRate, setColumnRate] = useState(empty);
@@ -123,6 +124,8 @@ export function PreliminaryStructuralBudget({ path, selectionId, stale }: { path
       </div>
       <p className="font-medium">Subtotal de partidas con tarifa (MXN): {selected.snapshot.subtotal === null ? "Pendiente" : money.format(selected.snapshot.subtotal)}</p>
       <ul className="list-disc pl-5 text-sm">{selected.snapshot.pending.map(item => <li key={item}>{item}</li>)}</ul>
+      {!stale && !selected.stale && <Link className={button}
+        to={`/quotations?projectId=${projectId}&structuralEstimateId=${selected.id}`}>Revisar en cotización comercial</Link>}
       <button className={button} type="button" disabled={busy} onClick={() => void download(selected.id)}>Descargar presupuesto preliminar PDF</button>
     </div>}
   </section>;

@@ -20,6 +20,8 @@ public class QuotationResponseDto {
     private com.acdiorr.buildpilot.finance.CommercialPricing.Settings commercialSettings;
     private com.acdiorr.buildpilot.finance.CommercialPricing.Result commercialPricing;
 
+    private com.acdiorr.buildpilot.service.QuotationStructuralEstimateService.Summary structuralEstimate;
+
     private Long id;
     private Long basisVersionId;
     @Builder.Default private java.util.List<String> basisWarnings=java.util.List.of();

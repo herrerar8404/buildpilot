@@ -11,6 +11,7 @@ import com.acdiorr.buildpilot.repository.ElementMaterialRepository;
 import com.acdiorr.buildpilot.repository.ProjectRepository;
 import com.acdiorr.buildpilot.repository.QuotationRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -41,6 +42,15 @@ class QuotationServiceImplTest {
 
     @Mock
     private QuotationMapper quotationMapper;
+
+    @Mock
+    private com.acdiorr.buildpilot.service.QuotationStructuralEstimateService structuralEstimates;
+
+    @BeforeEach
+    void presentWithoutStructuralEstimate() {
+        org.mockito.Mockito.lenient().when(structuralEstimates.present(any(), any()))
+                .thenAnswer(invocation -> invocation.getArgument(1));
+    }
 
     @InjectMocks
     private QuotationServiceImpl quotationService;

@@ -4,6 +4,7 @@ import com.acdiorr.buildpilot.dto.PhysicalWallRequestDto;
 import com.acdiorr.buildpilot.dto.ProjectLevelRequestDto;
 import com.acdiorr.buildpilot.dto.ProjectRequestDto;
 import com.acdiorr.buildpilot.dto.RoomRequestDto;
+import com.acdiorr.buildpilot.dto.QuotationRequestDto;
 import com.acdiorr.buildpilot.dto.StructuralRevisionRequest;
 import com.acdiorr.buildpilot.dto.StructuralRevisionRequest.SystemType;
 import com.acdiorr.buildpilot.entity.PhysicalWall.StructuralRole;
@@ -35,6 +36,9 @@ class PreliminaryLayoutIntegrationTest {
     @Autowired private PreliminaryLayoutService layouts;
     @Autowired private PreliminaryLayoutSelectionService selections;
     @Autowired private PreliminaryStructuralEstimateService estimates;
+    @Autowired private QuotationService quotes;
+    @Autowired private QuotationStructuralEstimateService structuralQuotes;
+    @Autowired private QuotationPdfService quotePdf;
     @Autowired private JdbcTemplate sql;
     @Autowired private ProjectService projects;
     @Autowired private ProjectLevelService levels;
@@ -174,6 +178,53 @@ class PreliminaryLayoutIntegrationTest {
             assertTrue(contents.contains("Proveedor A"));
             assertTrue(contents.contains("1002"));
         }
+    }
+
+    @Test
+    void combinesReviewedScopeWithoutAlteringContractorTotalAndSuspendsOnChanges() throws IOException {
+        wall(rooms.createRoom(project, room(ground)).getId(), 1, List.of());
+        Long revision = capture(1, SystemType.RC1);
+        var rule = layouts.preview(project, revision, List.of()).rule();
+        var selection = selections.save(project, revision, new Request(Direction.X, rule, List.of()));
+        var estimate = estimates.create(project, revision, selection.id(),
+                new PreliminaryStructuralEstimateService.Request(null, new Rate(d("125"), "Proveedor A")));
+        var draft = quotes.createQuotation(project, commercial("900"));
+        var candidate = structuralQuotes.candidate(project, estimate.id(), draft);
+        assertThrows(StructuralConflictException.class, () -> structuralQuotes.change(project,
+                new QuotationStructuralEstimateService.Change(estimate.id(), null, false, candidate.basis()), quotes::getByProject));
+        assertThrows(StructuralConflictException.class, () -> structuralQuotes.change(project,
+                new QuotationStructuralEstimateService.Change(estimate.id(), null, true, "old-preview"), quotes::getByProject));
+
+        var linked = structuralQuotes.change(project, new QuotationStructuralEstimateService.Change(
+                estimate.id(), null, true, candidate.basis()), quotes::getByProject);
+        assertEquals(0, d("900").compareTo(linked.getTotalCost()));
+        assertEquals(0, d("1400").compareTo(linked.getStructuralEstimate().planningTotal()));
+        try (var document = new PdfDocument(new PdfReader(new ByteArrayInputStream(quotePdf.generateQuotationPdf(project))))) {
+            StringBuilder text = new StringBuilder();
+            for (int page = 1; page <= document.getNumberOfPages(); page++) {
+                text.append(PdfTextExtractor.getTextFromPage(document.getPage(page))).append(' ');
+            }
+            assertTrue(text.toString().replaceAll("\\s+", " ").contains("Requiere revisión estructural antes de construir."));
+            assertTrue(text.toString().contains("1400.00"));
+        }
+
+        var changed = quotes.updateQuotation(draft.getId(), commercial("1100"));
+        assertEquals(QuotationStructuralEstimateService.Status.REVIEW_SCOPE, changed.getStructuralEstimate().status());
+        assertNull(changed.getStructuralEstimate().planningTotal());
+        var reviewed = structuralQuotes.candidate(project, estimate.id(), changed);
+        assertEquals(0, d("1600").compareTo(structuralQuotes.change(project,
+                new QuotationStructuralEstimateService.Change(estimate.id(), estimate.id(), true, reviewed.basis()),
+                quotes::getByProject).getStructuralEstimate().planningTotal()));
+        capture(1, SystemType.RC1);
+        var stale = quotes.getByProject(project).getStructuralEstimate();
+        assertEquals(QuotationStructuralEstimateService.Status.STALE_PLAN, stale.status());
+        assertNull(stale.planningTotal());
+        assertNull(structuralQuotes.change(project, new QuotationStructuralEstimateService.Change(
+                null, estimate.id(), false, null), quotes::getByProject).getStructuralEstimate());
+    }
+
+    private QuotationRequestDto commercial(String labor) {
+        return QuotationRequestDto.builder().laborCost(d(labor)).indirectCost(d("0")).profitMargin(d("0")).build();
     }
 
     private Long capture(int declaredLevels, SystemType type) {

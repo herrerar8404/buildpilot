@@ -135,6 +135,11 @@ public class QuotationHistoryService {
             for(var line:price.materials())out.put("Suministro / "+line.location()+" / "+line.name()+" / "+line.key(),
                     line.supplier()+"; "+line.availability()+"; "+decimal(line.estimate()));
         }
+        var structuralEstimate=q.getStructuralEstimate();
+        if(structuralEstimate!=null){
+            out.put("Presupuesto estructural preliminar", "#"+structuralEstimate.estimate().id()+" / "+structuralEstimate.status());
+            out.put("Total preliminar de planeación",decimal(structuralEstimate.planningTotal()));
+        }
         out.put("Completitud",q.getCoverage()!=null&&q.getCoverage().complete()?"Completa en su alcance":"Preliminar");
         if(q.getCoverage()!=null){out.put("Pendientes generales",String.join("; ",q.getCoverage().pending()));for(var i:q.getCoverage().items())out.put("Elemento #"+i.elementId()+" / Alcance",i.status()+"; "+(i.reason()==null?"":i.reason())+"; "+String.join("; ",i.pending()));}
         if(q.getCoverageScope()!=null)for(var e:q.getCoverageScope().entries()) {
@@ -210,6 +215,8 @@ public class QuotationHistoryService {
         var commercial=restoredCommercial(current.quotation(),old,byId.keySet());
         if(commercial!=null)com.acdiorr.buildpilot.finance.CommercialPricing.present(q,commercial,
                 com.acdiorr.buildpilot.finance.CommercialPricing.calculate(commercial,eval.pricedRooms(),labor,equipment));
+        var activeEstimate=current.quotation().getStructuralEstimate();
+        q.setStructuralEstimate(activeEstimate==null?null:activeEstimate.forRestoredScope());
         return new Snapshot(1,q,List.copyOf(stored),current.project(),current.structure());
     }
     private com.acdiorr.buildpilot.finance.CommercialPricing.Settings restoredCommercial(
@@ -231,6 +238,7 @@ public class QuotationHistoryService {
         lock(id);var version=get(id,number);var current=capture(id);
         return new RestorePreview(hash(List.of(version.id(),current)),diff(current,proposed(current,version.snapshot())),List.of(
             "Se restauran alcance, entradas financieras y partidas de los elementos de esa versión que aún existen.",
+            "El presupuesto estructural vinculado se conserva y queda pendiente de confirmar frente al alcance restaurado.",
             "La geometría y la estructura actuales se conservan. Los elementos nuevos permanecen y requieren clasificar su alcance.",
             "Las cantidades, fuentes eliminadas y materiales no disponibles se señalan como pendientes. Revisa antes de emitir otra versión.",
             "Las aplicaciones, materiales y ajustes actuales de esos elementos se reemplazan por los de la versión elegida; la versión guardada permanece intacta."));
@@ -263,6 +271,7 @@ public class QuotationHistoryService {
         current.setLaborCost(old.getLegacyLaborCost()==null?old.getLaborCost():old.getLegacyLaborCost());current.setIndirectCost(old.getIndirectCost());current.setProfitMargin(old.getProfitMargin());current.setCoverageScope(old.getCoverageScope());current.setNotes(old.getNotes());current.setBasisVersionId(v.id());current.setBasisWarnings(warnings);
         var historicIds=old.getCoverageInventory().stream().flatMap(r->r.elements().stream()).map(QuotationRoomDto.Element::id).collect(java.util.stream.Collectors.toSet());
         current.setCommercialSettings(restoredCommercial(before.quotation(),old,historicIds));
+        sql.update("update quotation_structural_estimates set reviewed_basis=null where quotation_id=?",quoteId);
         quotations.saveAndFlush(current);em.clear();return quotes.getById(quoteId);
     }
     public QuotationResponseDto resolve(Long id,Restore r){

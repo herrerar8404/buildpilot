@@ -58,6 +58,7 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
             addProjectSection(document, project);
             addCoverage(document, quotation);
             addFinancialSection(document, quotation);
+            addStructuralEstimate(document, quotation);
             if(quotation.getCommercialPricing()==null) addBreakdown(document, quotation);
             else {
                 addSupplyBreakdown(document, quotation.getCommercialPricing());
@@ -69,6 +70,30 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
         } catch (Exception ex) {
             throw new IllegalStateException("Failed to generate quotation PDF", ex);
         }
+    }
+
+    private void addStructuralEstimate(Document document, QuotationResponseDto quote) {
+        var attached = quote.getStructuralEstimate();
+        if (attached == null) return;
+        var estimate = attached.estimate();
+        document.add(new Paragraph("Presupuesto estructural preliminar #" + estimate.id()).setBold());
+        document.add(new Paragraph(estimate.snapshot().notice()));
+        document.add(new Paragraph("Alternativa #" + estimate.selectionId() + " · Captura v" + estimate.revisionNumber()));
+        for (var line : estimate.snapshot().lines()) {
+            var amount = line.subtotal() == null ? "tarifa pendiente" : line.subtotal().toPlainString() + " MXN";
+            var source = line.rate() == null ? "" : " · " + line.rate().source();
+            document.add(new Paragraph(line.label() + " · " + line.quantity().toPlainString() + " "
+                    + line.unit() + " · " + amount + source));
+        }
+        for (String item : estimate.snapshot().pending()) document.add(new Paragraph(item).setFontSize(10));
+        String status = switch (attached.status()) {
+            case INCLUDED -> "Total preliminar de planeación (cotización comercial + partidas estructurales con tarifa): "
+                    + attached.planningTotal().toPlainString() + " MXN";
+            case NO_RATES -> "Pendiente de tarifas estructurales.";
+            case REVIEW_SCOPE -> "Pendiente de confirmar el alcance para sumar el presupuesto.";
+            case STALE_PLAN -> "Plano desactualizado. Presupuesto histórico.";
+        };
+        document.add(new Paragraph(status).setBold());
     }
 
     private void addHeader(Document document) {

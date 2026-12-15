@@ -199,7 +199,7 @@ export function PreliminaryLayoutPanel({ projectId, revision }: { projectId: num
             onClick={() => setBudgetId(budgetId === entry.id ? null : entry.id)}>
             Presupuesto preliminar de la alternativa #{entry.id}
           </button>
-          {budgetId === entry.id && <PreliminaryStructuralBudget path={selectionsPath} selectionId={entry.id}
+          {budgetId === entry.id && <PreliminaryStructuralBudget projectId={projectId} path={selectionsPath} selectionId={entry.id}
             stale={entry.stale || revision.stale} />}
 
         </li>)}

@@ -262,7 +262,7 @@ Avance parcial: [alternativas geométricas y selección guardada por captura](..
 
 **Resultado:** cotizar la alternativa seleccionada con trazabilidad al plano, la propuesta y las tarifas de esa versión.
 
-Avance parcial: [presupuesto preliminar por alternativa](../BP-017.md) con cantidades geométricas, tarifas declaradas, historial y PDF. Sigue pendiente conciliar estas partidas con la cotización comercial.
+Avance parcial: [presupuesto preliminar por alternativa](../BP-017.md) con cantidades geométricas, tarifas declaradas, historial y PDF. Permite vincular un presupuesto a la cotización y sumar sus partidas revisadas para planeación. Siguen pendientes la conciliación automática y la asignación a espacios.
 
 - En el anteproyecto, calcular las cantidades y los costos que permita la información declarada. Identificar partidas pendientes, supuestos, exclusiones, materiales sin precio y resultados desactualizados. El acero que requiera despiece queda pendiente mientras falte el detalle.
 - En pantalla y en el PDF, mostrar **Estimación preliminar para presupuesto. Requiere revisión estructural antes de construir.** Vincular la cotización a la versión del anteproyecto. Seleccionarla o cotizarla mantiene su estado preliminar.
