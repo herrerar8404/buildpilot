@@ -13,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -35,29 +38,37 @@ public class QuotationStructuralEstimateService {
     }
 
     public record Change(@Positive Long estimateId, @Positive Long expectedEstimateId, boolean confirmSeparateScope,
-            @Size(max = 64) String basis) {}
-
-    public record Candidate(PreliminaryStructuralEstimateService.Estimate estimate, Long expectedEstimateId, String basis) {}
-
-    public enum Status { INCLUDED, NO_RATES, REVIEW_SCOPE, STALE_PLAN }
-
-    public record Summary(PreliminaryStructuralEstimateService.Estimate estimate, Status status, BigDecimal planningTotal) {
-        public Summary forRestoredScope() {
-            return new Summary(estimate, status == Status.STALE_PLAN ? status : Status.REVIEW_SCOPE, null);
+            @Size(max = 64) String basis, @Size(max = 100) List<Integer> excludedLines) {
+        public Change(Long estimateId, Long expectedEstimateId, boolean confirmSeparateScope, String basis) {
+            this(estimateId, expectedEstimateId, confirmSeparateScope, basis, null);
         }
     }
 
-    private record Attachment(Long estimateId, Long revisionId, Long selectionId, String reviewedBasis) {}
+    public record Candidate(PreliminaryStructuralEstimateService.Estimate estimate, Long expectedEstimateId, String basis, List<Integer> excludedLines) {}
+
+    public enum Status { INCLUDED, NO_RATES, COMMERCIAL_ONLY, REVIEW_SCOPE, STALE_PLAN }
+
+    public record Summary(PreliminaryStructuralEstimateService.Estimate estimate, Status status, BigDecimal planningTotal,
+                          List<Integer> excludedLines) {
+        public Summary {
+            excludedLines = excludedLines == null ? List.of() : List.copyOf(excludedLines);
+        }
+        public Summary forRestoredScope() {
+            return new Summary(estimate, status == Status.STALE_PLAN ? status : Status.REVIEW_SCOPE, null, excludedLines);
+        }
+    }
+
+    private record Attachment(Long estimateId, Long revisionId, Long selectionId, String reviewedBasis, List<Integer> excludedLines) {}
 
     private Attachment attachment(Long quoteId) {
         return sql.query("""
-                SELECT e.id, s.structural_revision_id, s.id AS selection_id, a.reviewed_basis
+                SELECT e.id, s.structural_revision_id, s.id AS selection_id, a.reviewed_basis, array_to_string(a.excluded_lines, ',') AS excluded_lines
                 FROM quotation_structural_estimates a
                 JOIN preliminary_structural_estimates e ON e.id = a.estimate_id
                 JOIN preliminary_layout_selections s ON s.id = e.selection_id
                 WHERE a.quotation_id = ?
                 """, (row, index) -> new Attachment(row.getLong("id"), row.getLong("structural_revision_id"),
-                row.getLong("selection_id"), row.getString("reviewed_basis")), quoteId).stream().findFirst().orElse(null);
+                row.getLong("selection_id"), row.getString("reviewed_basis"), decode(row.getString("excluded_lines"))), quoteId).stream().findFirst().orElse(null);
     }
 
     public QuotationResponseDto present(Long projectId, QuotationResponseDto quote) {
@@ -70,17 +81,26 @@ public class QuotationStructuralEstimateService {
         if (estimate.stale()) {
             status = Status.STALE_PLAN;
         } else if (Objects.equals(linked.reviewedBasis(), basis(projectId, quote))) {
-            status = estimate.snapshot().subtotal() == null ? Status.NO_RATES : Status.INCLUDED;
-            if (status == Status.INCLUDED) total = quote.getTotalCost().add(estimate.snapshot().subtotal());
+            var lines = estimate.snapshot().lines();
+            if (linked.excludedLines().size() == lines.size()) {
+                status = Status.COMMERCIAL_ONLY;
+                total = quote.getTotalCost();
+            } else {
+                var priced = IntStream.range(0, lines.size()).filter(i -> !linked.excludedLines().contains(i))
+                        .mapToObj(i -> lines.get(i).subtotal()).filter(Objects::nonNull).reduce(BigDecimal::add);
+                status = priced.isEmpty() ? Status.NO_RATES : Status.INCLUDED;
+                if (priced.isPresent()) total = quote.getTotalCost().add(priced.orElseThrow());
+            }
         }
-        quote.setStructuralEstimate(new Summary(estimate, status, total));
+        quote.setStructuralEstimate(new Summary(estimate, status, total, linked.excludedLines()));
         return quote;
     }
 
     public Candidate candidate(Long projectId, Long estimateId, QuotationResponseDto quote) {
         var current = quote.getStructuralEstimate();
         return new Candidate(requireCurrentEstimate(projectId, estimateId),
-                current == null ? null : current.estimate().id(), basis(projectId, quote));
+                current == null ? null : current.estimate().id(), reviewToken(basis(projectId, quote), current),
+                current == null || !Objects.equals(current.estimate().id(), estimateId) ? List.of() : current.excludedLines());
     }
 
     @Transactional
@@ -97,17 +117,30 @@ public class QuotationStructuralEstimateService {
             return quote;
         }
         if (!change.confirmSeparateScope()) {
-            throw new StructuralConflictException("Confirma que las partidas estructurales quedan fuera del alcance comercial cotizado.");
+            throw new StructuralConflictException("Confirma que las partidas sin marcar no están ya contempladas en la cotización.");
         }
-        requireCurrentEstimate(projectId, change.estimateId());
+        var estimate = requireCurrentEstimate(projectId, change.estimateId());
+        var excluded = change.excludedLines();
+        // Older clients reconfirm the existing selection rather than accidentally dropping exclusions.
+        if (excluded == null) {
+            excluded = current != null && Objects.equals(current.estimate().id(), change.estimateId())
+                    ? current.excludedLines() : List.of();
+        }
+        int count = estimate.snapshot().lines().size();
+        if (excluded.stream().anyMatch(i -> i == null || i < 0 || i >= count)) {
+            throw new StructuralConflictException("Una partida excluida no pertenece a este presupuesto.");
+        }
+        String storedLines = excluded.stream().distinct().sorted().map(String::valueOf).collect(Collectors.joining(","));
         String currentBasis = basis(projectId, quote);
-        if (!Objects.equals(change.basis(), currentBasis)) {
-            throw new StructuralConflictException("Cambió el alcance comercial. Vuelve a revisar la integración.");
+        if (!Objects.equals(change.basis(), reviewToken(currentBasis, current))) {
+            throw new StructuralConflictException("Cambió el alcance comercial o la selección de partidas. Vuelve a revisar la integración.");
         }
         sql.update("""
-                INSERT INTO quotation_structural_estimates(quotation_id, estimate_id, reviewed_basis) VALUES (?, ?, ?)
-                ON CONFLICT (quotation_id) DO UPDATE SET estimate_id = EXCLUDED.estimate_id, reviewed_basis = EXCLUDED.reviewed_basis
-                """, quote.getId(), change.estimateId(), currentBasis);
+                INSERT INTO quotation_structural_estimates(quotation_id, estimate_id, reviewed_basis, excluded_lines)
+                VALUES (?, ?, ?, string_to_array(?, ',')::integer[])
+                ON CONFLICT (quotation_id) DO UPDATE SET estimate_id = EXCLUDED.estimate_id,
+                    reviewed_basis = EXCLUDED.reviewed_basis, excluded_lines = EXCLUDED.excluded_lines
+                """, quote.getId(), change.estimateId(), currentBasis, storedLines);
         return present(projectId, quote);
     }
 
@@ -119,13 +152,23 @@ public class QuotationStructuralEstimateService {
                 JOIN structural_revisions r ON r.id = s.structural_revision_id
                 WHERE e.id = ? AND r.project_id = ?
                 """, (row, index) -> new Attachment(estimateId, row.getLong("structural_revision_id"),
-                row.getLong("selection_id"), null), estimateId, projectId).stream().findFirst()
+                row.getLong("selection_id"), null, List.of()), estimateId, projectId).stream().findFirst()
                 .orElseThrow(() -> new StructuralConflictException("El presupuesto no pertenece a este proyecto."));
         var estimate = estimates.get(projectId, source.revisionId(), source.selectionId(), source.estimateId());
         if (estimate.stale()) {
             throw new StructuralConflictException("El presupuesto estructural usa un plano desactualizado.");
         }
         return estimate;
+    }
+
+    private String reviewToken(String scope, Summary current) {
+        return StructuralRevisionService.hash(revisions.canonical(Arrays.asList(scope,
+                current == null ? null : current.estimate().id(), current == null ? List.of() : current.excludedLines())));
+    }
+
+    private static List<Integer> decode(String indexes) {
+        return indexes == null || indexes.isEmpty() ? List.of()
+                : Arrays.stream(indexes.split(",")).map(Integer::valueOf).toList();
     }
 
     private String basis(Long projectId, QuotationResponseDto quote) {

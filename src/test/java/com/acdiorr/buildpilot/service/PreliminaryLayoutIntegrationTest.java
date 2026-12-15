@@ -223,6 +223,47 @@ class PreliminaryLayoutIntegrationTest {
                 null, estimate.id(), false, null), quotes::getByProject).getStructuralEstimate());
     }
 
+    @Test
+    void subtractsOnlyReviewedOverlapFromPlanningAndNeverChangesTheCommercialCharge() throws IOException {
+        wall(rooms.createRoom(project, room(ground)).getId(), 1, List.of());
+        Long revision = capture(1, SystemType.RC1);
+        var rule = layouts.preview(project, revision, List.of()).rule();
+        var selection = selections.save(project, revision, new Request(Direction.X, rule, List.of()));
+        var estimate = estimates.create(project, revision, selection.id(),
+                new PreliminaryStructuralEstimateService.Request(new Rate(d("100"), "Columnas"),
+                        new Rate(d("125"), "Trabes")));
+        var draft = quotes.createQuotation(project, commercial("900"));
+        var candidate = structuralQuotes.candidate(project, estimate.id(), draft);
+        assertThrows(StructuralConflictException.class, () -> structuralQuotes.change(project,
+                new QuotationStructuralEstimateService.Change(estimate.id(), null, true, candidate.basis(), List.of(2)),
+                quotes::getByProject));
+        var partial = structuralQuotes.change(project, new QuotationStructuralEstimateService.Change(
+                estimate.id(), null, true, candidate.basis(), List.of(0)), quotes::getByProject);
+        assertEquals(0, d("900").compareTo(partial.getTotalCost()));
+        assertEquals(0, d("1400").compareTo(partial.getStructuralEstimate().planningTotal()));
+        assertEquals(List.of(0), quotes.getByProject(project).getStructuralEstimate().excludedLines());
+        try (var document = new PdfDocument(new PdfReader(new ByteArrayInputStream(quotePdf.generateQuotationPdf(project))))) {
+            var text = new StringBuilder();
+            for (int page = 1; page <= document.getNumberOfPages(); page++) {
+                text.append(PdfTextExtractor.getTextFromPage(document.getPage(page))).append(' ');
+            }
+            assertTrue(text.toString().replaceAll("\\s+", " ").contains("Ya contemplada en la cotización; no se suma."));
+        }
+        var reviewed = structuralQuotes.candidate(project, estimate.id(), partial);
+        assertEquals(List.of(0), reviewed.excludedLines());
+        var all = structuralQuotes.change(project, new QuotationStructuralEstimateService.Change(
+                estimate.id(), estimate.id(), true, reviewed.basis(), List.of(0, 1)), quotes::getByProject);
+        assertEquals(QuotationStructuralEstimateService.Status.COMMERCIAL_ONLY, all.getStructuralEstimate().status());
+        assertEquals(0, d("900").compareTo(all.getStructuralEstimate().planningTotal()));
+        assertThrows(StructuralConflictException.class, () -> structuralQuotes.change(project,
+                new QuotationStructuralEstimateService.Change(estimate.id(), estimate.id(), true, reviewed.basis(), List.of()),
+                quotes::getByProject));
+        var changed = quotes.updateQuotation(draft.getId(), commercial("1100"));
+        assertEquals(QuotationStructuralEstimateService.Status.REVIEW_SCOPE, changed.getStructuralEstimate().status());
+        assertNull(changed.getStructuralEstimate().planningTotal());
+        assertEquals(List.of(0, 1), changed.getStructuralEstimate().excludedLines());
+    }
+
     private QuotationRequestDto commercial(String labor) {
         return QuotationRequestDto.builder().laborCost(d(labor)).indirectCost(d("0")).profitMargin(d("0")).build();
     }

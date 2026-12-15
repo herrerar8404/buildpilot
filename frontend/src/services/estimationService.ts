@@ -97,7 +97,8 @@ export interface QuotationStructuralEstimate {
       lines: { label: string; quantity: number; unit: string; subtotal: number | null }[];
     };
   };
-  status: "INCLUDED" | "NO_RATES" | "REVIEW_SCOPE" | "STALE_PLAN";
+  status: "INCLUDED" | "NO_RATES" | "COMMERCIAL_ONLY" | "REVIEW_SCOPE" | "STALE_PLAN";
+  excludedLines?: number[];
   planningTotal: number | null;
 }
 export interface Quotation {
