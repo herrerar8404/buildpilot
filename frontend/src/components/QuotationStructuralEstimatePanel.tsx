@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type Quotation, type QuotationStructuralEstimate } from "../services/estimationService";
 
-type Candidate = { estimate: QuotationStructuralEstimate["estimate"]; expectedEstimateId: number | null; basis: string; excludedLines?: number[] };
+type Candidate = { estimate: QuotationStructuralEstimate["estimate"]; expectedEstimateId: number | null; basis: string; excludedLines?: number[]; commercialTotal: number };
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 const button = "rounded border border-slate-300 px-3 py-2 text-sm disabled:opacity-50";
 const statusText = {
@@ -63,6 +63,11 @@ export function QuotationStructuralEstimatePanel({ projectId, estimateId, value,
 
   if (!value && toReview === null) return null;
   const estimate = value?.estimate;
+  const remaining = candidate?.estimate.snapshot.lines.filter((_, index) => !excluded.includes(index)) ?? [];
+  const priced = remaining.flatMap(line => line.subtotal === null ? [] : [line.subtotal]);
+  const preview = candidate && (!remaining.length || priced.length)
+    ? (Math.round(candidate.commercialTotal * 100) + priced.reduce((cents, part) => cents + Math.round(part * 100), 0)) / 100
+    : null;
   return <section aria-label="Estructura en la cotización" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
     <h3 className="font-semibold">Presupuesto estructural preliminar</h3>
     {estimate && value && <>
@@ -97,6 +102,13 @@ export function QuotationStructuralEstimatePanel({ projectId, estimateId, value,
           {line.label} · {line.quantity} {line.unit} · {line.subtotal === null ? "Tarifa pendiente" : money.format(line.subtotal)}
         </label>)}
       </fieldset>
+      <section aria-label="Vista previa de planeación" aria-live="polite" className="rounded border bg-white p-2 text-sm">
+        <p className="font-semibold">Vista previa (sin guardar)</p>
+        <p>Cotización comercial: {money.format(candidate.commercialTotal)} MXN</p>
+        <p>{preview === null ? "Total de planeación pendiente de tarifas." : `Total de planeación: ${money.format(preview)} MXN`}</p>
+        {remaining.some(line => line.subtotal === null) && <p>Sin tarifa: {remaining.filter(line => line.subtotal === null).map(line => line.label).join("; ")}.</p>}
+        <p>La vista previa no cambia el importe comercial ni el presupuesto vinculado.</p>
+      </section>
       {value && value.estimate.id !== candidate.estimate.id && <p>Se reemplazará el vínculo al presupuesto #{value.estimate.id}.</p>}
       <label className="flex items-start gap-2"><input type="checkbox" checked={confirmed}
         onChange={e => setConfirmed(e.target.checked)} />

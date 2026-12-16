@@ -62,6 +62,11 @@ test("compares preliminary axes and preserves a protected room", async ({ page, 
   await budget.getByRole("link", { name: "Revisar en cotización comercial" }).click();
   const integration = page.getByRole("region", { name: "Estructura en la cotización" });
   await integration.getByRole("button", { name: /Revisar presupuesto estructural/ }).click();
+  const preview = integration.getByRole("region", { name: "Vista previa de planeación" });
+  await expect(preview.getByText(/Cotización comercial:/)).toContainText("900");
+  await expect(preview.getByText(/Total de planeación:/)).toContainText("1,400");
+  await expect(preview.getByText(/Sin tarifa: Ejes de columna/)).toBeVisible();
+  await expect(integration.getByText(/Total preliminar de planeación:/)).toHaveCount(0);
   await integration.getByRole("checkbox", { name: /Confirmo que revisé el alcance/ }).check();
   await integration.getByRole("button", { name: "Vincular al total de planeación" }).click();
   await expect(integration.getByText(/Total preliminar de planeación/)).toContainText("1,400");
@@ -71,6 +76,12 @@ test("compares preliminary axes and preserves a protected room", async ({ page, 
 
   await integration.getByRole("button", { name: /Revisar presupuesto estructural/ }).click();
   await integration.getByRole("checkbox", { name: /Ejes de trabe/ }).check();
+  await expect(preview.getByText("Total de planeación pendiente de tarifas.")).toBeVisible();
+  await expect(integration.getByText(/Total preliminar de planeación:/)).toContainText("1,400");
+  await integration.getByRole("checkbox", { name: /Ejes de columna/ }).check();
+  await expect(preview.getByText(/Total de planeación:/)).toContainText("900");
+  await expect(preview.getByText(/Sin tarifa:/)).toHaveCount(0);
+  await integration.getByRole("checkbox", { name: /Ejes de columna/ }).uncheck();
   await integration.getByRole("checkbox", { name: /Confirmo que revisé el alcance/ }).check();
   await integration.getByRole("button", { name: "Vincular al total de planeación" }).click();
   await expect(integration.getByText("Pendiente de tarifas estructurales.")).toBeVisible();
