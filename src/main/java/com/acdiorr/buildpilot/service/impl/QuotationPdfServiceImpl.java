@@ -79,16 +79,20 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
         document.add(new Paragraph("Presupuesto estructural preliminar #" + estimate.id()).setBold());
         document.add(new Paragraph(estimate.snapshot().notice()));
         document.add(new Paragraph("Alternativa #" + estimate.selectionId() + " · Captura v" + estimate.revisionNumber()));
-        for (var line : estimate.snapshot().lines()) {
+        var lines = estimate.snapshot().lines();
+        for (int index = 0; index < lines.size(); index++) {
+            var line = lines.get(index);
             var amount = line.subtotal() == null ? "tarifa pendiente" : line.subtotal().toPlainString() + " MXN";
             var source = line.rate() == null ? "" : " · " + line.rate().source();
             document.add(new Paragraph(line.label() + " · " + line.quantity().toPlainString() + " "
-                    + line.unit() + " · " + amount + source));
+                    + line.unit() + " · " + amount + source
+                    + (attached.excludedLines().contains(index) ? " · Ya contemplada en la cotización; no se suma." : "")));
         }
         for (String item : estimate.snapshot().pending()) document.add(new Paragraph(item).setFontSize(10));
         String status = switch (attached.status()) {
             case INCLUDED -> "Total preliminar de planeación (cotización comercial + partidas estructurales con tarifa): "
                     + attached.planningTotal().toPlainString() + " MXN";
+            case COMMERCIAL_ONLY -> "Las partidas del anteproyecto ya están contempladas; no hay un importe adicional.";
             case NO_RATES -> "Pendiente de tarifas estructurales.";
             case REVIEW_SCOPE -> "Pendiente de confirmar el alcance para sumar el presupuesto.";
             case STALE_PLAN -> "Plano desactualizado. Presupuesto histórico.";

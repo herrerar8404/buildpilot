@@ -62,11 +62,20 @@ test("compares preliminary axes and preserves a protected room", async ({ page, 
   await budget.getByRole("link", { name: "Revisar en cotización comercial" }).click();
   const integration = page.getByRole("region", { name: "Estructura en la cotización" });
   await integration.getByRole("button", { name: /Revisar presupuesto estructural/ }).click();
-  await integration.getByRole("checkbox", { name: /Confirmo que estas partidas/ }).check();
+  await integration.getByRole("checkbox", { name: /Confirmo que revisé el alcance/ }).check();
   await integration.getByRole("button", { name: "Vincular al total de planeación" }).click();
   await expect(integration.getByText(/Total preliminar de planeación/)).toContainText("1,400");
   await expect(integration.getByRole("list", { name: "Partidas del presupuesto vinculado" }).getByRole("listitem").filter({ hasText: "Ejes de columna" })).toContainText("Tarifa pendiente");
   await page.reload();
   await expect(integration.getByText(/Total preliminar de planeación/)).toContainText("1,400");
+
+  await integration.getByRole("button", { name: /Revisar presupuesto estructural/ }).click();
+  await integration.getByRole("checkbox", { name: /Ejes de trabe/ }).check();
+  await integration.getByRole("checkbox", { name: /Confirmo que revisé el alcance/ }).check();
+  await integration.getByRole("button", { name: "Vincular al total de planeación" }).click();
+  await expect(integration.getByText("Pendiente de tarifas estructurales.")).toBeVisible();
+  await expect(integration.getByText(/Total preliminar de planeación:/)).toHaveCount(0);
+  await page.reload();
+  await expect(integration.getByRole("listitem").filter({ hasText: "Ejes de trabe" })).toContainText("Ya contemplada; no se suma");
 
 });
