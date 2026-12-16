@@ -44,7 +44,8 @@ public class QuotationStructuralEstimateService {
         }
     }
 
-    public record Candidate(PreliminaryStructuralEstimateService.Estimate estimate, Long expectedEstimateId, String basis, List<Integer> excludedLines) {}
+    public record Candidate(PreliminaryStructuralEstimateService.Estimate estimate, Long expectedEstimateId, String basis,
+                            List<Integer> excludedLines, BigDecimal commercialTotal) {}
 
     public enum Status { INCLUDED, NO_RATES, COMMERCIAL_ONLY, REVIEW_SCOPE, STALE_PLAN }
 
@@ -100,7 +101,8 @@ public class QuotationStructuralEstimateService {
         var current = quote.getStructuralEstimate();
         return new Candidate(requireCurrentEstimate(projectId, estimateId),
                 current == null ? null : current.estimate().id(), reviewToken(basis(projectId, quote), current),
-                current == null || !Objects.equals(current.estimate().id(), estimateId) ? List.of() : current.excludedLines());
+                current == null || !Objects.equals(current.estimate().id(), estimateId) ? List.of() : current.excludedLines(),
+                quote.getTotalCost());
     }
 
     @Transactional
