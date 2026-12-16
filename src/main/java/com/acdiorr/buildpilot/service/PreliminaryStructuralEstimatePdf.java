@@ -41,6 +41,13 @@ public final class PreliminaryStructuralEstimatePdf {
             }
             document.add(table);
             document.add(new Paragraph("Subtotal de partidas con tarifa (MXN): " + decimal(snapshot.subtotal())).setBold());
+            if (!snapshot.beamAllocations().isEmpty()) {
+                document.add(new Paragraph("Longitud de trabes por espacio responsable").setBold());
+                for (var row : snapshot.beamAllocations()) {
+                    document.add(new Paragraph(row.location() + ": " + decimal(row.metres()) + " m"));
+                }
+                document.add(new Paragraph("Los ejes de columna y los importes se presentan a nivel de proyecto."));
+            }
             for (String item : snapshot.pending()) document.add(new Paragraph(item));
         } finally {
             document.close();
