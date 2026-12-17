@@ -13,9 +13,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class PreliminaryBeamAllocationTest {
     @Test
     void reconcilesRoundedAmountsIncludingUnassignedScope() {
-        var a = new BeamAllocation(1L, 2L, new BigDecimal("0.505"), List.of(10L), null);
-        var b = new BeamAllocation(null, null, new BigDecimal("0.505"), List.of(11L), null);
+        var a = new BeamAllocation(1L, 2L, new BigDecimal("0.505"), List.of(10L), null, null, null);
+        var b = new BeamAllocation(null, null, new BigDecimal("0.505"), List.of(11L), null, null, null);
         var rows = List.of(a, b);
+        assertEquals("Espacio #2 · Nivel #1", a.location());
+        assertEquals("Proyecto (sin espacio asignado)", b.location());
         var priced = PreliminaryStructuralEstimateService.priceBeamAllocations(
                 rows, new Rate(new BigDecimal("1.00"), "Prueba"));
         assertEquals(new BigDecimal("0.51"), priced.get(0).amount());

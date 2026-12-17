@@ -52,8 +52,14 @@ public class StructuralRevisionService {
   var latest=revisions.findFirstByProjectIdOrderByRevisionNumberDesc(projectId);
   long last=latest.map(StructuralRevision::getRevisionNumber).orElse(0L);
   if(request.expectedRevision()==null || request.expectedRevision()!=last)throw new StructuralConflictException("La versión cambió. Recarga los datos antes de guardar; no se sobrescribe otra captura.");
-  Map<String,Object> arch=architecture(projectId);validate(request,arch);
+  var plan=floorPlan.getFloorPlan(projectId);
+  Map<String,Object> arch=architecture(plan);validate(request,arch);
   Map<String,Object> context=new TreeMap<>();context.put("candidateEngine",Map.of("name","OpenSeesPy","packageVersion","3.8.0.0","state","CANDIDATE_NOT_EXECUTED"));context.put("projectNormativeContext",normative.snapshot(projectId));context.put("normativeProfile",normative.context(projectId).current().profile());context.put("methodRevision",null);context.put("approvedCapabilities",List.of());
+  var roomNames=new TreeMap<String,String>();
+  plan.getRooms().forEach(room->{if(room.getName()!=null && !room.getName().isBlank())roomNames.put(room.getId().toString(),room.getName());});
+  var levelNames=new TreeMap<String,String>();
+  plan.getLevels().forEach(level->{if(level.name()!=null && !level.name().isBlank())levelNames.put(level.id().toString(),level.name());});
+  context.put("planLabels",Map.of("rooms",roomNames,"levels",levelNames));
   String inputs=canonical(request),geometry=canonical(arch),contextJson=canonical(context),ih=hash(inputs),ah=hash(geometry);
   var saved=revisions.saveAndFlush(StructuralRevision.builder().project(p).revisionNumber(last+1).architectureEpoch(p.getStructuralEpoch()).schemaVersion(1)
    .ownerIdentity(request.ownerIdentity().trim()).inputJson(inputs).architectureJson(geometry).contextJson(contextJson).inputHash(ih).architectureHash(ah)
@@ -62,7 +68,10 @@ public class StructuralRevisionService {
  }
  public StructuralRevision find(Long projectId,Long id){return revisions.findByIdAndProjectId(id,projectId).orElseThrow(()->new StructuralConflictException("La versión estructural no pertenece al proyecto."));}
  public Map<String,Object> architecture(Long projectId){
-  Map<String,Object> data=json.convertValue(floorPlan.getFloorPlan(projectId),new TypeReference<Map<String,Object>>(){});
+  return architecture(floorPlan.getFloorPlan(projectId));
+ }
+ private Map<String,Object> architecture(FloorPlanResponseDto plan){
+  Map<String,Object> data=json.convertValue(plan,new TypeReference<Map<String,Object>>(){});
   data.remove("validation");data.remove("selectedLevelId");data.remove("projectName");
   return removePresentation(data);
  }

@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
 
 @Service
@@ -42,9 +43,11 @@ public class PreliminaryStructuralEstimateService {
 
     public record Line(String label, String unit, BigDecimal quantity, Rate rate, BigDecimal subtotal) {}
 
-    public record BeamAllocation(Long levelId, Long roomId, BigDecimal metres, List<Long> wallIds, BigDecimal amount) {
+    public record BeamAllocation(Long levelId, Long roomId, BigDecimal metres, List<Long> wallIds, BigDecimal amount, String roomName, String levelName) {
         public String location() {
-            return roomId == null ? "Proyecto (sin espacio asignado)" : "Espacio #" + roomId + " · Nivel #" + levelId;
+            if (roomId == null) return "Proyecto (sin espacio asignado)";
+            return (roomName == null ? "Espacio #" + roomId : roomName)
+                    + " · " + (levelName == null ? "Nivel #" + levelId : levelName);
         }
     }
 
@@ -82,8 +85,9 @@ public class PreliminaryStructuralEstimateService {
         }
 
         var alternative = selection.snapshot().alternative();
-        var plan = json.convertValue(revisions.get(projectId, revisionId).architecture(), FloorPlanResponseDto.class);
-        var allocations = allocateBeams(alternative.beamAxes(), plan);
+        var revision = revisions.get(projectId, revisionId);
+        var plan = json.convertValue(revision.architecture(), FloorPlanResponseDto.class);
+        var allocations = allocateBeams(alternative.beamAxes(), plan, revision.analysisContext().get("planLabels"));
         var length = allocations.stream().map(BeamAllocation::metres).reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(4, RoundingMode.UNNECESSARY);
         var lines = List.of(
@@ -114,7 +118,7 @@ public class PreliminaryStructuralEstimateService {
     private record WallKey(Long levelId, Long wallId) {}
     private record Segment(Long wallId, BigDecimal length) {}
 
-    private List<BeamAllocation> allocateBeams(List<Beam> beams, FloorPlanResponseDto plan) {
+    private List<BeamAllocation> allocateBeams(List<Beam> beams, FloorPlanResponseDto plan, Object labels) {
         var owners = new java.util.HashMap<WallKey, Location>();
         if (plan.getRooms() != null) for (var room : plan.getRooms()) {
             if (room.getWalls() == null || room.getLevelId() == null) continue;
@@ -148,10 +152,17 @@ public class PreliminaryStructuralEstimateService {
             var next = accumulated.setScale(4, RoundingMode.HALF_UP);
             var location = group.getKey();
             result.add(new BeamAllocation(location.levelId(), location.roomId(), next.subtract(rounded),
-                    segments.stream().map(Segment::wallId).distinct().sorted().toList(), null));
+                    segments.stream().map(Segment::wallId).distinct().sorted().toList(), null,
+                    label(labels, "rooms", location.roomId()), label(labels, "levels", location.levelId())));
             rounded = next;
         }
         return result;
+    }
+
+    private static String label(Object labels, String group, Long id) {
+        if (id != null && labels instanceof Map<?, ?> byGroup && byGroup.get(group) instanceof Map<?, ?> names
+                && names.get(id.toString()) instanceof String name && !name.isBlank()) return name;
+        return null;
     }
 
     static List<BeamAllocation> priceBeamAllocations(List<BeamAllocation> rows, Rate rate) {
@@ -164,7 +175,7 @@ public class PreliminaryStructuralEstimateService {
             metres = metres.add(row.metres());
             var current = metres.multiply(rate.amount()).setScale(2, RoundingMode.HALF_UP);
             priced.add(new BeamAllocation(row.levelId(), row.roomId(), row.metres(), row.wallIds(),
-                    current.subtract(previous)));
+                    current.subtract(previous), row.roomName(), row.levelName()));
             previous = current;
         }
         return priced;
