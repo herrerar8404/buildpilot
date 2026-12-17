@@ -51,6 +51,8 @@ test("compares preliminary axes and preserves a protected room", async ({ page, 
   await budget.getByRole("button", { name: "Guardar presupuesto preliminar" }).click();
   await expect(budget.getByRole("row", { name: /Ejes de columna/ })).toContainText("Pendiente");
   await expect(budget.getByText(/Subtotal de partidas con tarifa/)).toContainText("500");
+  await expect(budget.getByRole("region", { name: "Longitud de trabes por espacio responsable" }))
+    .toContainText(new RegExp(`Espacio #${room.id} · Nivel #\\d+: 4 m`));
   const download = page.waitForEvent("download");
   await budget.getByRole("button", { name: "Descargar presupuesto preliminar PDF" }).click();
   expect((await download).suggestedFilename()).toMatch(/^presupuesto-preliminar-\d+\.pdf$/);

@@ -1,5 +1,6 @@
 package com.acdiorr.buildpilot.service;
 
+import com.acdiorr.buildpilot.dto.FloorPlanResponseDto;
 import com.acdiorr.buildpilot.exception.ProjectNotFoundException;
 import com.acdiorr.buildpilot.exception.StructuralConflictException;
 import com.acdiorr.buildpilot.repository.ProjectRepository;
@@ -16,12 +17,14 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
 import java.math.RoundingMode;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.TreeMap;
 
 @Service
 @RequiredArgsConstructor
@@ -39,8 +42,18 @@ public class PreliminaryStructuralEstimateService {
 
     public record Line(String label, String unit, BigDecimal quantity, Rate rate, BigDecimal subtotal) {}
 
+    public record BeamAllocation(Long levelId, Long roomId, BigDecimal metres, List<Long> wallIds) {
+        public String location() {
+            return roomId == null ? "Proyecto (sin espacio asignado)" : "Espacio #" + roomId + " · Nivel #" + levelId;
+        }
+    }
+
     public record Snapshot(String rule, String notice, String currency, List<Line> lines, BigDecimal subtotal,
-            List<String> pending) {}
+            List<String> pending, List<BeamAllocation> beamAllocations) {
+        public Snapshot {
+            beamAllocations = beamAllocations == null ? List.of() : List.copyOf(beamAllocations);
+        }
+    }
 
     public record Estimate(long id, long selectionId, long revisionNumber, String selectionHash, String snapshotHash,
             Instant createdAt, boolean stale, Snapshot snapshot) {}
@@ -69,8 +82,10 @@ public class PreliminaryStructuralEstimateService {
         }
 
         var alternative = selection.snapshot().alternative();
-        var length = alternative.beamAxes().stream().map(this::beamLength).reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(4, RoundingMode.HALF_UP);
+        var plan = json.convertValue(revisions.get(projectId, revisionId).architecture(), FloorPlanResponseDto.class);
+        var allocations = allocateBeams(alternative.beamAxes(), plan);
+        var length = allocations.stream().map(BeamAllocation::metres).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(4, RoundingMode.UNNECESSARY);
         var lines = List.of(
                 line("Ejes de columna (todas las plantas)", "eje", BigDecimal.valueOf(alternative.columnAxes().size()), request.columnRate()),
                 line("Ejes de trabe (longitud en planta)", "m", length, request.beamRate()));
@@ -78,7 +93,7 @@ public class PreliminaryStructuralEstimateService {
         var snapshot = new Snapshot("geometry-unit-rates-v1", selection.snapshot().notice(), "MXN", lines, subtotal,
                 List.of("Quedan por definir secciones, volumen de concreto y despiece de acero.",
                         "Apoyos, cimentación, losas, conexiones e impuestos quedan fuera del subtotal.",
-                        "Las tarifas registradas corresponden al alcance indicado por su fuente."));
+                        "Las tarifas registradas corresponden al alcance indicado por su fuente."), allocations);
         String data = revisions.canonical(snapshot);
         String hash = StructuralRevisionService.hash(selection.selectionHash() + ":preliminary-estimate-1:" + data);
         sql.update("""
@@ -95,12 +110,48 @@ public class PreliminaryStructuralEstimateService {
                 normalized == null ? null : quantity.multiply(normalized.amount()).setScale(2, RoundingMode.HALF_UP));
     }
 
-    private BigDecimal beamLength(Beam beam) {
-        var axis = beam.axis();
-        var dx = axis.end().x().subtract(axis.start().x());
-        var dy = axis.end().y().subtract(axis.start().y());
-        return dx.multiply(dx).add(dy.multiply(dy)).sqrt(MathContext.DECIMAL128)
-                .multiply(BigDecimal.valueOf(beam.sourceWalls().size()));
+    private record Location(Long levelId, Long roomId) {}
+    private record WallKey(Long levelId, Long wallId) {}
+    private record Segment(Long wallId, BigDecimal length) {}
+
+    private List<BeamAllocation> allocateBeams(List<Beam> beams, FloorPlanResponseDto plan) {
+        var owners = new java.util.HashMap<WallKey, Location>();
+        if (plan.getRooms() != null) for (var room : plan.getRooms()) {
+            if (room.getWalls() == null || room.getLevelId() == null) continue;
+            for (var wall : room.getWalls()) {
+                // A shared wall appears twice; only the saved owner is responsible.
+                if (room.getId().equals(wall.ownerRoomId())) {
+                    owners.put(new WallKey(room.getLevelId(), wall.id()), new Location(room.getLevelId(), room.getId()));
+                }
+            }
+        }
+        var fallback = new Location(null, null);
+        var groups = new TreeMap<Location, List<Segment>>(Comparator
+                .comparing(Location::levelId, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(Location::roomId, Comparator.nullsLast(Comparator.naturalOrder())));
+        for (var beam : beams) {
+            var axis = beam.axis();
+            // The selected rule includes only orthogonal axes; coordinate differences are exact.
+            var length = axis.end().x().subtract(axis.start().x()).abs()
+                    .add(axis.end().y().subtract(axis.start().y()).abs());
+            for (var wall : beam.sourceWalls()) {
+                var location = owners.getOrDefault(new WallKey(wall.levelId(), wall.wallId()), fallback);
+                groups.computeIfAbsent(location, ignored -> new ArrayList<>()).add(new Segment(wall.wallId(), length));
+            }
+        }
+        var result = new ArrayList<BeamAllocation>();
+        BigDecimal accumulated = BigDecimal.ZERO;
+        BigDecimal rounded = BigDecimal.ZERO;
+        for (var group : groups.entrySet()) {
+            var segments = group.getValue();
+            accumulated = segments.stream().map(Segment::length).reduce(accumulated, BigDecimal::add);
+            var next = accumulated.setScale(4, RoundingMode.HALF_UP);
+            var location = group.getKey();
+            result.add(new BeamAllocation(location.levelId(), location.roomId(), next.subtract(rounded),
+                    segments.stream().map(Segment::wallId).distinct().sorted().toList()));
+            rounded = next;
+        }
+        return result;
     }
 
     private Estimate read(ResultSet row, Saved selection) throws SQLException {

@@ -143,8 +143,10 @@ class PreliminaryLayoutIntegrationTest {
     @Test
     void pricesOnlyKnownGeometryAndKeepsTheOriginalTariffsAndPdf() throws IOException {
         Long upper = levels.create(project, new ProjectLevelRequestDto("Alta", d("3"), d("3"))).id();
-        wall(rooms.createRoom(project, room(ground)).getId(), 1, List.of());
-        wall(rooms.createRoom(project, room(upper)).getId(), 1, List.of());
+        var lowerRoom = rooms.createRoom(project, room(ground)).getId();
+        var upperRoom = rooms.createRoom(project, room(upper)).getId();
+        var lowerWall = wall(lowerRoom, 1, List.of());
+        var upperWall = wall(upperRoom, 1, List.of());
         Long revision = capture(2, SystemType.RC1);
         var rule = layouts.preview(project, revision, List.of()).rule();
         var chosen = selections.save(project, revision, new Request(Direction.X, rule, List.of()));
@@ -158,6 +160,16 @@ class PreliminaryLayoutIntegrationTest {
         assertNull(partial.snapshot().lines().get(0).subtotal());
         assertEquals(0, d("8").compareTo(partial.snapshot().lines().get(1).quantity()));
         assertEquals(0, d("1002").compareTo(partial.snapshot().subtotal()));
+        var allocation = partial.snapshot().beamAllocations();
+        assertEquals(2, allocation.size());
+        var lower = allocation.stream().filter(row -> lowerRoom.equals(row.roomId())).findFirst().orElseThrow();
+        var higher = allocation.stream().filter(row -> upperRoom.equals(row.roomId())).findFirst().orElseThrow();
+        assertEquals(ground, lower.levelId());
+        assertEquals(upper, higher.levelId());
+        assertEquals(List.of(lowerWall), lower.wallIds());
+        assertEquals(List.of(upperWall), higher.wallIds());
+        assertEquals(0, d("4").compareTo(lower.metres()));
+        assertEquals(0, d("4").compareTo(higher.metres()));
         var fullyPriced = estimates.create(project, revision, chosen.id(),
                 new PreliminaryStructuralEstimateService.Request(new Rate(d("0"), "Cortesía expresa"),
                         new Rate(d("150"), "Proveedor B")));
@@ -177,6 +189,8 @@ class PreliminaryLayoutIntegrationTest {
             assertTrue(contents.contains("Captura desactualizada"));
             assertTrue(contents.contains("Proveedor A"));
             assertTrue(contents.contains("1002"));
+            assertTrue(contents.contains("Espacio #" + lowerRoom));
+            assertTrue(contents.contains("Espacio #" + upperRoom));
         }
     }
 
