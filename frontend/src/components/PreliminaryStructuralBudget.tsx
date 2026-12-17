@@ -15,7 +15,7 @@ type Estimate = {
     subtotal: number | null;
     lines: Line[];
     pending: string[];
-    beamAllocations?: { levelId: number | null; roomId: number | null; metres: number; wallIds: number[] }[];
+    beamAllocations?: { levelId: number | null; roomId: number | null; metres: number; wallIds: number[]; amount?: number | null }[];
   };
 };
 
@@ -127,9 +127,9 @@ export function PreliminaryStructuralBudget({ projectId, path, selectionId, stal
       {!!selected.snapshot.beamAllocations?.length && <section aria-label="Longitud de trabes por espacio responsable" className="text-sm">
         <h6 className="font-semibold">Longitud de trabes por espacio responsable</h6>
         <ul className="list-disc pl-5">{selected.snapshot.beamAllocations.map(row => <li key={row.roomId ?? "project"}>
-          {row.roomId === null ? "Proyecto (sin espacio asignado)" : `Espacio #${row.roomId} · Nivel #${row.levelId}`}: {row.metres} m
+          {row.roomId === null ? "Proyecto (sin espacio asignado)" : `Espacio #${row.roomId} · Nivel #${row.levelId}`}: {row.metres} m{row.amount != null && ` · ${money.format(row.amount)} MXN`}
         </li>)}</ul>
-        <p>Los ejes de columna y los importes se presentan a nivel de proyecto.</p>
+        <p>El desglose no se suma nuevamente. Los ejes de columna se presentan a nivel de proyecto.</p>
       </section>}
       <ul className="list-disc pl-5 text-sm">{selected.snapshot.pending.map(item => <li key={item}>{item}</li>)}</ul>
       {!stale && !selected.stale && <Link className={button}

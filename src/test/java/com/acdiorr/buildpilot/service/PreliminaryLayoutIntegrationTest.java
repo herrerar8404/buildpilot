@@ -170,6 +170,10 @@ class PreliminaryLayoutIntegrationTest {
         assertEquals(List.of(upperWall), higher.wallIds());
         assertEquals(0, d("4").compareTo(lower.metres()));
         assertEquals(0, d("4").compareTo(higher.metres()));
+        assertEquals(d("501.00"), lower.amount());
+        assertEquals(d("501.00"), higher.amount());
+        assertTrue(estimates.create(project, revision, chosen.id(), blank).snapshot().beamAllocations().stream()
+                .allMatch(row -> row.amount() == null));
         var fullyPriced = estimates.create(project, revision, chosen.id(),
                 new PreliminaryStructuralEstimateService.Request(new Rate(d("0"), "Cortesía expresa"),
                         new Rate(d("150"), "Proveedor B")));
@@ -191,6 +195,7 @@ class PreliminaryLayoutIntegrationTest {
             assertTrue(contents.contains("1002"));
             assertTrue(contents.contains("Espacio #" + lowerRoom));
             assertTrue(contents.contains("Espacio #" + upperRoom));
+            assertTrue(contents.contains("501.00 MXN"));
         }
     }
 

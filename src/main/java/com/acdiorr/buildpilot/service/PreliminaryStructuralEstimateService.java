@@ -42,7 +42,7 @@ public class PreliminaryStructuralEstimateService {
 
     public record Line(String label, String unit, BigDecimal quantity, Rate rate, BigDecimal subtotal) {}
 
-    public record BeamAllocation(Long levelId, Long roomId, BigDecimal metres, List<Long> wallIds) {
+    public record BeamAllocation(Long levelId, Long roomId, BigDecimal metres, List<Long> wallIds, BigDecimal amount) {
         public String location() {
             return roomId == null ? "Proyecto (sin espacio asignado)" : "Espacio #" + roomId + " · Nivel #" + levelId;
         }
@@ -93,7 +93,7 @@ public class PreliminaryStructuralEstimateService {
         var snapshot = new Snapshot("geometry-unit-rates-v1", selection.snapshot().notice(), "MXN", lines, subtotal,
                 List.of("Quedan por definir secciones, volumen de concreto y despiece de acero.",
                         "Apoyos, cimentación, losas, conexiones e impuestos quedan fuera del subtotal.",
-                        "Las tarifas registradas corresponden al alcance indicado por su fuente."), allocations);
+                        "Las tarifas registradas corresponden al alcance indicado por su fuente."), priceBeamAllocations(allocations, request.beamRate()));
         String data = revisions.canonical(snapshot);
         String hash = StructuralRevisionService.hash(selection.selectionHash() + ":preliminary-estimate-1:" + data);
         sql.update("""
@@ -148,10 +148,26 @@ public class PreliminaryStructuralEstimateService {
             var next = accumulated.setScale(4, RoundingMode.HALF_UP);
             var location = group.getKey();
             result.add(new BeamAllocation(location.levelId(), location.roomId(), next.subtract(rounded),
-                    segments.stream().map(Segment::wallId).distinct().sorted().toList()));
+                    segments.stream().map(Segment::wallId).distinct().sorted().toList(), null));
             rounded = next;
         }
         return result;
+    }
+
+    static List<BeamAllocation> priceBeamAllocations(List<BeamAllocation> rows, Rate rate) {
+        if (rate == null) return rows;
+        var priced = new ArrayList<BeamAllocation>();
+        BigDecimal metres = BigDecimal.ZERO;
+        BigDecimal previous = BigDecimal.ZERO;
+        // Differences of rounded cumulative amounts reconcile to the aggregate beam line exactly.
+        for (var row : rows) {
+            metres = metres.add(row.metres());
+            var current = metres.multiply(rate.amount()).setScale(2, RoundingMode.HALF_UP);
+            priced.add(new BeamAllocation(row.levelId(), row.roomId(), row.metres(), row.wallIds(),
+                    current.subtract(previous)));
+            previous = current;
+        }
+        return priced;
     }
 
     private Estimate read(ResultSet row, Saved selection) throws SQLException {
