@@ -45,7 +45,7 @@ public final class PreliminaryStructuralEstimatePdf {
                 document.add(new Paragraph("Longitud de trabes por espacio responsable").setBold());
                 for (var row : snapshot.beamAllocations()) {
                     document.add(new Paragraph(row.location() + ": " + decimal(row.metres()) + " m"
-                            + (row.amount() == null ? "" : " · " + row.amount().toPlainString() + " MXN")));
+                            + (row.amount() == null ? "" : " · " + row.amount().setScale(2).toPlainString() + " MXN")));
                 }
                 document.add(new Paragraph("El desglose no se suma nuevamente. Los ejes de columna se presentan a nivel de proyecto."));
             }

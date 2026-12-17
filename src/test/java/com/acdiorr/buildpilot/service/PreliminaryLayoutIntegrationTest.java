@@ -170,8 +170,8 @@ class PreliminaryLayoutIntegrationTest {
         assertEquals(List.of(upperWall), higher.wallIds());
         assertEquals(0, d("4").compareTo(lower.metres()));
         assertEquals(0, d("4").compareTo(higher.metres()));
-        assertEquals(d("501.00"), lower.amount());
-        assertEquals(d("501.00"), higher.amount());
+        assertEquals(0, d("501.00").compareTo(lower.amount()));
+        assertEquals(0, d("501.00").compareTo(higher.amount()));
         assertTrue(estimates.create(project, revision, chosen.id(), blank).snapshot().beamAllocations().stream()
                 .allMatch(row -> row.amount() == null));
         var fullyPriced = estimates.create(project, revision, chosen.id(),
