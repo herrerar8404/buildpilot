@@ -143,8 +143,12 @@ class PreliminaryLayoutIntegrationTest {
     @Test
     void pricesOnlyKnownGeometryAndKeepsTheOriginalTariffsAndPdf() throws IOException {
         Long upper = levels.create(project, new ProjectLevelRequestDto("Alta", d("3"), d("3"))).id();
-        var lowerRoom = rooms.createRoom(project, room(ground)).getId();
-        var upperRoom = rooms.createRoom(project, room(upper)).getId();
+        var lowerRequest = room(ground);
+        lowerRequest.setName("Sala");
+        var upperRequest = room(upper);
+        upperRequest.setName("Estudio");
+        var lowerRoom = rooms.createRoom(project, lowerRequest).getId();
+        var upperRoom = rooms.createRoom(project, upperRequest).getId();
         var lowerWall = wall(lowerRoom, 1, List.of());
         var upperWall = wall(upperRoom, 1, List.of());
         Long revision = capture(2, SystemType.RC1);
@@ -180,6 +184,10 @@ class PreliminaryLayoutIntegrationTest {
         assertEquals(0, d("1200").compareTo(fullyPriced.snapshot().subtotal()));
         assertEquals(3, estimates.list(project, revision, chosen.id()).size());
 
+        assertEquals("Sala", lower.roomName());
+        assertEquals("Estudio · Alta", higher.location());
+        lowerRequest.setName("Sala renombrada");
+        assertEquals("Sala renombrada", rooms.updateRoom(lowerRoom, lowerRequest).getName());
         capture(2, SystemType.RC1);
         assertThrows(StructuralConflictException.class, () -> estimates.create(project, revision, chosen.id(), request));
         var historical = estimates.get(project, revision, chosen.id(), partial.id());
@@ -193,8 +201,9 @@ class PreliminaryLayoutIntegrationTest {
             assertTrue(contents.contains("Captura desactualizada"));
             assertTrue(contents.contains("Proveedor A"));
             assertTrue(contents.contains("1002"));
-            assertTrue(contents.contains("Espacio #" + lowerRoom));
-            assertTrue(contents.contains("Espacio #" + upperRoom));
+            assertTrue(contents.contains("Sala · "));
+            assertFalse(contents.contains("Sala renombrada"));
+            assertTrue(contents.contains("Estudio · Alta"));
             assertTrue(contents.contains("501.00 MXN"));
         }
     }
