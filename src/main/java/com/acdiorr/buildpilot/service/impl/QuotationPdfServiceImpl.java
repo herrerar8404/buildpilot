@@ -88,6 +88,17 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
                     + line.unit() + " · " + amount + source
                     + (attached.excludedLines().contains(index) ? " · Ya contemplada en la cotización; no se suma." : "")));
         }
+        if (!attached.excludedBeamAllocations().isEmpty()) {
+            document.add(new Paragraph("Conciliación parcial de trabes por espacio").setBold());
+            var allocations = estimate.snapshot().beamAllocations();
+            for (int index = 0; index < allocations.size(); index++) {
+                var allocation = allocations.get(index);
+                document.add(new Paragraph(allocation.location() + " · " + allocation.amount().toPlainString() + " MXN"
+                        + (attached.excludedBeamAllocations().contains(index)
+                                ? " · Ya contemplada en la cotización; no se suma."
+                                : " · Se considera para planeación.")).setFontSize(10));
+            }
+        }
         for (String item : estimate.snapshot().pending()) document.add(new Paragraph(item).setFontSize(10));
         String status = switch (attached.status()) {
             case INCLUDED -> "Total preliminar de planeación (cotización comercial + partidas estructurales con tarifa): "
