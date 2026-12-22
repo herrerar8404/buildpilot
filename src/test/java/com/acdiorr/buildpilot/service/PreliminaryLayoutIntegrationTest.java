@@ -332,8 +332,8 @@ class PreliminaryLayoutIntegrationTest {
             }
             var contents = text.toString().replaceAll("\\s+", " ");
             assertTrue(contents.contains("Conciliación parcial de trabes por espacio"));
-            assertTrue(contents.contains("501.00 MXN · Ya contemplada"));
-            assertTrue(contents.contains("Estudio · Alta · 501.00 MXN · Se considera"));
+            assertTrue(contents.contains("501.00 MXN · Ya contemplada"), contents);
+            assertTrue(contents.contains("Estudio · Alta · 501.00 MXN · Se considera"), contents);
             assertTrue(contents.contains("1401.00"));
         }
         var reviewed = structuralQuotes.candidate(project, estimate.id(), partial);

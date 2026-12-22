@@ -93,7 +93,7 @@ public class QuotationPdfServiceImpl implements QuotationPdfService {
             var allocations = estimate.snapshot().beamAllocations();
             for (int index = 0; index < allocations.size(); index++) {
                 var allocation = allocations.get(index);
-                document.add(new Paragraph(allocation.location() + " · " + allocation.amount().toPlainString() + " MXN"
+                document.add(new Paragraph(allocation.location() + " · " + allocation.amount().setScale(2).toPlainString() + " MXN"
                         + (attached.excludedBeamAllocations().contains(index)
                                 ? " · Ya contemplada en la cotización; no se suma."
                                 : " · Se considera para planeación.")).setFontSize(10));
