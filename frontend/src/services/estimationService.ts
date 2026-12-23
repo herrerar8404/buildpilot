@@ -93,12 +93,15 @@ export interface QuotationStructuralEstimate {
     revisionNumber: number;
     snapshot: {
       notice: string;
+      rule?: string;
+      beamAllocations?: { levelId: number | null; roomId: number | null; metres: number; amount: number | null; roomName?: string | null; levelName?: string | null }[];
       subtotal: number | null;
       lines: { label: string; quantity: number; unit: string; subtotal: number | null }[];
     };
   };
   status: "INCLUDED" | "NO_RATES" | "COMMERCIAL_ONLY" | "REVIEW_SCOPE" | "STALE_PLAN";
   excludedLines?: number[];
+  excludedBeamAllocations?: number[];
   planningTotal: number | null;
 }
 export interface Quotation {
