@@ -22,6 +22,9 @@ class QuotationHistoryIntegrationTest {
  @Autowired ConstructionElementService elements; @Autowired ElementMaterialService materials; @Autowired QuotationService quotes;
  @Autowired MaterialRepository catalog; @Autowired ConstructionElementRepository elementRepository; @Autowired JdbcTemplate sql;
  @Autowired jakarta.persistence.EntityManager em;
+ @Autowired ProjectLevelService levels; @Autowired PhysicalWallService walls; @Autowired StructuralRevisionService revisions;
+ @Autowired PreliminaryLayoutService layouts; @Autowired PreliminaryLayoutSelectionService selections;
+ @Autowired PreliminaryStructuralEstimateService estimates; @Autowired QuotationStructuralEstimateService structuralQuotes;
  Long project,room,element,material,line;
  static BigDecimal d(String s){return new BigDecimal(s);}
  QuotationCoverage.Scope scope(String area){return new QuotationCoverage.Scope("Solo trabajo",List.of(new QuotationCoverage.Entry(element,QuotationCoverage.Disposition.INCLUDED,null,d(area),true,new QuotationCoverage.Resource(false,null,null,null),new QuotationCoverage.Resource(false,null,null,null))));}
@@ -98,6 +101,43 @@ class QuotationHistoryIntegrationTest {
   assertFalse(differences.stream().anyMatch(c->c.field().equals("Total")));
   assertTrue(differences.stream().anyMatch(c->c.field().contains("Tarifa")));
   assertTrue(differences.stream().anyMatch(c->c.field().contains("Cantidad")));
+ }
+ @Test void comparesEqualValueStructuralOverlapAndKeepsIssuedPdfUnchanged(){
+  project=projects.createProject(ProjectRequestDto.builder().projectName("Conciliación histórica "+UUID.randomUUID())
+      .clientName("Prueba").status(ProjectStatus.PENDING).landWidth(d("20")).landLength(d("20")).build()).getId();
+  Long ground=levels.list(project).get(0).id();
+  Long upper=levels.create(project,new ProjectLevelRequestDto("Alta",d("3"),d("3"))).id();
+  for(var floor:List.of(ground,upper)){
+   var roomId=rooms.createRoom(project,RoomRequestDto.builder().name(floor.equals(ground)?"Sala":"Estudio")
+       .levelId(floor).positionX(d("0")).positionY(d("0")).width(d("4")).length(d("4")).height(d("3")).build()).getId();
+   walls.create(roomId,new PhysicalWallRequestDto("Muro",1,d("0"),d("4"),d("3"),d("0.15"),
+       com.acdiorr.buildpilot.entity.PhysicalWall.StructuralRole.UNDETERMINED,List.of()));
+  }
+  em.flush();em.clear();
+  var revision=revisions.create(project,new StructuralRevisionRequest(0L,"Local",StructuralRevisionRequest.SystemType.RC1,
+      2,"Casa","Sitio",null,null,List.of(),List.of())).id();
+  var rule=layouts.preview(project,revision,List.of()).rule();
+  var selected=selections.save(project,revision,new PreliminaryLayoutSelectionService.Request(PreliminaryLayoutService.Direction.X,rule,List.of()));
+  var estimate=estimates.create(project,revision,selected.id(),new PreliminaryStructuralEstimateService.Request(null,
+      new PreliminaryStructuralEstimateService.Rate(d("125.25"),"Proveedor")));
+  quotes.createQuotation(project,QuotationRequestDto.builder().laborCost(d("900")).indirectCost(BigDecimal.ZERO).profitMargin(BigDecimal.ZERO).build());
+  var candidate=structuralQuotes.candidate(project,estimate.id(),quotes.getByProject(project));
+  var first=structuralQuotes.change(project,new QuotationStructuralEstimateService.Change(estimate.id(),null,true,candidate.basis(),List.of(),List.of(0)),quotes::getByProject);
+  assertEquals(0,d("1401").compareTo(first.getStructuralEstimate().planningTotal()));
+  var v1=save("Cubierto en sala");byte[] original=history.download(project,1);
+  var next=structuralQuotes.candidate(project,estimate.id(),quotes.getByProject(project));
+  var second=structuralQuotes.change(project,new QuotationStructuralEstimateService.Change(estimate.id(),estimate.id(),true,next.basis(),List.of(),List.of(1)),quotes::getByProject);
+  assertEquals(0,d("1401").compareTo(second.getStructuralEstimate().planningTotal()));
+  var v2=save("Cubierto en estudio");
+  assertEquals(v1.snapshot().quotation().getTotalCost(),v2.snapshot().quotation().getTotalCost());
+  assertEquals(List.of(0),history.get(project,1).snapshot().quotation().getStructuralEstimate().excludedBeamAllocations());
+  assertEquals(List.of(1),history.get(project,2).snapshot().quotation().getStructuralEstimate().excludedBeamAllocations());
+  var diff=history.compare(project,1,2);
+  assertFalse(diff.stream().anyMatch(c->c.field().equals("Total")||c.field().equals("Total preliminar de planeación")));
+  assertTrue(diff.stream().anyMatch(c->c.field().contains("Trabe / Sala")&&c.before().contains("Ya contemplada")&&c.after().contains("Adicional")));
+  assertTrue(diff.stream().anyMatch(c->c.field().contains("Trabe / Estudio")&&c.before().contains("Adicional")&&c.after().contains("Ya contemplada")));
+  assertArrayEquals(original,history.download(project,1));
+  assertEquals(v1.pdfSha256(),history.get(project,1).pdfSha256());
  }
  @Test void versionsRemainPreliminaryAndCannotBeReadThroughAnotherProject(){
   var q=quotes.getByProject(project);quotes.updateQuotation(q.getId(),QuotationRequestDto.builder().laborCost(BigDecimal.ZERO).indirectCost(BigDecimal.ZERO).profitMargin(BigDecimal.ZERO).coverageScope(new QuotationCoverage.Scope("Pendiente",List.of())).build());
