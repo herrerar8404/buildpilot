@@ -139,6 +139,25 @@ public class QuotationHistoryService {
         if(structuralEstimate!=null){
             out.put("Presupuesto estructural preliminar", "#"+structuralEstimate.estimate().id()+" / "+structuralEstimate.status());
             out.put("Total preliminar de planeación",decimal(structuralEstimate.planningTotal()));
+            // The archived snapshot is the authority, not the current floor plan or estimate.
+            // Two allocations of equal value can change coverage without changing either total.
+            var saved = structuralEstimate.estimate().snapshot();
+            for(int i=0;i<saved.lines().size();i++){
+                var line=saved.lines().get(i);
+                boolean covered=structuralEstimate.excludedLines().contains(i);
+                String disposition=covered?"Ya contemplada":i==1 && !structuralEstimate.excludedBeamAllocations().isEmpty()
+                        ?"Parcial; ver espacios":"Adicional de planeación";
+                out.put("Anteproyecto / "+line.label()+" / Alcance",disposition+"; "+(line.subtotal()==null?"Tarifa pendiente":decimal(line.subtotal())+" MXN"));
+            }
+            if("geometry-unit-rates-v1".equals(saved.rule()) && saved.lines().size()==2){
+                for(int i=0;i<saved.beamAllocations().size();i++){
+                    var row=saved.beamAllocations().get(i);
+                    String identity=row.roomId()==null?"proyecto":"nivel #"+row.levelId()+", espacio #"+row.roomId();
+                    boolean covered=structuralEstimate.excludedLines().contains(1)||structuralEstimate.excludedBeamAllocations().contains(i);
+                    out.put("Anteproyecto / Trabe / "+row.location()+" ("+identity+")",
+                            (covered?"Ya contemplada":"Adicional de planeación")+"; "+(row.amount()==null?"Tarifa pendiente":decimal(row.amount())+" MXN"));
+                }
+            }
         }
         out.put("Completitud",q.getCoverage()!=null&&q.getCoverage().complete()?"Completa en su alcance":"Preliminar");
         if(q.getCoverage()!=null){out.put("Pendientes generales",String.join("; ",q.getCoverage().pending()));for(var i:q.getCoverage().items())out.put("Elemento #"+i.elementId()+" / Alcance",i.status()+"; "+(i.reason()==null?"":i.reason())+"; "+String.join("; ",i.pending()));}

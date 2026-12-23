@@ -1,7 +1,7 @@
 import { useAccount } from "../access/SessionGate";
 import { authFetch } from "../services/sessionService";
 import {useEffect,useState} from 'react';
-import {api,API_BASE,type Quotation} from '../services/estimationService';
+import {api,API_BASE,type Quotation,type QuotationStructuralEstimate} from '../services/estimationService';
 interface Owner {id:string;name:string;revision:number}
 interface Version {id:number;number:number;authorId:string;authorName:string;note:string;createdAt:string;pdfSha256:string;snapshot:{quotation:Quotation;structure:{number:number;review:string;execution:string;stale:boolean}|null}}
 interface Preview {token:string;expectedNumber:number;owner:Owner;snapshot:Version['snapshot']}
@@ -9,6 +9,19 @@ interface Difference {field:string;before:string|null;after:string|null;change:s
 interface RestorePreview {token:string;differences:Difference[];effects:string[]}
 const field='w-full rounded border p-2';
 function Differences({items}:{items:Difference[]}){return <div className="max-h-96 overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>Dato / partida</th><th>Anterior</th><th>Nuevo</th><th>Cambio</th></tr></thead><tbody>{items.map((d,i)=><tr key={i} className="border-t"><td className="p-2">{d.field}</td><td className="p-2">{d.before??'—'}</td><td className="p-2">{d.after??'—'}</td><td className="p-2">{d.change}</td></tr>)}</tbody></table>{!items.length&&<p>Sin diferencias en los datos comparados.</p>}</div>;}
+export function ArchivedStructuralScope({value}:{value:QuotationStructuralEstimate|null|undefined}){
+ if(!value)return null;
+ const estimate=value.estimate, snapshot=estimate.snapshot;
+ const format=(amount:number|null)=>amount==null?"Tarifa pendiente":amount.toFixed(2)+" MXN";
+ const disposition=(covered:boolean)=>covered?"Ya contemplada":"Adicional de planeación";
+ return <details className="rounded border p-2"><summary>Conciliación estructural conservada</summary>
+  <p>Presupuesto #{estimate.id} · Captura v{estimate.revisionNumber} · {snapshot.notice}</p>
+  <p>Total de planeación guardado: {value.planningTotal==null?"Pendiente de revisión o tarifas":format(value.planningTotal)}. No modifica el importe comercial.</p>
+  <ul className="list-disc pl-5">{snapshot.lines.map((line,index)=><li key={index}>{line.label} · {format(line.subtotal)} · {index===1 && !!value.excludedBeamAllocations?.length && !value.excludedLines?.includes(index)?"Parcial; ver espacios":disposition(!!value.excludedLines?.includes(index))}
+   {index===1 && snapshot.rule==="geometry-unit-rates-v1" && !!snapshot.beamAllocations?.length && <ul className="list-disc pl-5">{snapshot.beamAllocations.map((row,i)=><li key={i}>{row.roomId==null?"Proyecto (sin espacio asignado)":`${row.roomName??"Espacio #"+row.roomId} · ${row.levelName??"Nivel #"+row.levelId}`} · {format(row.amount)} · {disposition(!!value.excludedLines?.includes(index)||!!value.excludedBeamAllocations?.includes(i))}</li>)}</ul>}
+  </li>)}</ul>
+ </details>;
+}
 export function QuotationHistoryPanel({projectId,dirty,basisPending,onReload,canEdit=true,canIssue=true}:{projectId:number;dirty:boolean;basisPending:boolean;canEdit?:boolean;canIssue?:boolean;onReload:()=>Promise<void>}){
  const {session}=useAccount();
  const [owner,setOwner]=useState<Owner|null>(null),[name,setName]=useState(''),[versions,setVersions]=useState<Version[]>([]),[selected,setSelected]=useState<Version|null>(null);
@@ -30,6 +43,7 @@ export function QuotationHistoryPanel({projectId,dirty,basisPending,onReload,can
  {preview&&<div className="space-y-2 rounded border p-3"><p>Versión {preview.expectedNumber+1} · Autor: {preview.owner.name} · Total: ${preview.snapshot.quotation.totalCost.toFixed(2)} · {preview.snapshot.quotation.coverage?.complete?'Completa dentro de su alcance':'Preliminar'}</p><p>Alcance: {preview.snapshot.quotation.coverageScope?.description??'Sin definir'}</p>{preview.snapshot.quotation.coverage?.pending.map((p,i)=><p key={i}>{p}</p>)}<button disabled={dirty||!note.trim()} className="rounded bg-blue-700 p-2 text-white" onClick={()=>void run(async()=>{const v=await api<Version>(base,'POST',{note,expectedNumber:preview.expectedNumber,token:preview.token});setPreview(null);await load();setSelected(v);setMessage(`Versión comercial v${v.number} guardada con su PDF.`);})}>Guardar versión comercial revisada</button></div>}</>}
  <label>Versión guardada<select className={field} value={selected?.number??''} onChange={e=>{setSelected(versions.find(v=>v.number===Number(e.target.value))??null);setRestore(null);}}><option value="">Selecciona</option>{versions.map(v=><option key={v.id} value={v.number}>v{v.number} · {new Date(v.createdAt).toLocaleString('es-MX')} · {v.authorName}</option>)}</select></label>
  {selected&&<div className="space-y-2 rounded border p-3"><p>Versión comercial v{selected.number} · {selected.authorName} · {new Date(selected.createdAt).toLocaleString('es-MX')}</p><p>Nota: {selected.note}</p><p>Total conservado: ${selected.snapshot.quotation.totalCost.toFixed(2)}. {selected.snapshot.quotation.coverage?.complete?'Completa dentro del alcance guardado':'Preliminar'}.</p><p>Alcance conservado: {selected.snapshot.quotation.coverageScope?.description??'Sin definir'}</p><p>Referencia estructural: {selected.snapshot.structure?`v${selected.snapshot.structure.number} · ${selected.snapshot.structure.review} · ${selected.snapshot.structure.execution} · desactualizada: ${selected.snapshot.structure.stale?'sí':'no'}`:'Sin versión estructural. Guardar la cotización no ejecuta un cálculo.'}</p>
+ <ArchivedStructuralScope value={selected.snapshot.quotation.structuralEstimate}/>
  <details><summary>Partidas y precios conservados</summary>{selected.snapshot.quotation.coverageInventory?.flatMap(r=>r.elements.map(e=><div key={e.id} className="border-b p-2"><p>{r.levelName} / {r.name} / {e.name} · {e.quantity} {e.unitMeasure} · materiales: ${e.materialCost.toFixed(2)}</p>{e.materials.map(m=><p key={m.id}>{m.name}: {m.finalQuantity} {m.unitMeasure} · precio: {m.estimatedUnitPrice==null?'histórico desconocido; importe conservado':`$${m.estimatedUnitPrice.toFixed(2)}`} · importe: ${m.calculatedCost?.toFixed(2)??'Pendiente'}</p>)}{e.recipe&&e.recipe.snapshot.report.lines.map(l=><p key={l.resourceKey}>{l.work} / {l.name}: {l.quantity??'Pendiente'} {l.unit} × ${l.price.toFixed(2)} = ${l.cost?.toFixed(2)??'Pendiente'} · {l.origin}</p>)}</div>))}</details>
  <button className="rounded border p-2" onClick={()=>void run(()=>download(selected))}>Descargar PDF de versión guardada</button>
  {canEdit && <><label>Motivo para usar versión como base<input className={field} maxLength={2000} value={reason} onChange={e=>setReason(e.target.value)}/></label><button disabled={dirty||!reason.trim()} onClick={()=>void run(async()=>{setRestore(await api<RestorePreview>(`${base}/${selected.number}/restore-preview`,'POST'));setPreview(null);})}>Revisar uso como base del borrador</button>
